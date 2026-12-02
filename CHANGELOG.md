@@ -3,7 +3,7 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.0.2] — 2026-12-02 · The marketplace moved
 
 - **Changed.** The marketplace moved to [`nvptuoc-marketplace`](https://github.com/nguyenvanphituoc/nvptuoc-marketplace); `.claude-plugin/marketplace.json` is removed from this repository. Existing users: `/plugin marketplace remove nvptuoc-marketplace`, then `/plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`.
 
