@@ -32,12 +32,12 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
-import { logPathology } from "./sandbox-guard.mjs";
+import { logPathology as logPathologyRow } from "./sandbox-guard.mjs";
 import { globToRegExp } from "../kernel/core/fence.mjs";
 import { isMain } from "../kernel/core/argv.mjs";
 import { LOCAL, safetyOverrides, metricsShard } from "../kernel/lib/paths.mjs";
 
-import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
+import { runHook, readStdin, settle, projectRoot, isProject } from "./lib/decision.mjs";
 import { hostFrom, hostMismatch, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
 
 // --- overrides ---------------------------------------------------------------
@@ -294,6 +294,12 @@ async function main() {
   const root = projectRoot(cwd);
   const overrides = loadOverrides(root);
   const metricsPath = metricsShard(root);
+  // A refusal is answered everywhere, but its telemetry row is filed only in a project that has adopted
+  // the loop: this hook fires in every folder the user opens, and a row elsewhere plants a `.shapeup/`
+  // trace folder in a project that never ran it. Fail open (keep the row) if the check throws.
+  let adopted = true;
+  try { adopted = isProject(cwd); } catch { /* keep the row */ }
+  const logPathology = (path, event) => { if (adopted) logPathologyRow(path, event); };
 
   const deny = (category, reason, detail) => {
     logPathology(metricsPath, {
