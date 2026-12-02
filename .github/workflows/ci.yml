@@ -31,9 +31,6 @@ jobs:
       - name: Validate plugin manifest
         run: claude plugin validate . --strict
 
-      - name: Validate marketplace manifest
-        run: claude plugin validate ./.claude-plugin/marketplace.json --strict
-
   json-lint:
     name: Lint JSON
     runs-on: ubuntu-latest

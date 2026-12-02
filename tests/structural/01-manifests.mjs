@@ -10,11 +10,10 @@ export async function run(ctx) {
 
   section("manifests — version, allowlist, hook commands, the host's validator");
   const plugin = readJSON(join(ROOT, ".claude-plugin/plugin.json"));
-  const market = readJSON(join(ROOT, ".claude-plugin/marketplace.json"));
   const pkg = readJSON(join(ROOT, "package.json"));
   check(plugin.name && plugin.version && plugin.description, "plugin.json names the plugin, its version and what it is");
   check(plugin.version === pkg.version, `package.json and plugin.json agree on the version (${pkg.version} / ${plugin.version}); release CI fails on a mismatch`);
-  check((market.plugins || []).some((p) => p.name === plugin.name), "the marketplace lists the plugin by the same name");
+  check(!existsSync(join(ROOT, ".claude-plugin/marketplace.json")), "no marketplace.json here: the catalog lives in nguyenvanphituoc/nvptuoc-marketplace");
 
   const missing = (pkg.files || []).filter((f) => !existsSync(join(ROOT, f.replace(/\/$/, ""))));
   check(missing.length === 0, `every entry of the package's \`files\` allowlist exists${missing.length ? ` — missing: ${missing.join(", ")}` : ""}`);
@@ -43,7 +42,7 @@ export async function run(ctx) {
   // The host's own validator is the strictest reader of the manifests; skip loudly when it is absent.
   const have = spawnSync("claude", ["--version"], { encoding: "utf8" });
   if (have.status !== 0) { console.log("  (claude binary not found — `claude plugin validate` not run)"); return; }
-  for (const target of [".", ".claude-plugin/marketplace.json"]) {
+  for (const target of ["."]) {
     const v = spawnSync("claude", ["plugin", "validate", target, "--strict"], { cwd: ROOT, encoding: "utf8" });
     check(v.status === 0, `claude plugin validate ${target} --strict passes${v.status === 0 ? "" : `\n${(v.stdout + v.stderr).slice(0, 400)}`}`);
   }

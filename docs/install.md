@@ -20,18 +20,16 @@ Upgrading an existing install is a separate document: [`upgrading.md`](upgrading
 In any Claude Code session:
 
 ```
-/plugin marketplace add nguyenvanphituoc/shapeup-sdlc-plugin
+/plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace
 /plugin install shapeup-sdlc-plugin@nvptuoc-marketplace
 ```
 
-This repository is **both the plugin and its marketplace**, so there is nothing else to
-register.
+The catalog lives in [`nvptuoc-marketplace`](https://github.com/nguyenvanphituoc/nvptuoc-marketplace),
+which pins this plugin to a released tag and commit. Update with
+`/plugin marketplace update nvptuoc-marketplace`.
 
-Pin to a released version:
-
-```
-/plugin marketplace add nguyenvanphituoc/shapeup-sdlc-plugin@<release-tag>
-```
+**Coming from the old marketplace** (this repository used to be its own marketplace)? Run
+`/plugin marketplace remove nvptuoc-marketplace`, then add the new one as above.
 
 > **This path installs the plugin and nothing else — in particular, no permission grant.**
 > Observed on a fresh project: `/plugin install` leaves `permissions.allow` empty, because it
@@ -100,7 +98,7 @@ commit this to the project's `.claude/settings.json`:
 {
   "extraKnownMarketplaces": {
     "nvptuoc-marketplace": {
-      "source": { "source": "github", "repo": "nguyenvanphituoc/shapeup-sdlc-plugin" }
+      "source": { "source": "github", "repo": "nguyenvanphituoc/nvptuoc-marketplace" }
     }
   },
   "enabledPlugins": {

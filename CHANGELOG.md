@@ -3,6 +3,10 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- **Changed.** The marketplace moved to [`nvptuoc-marketplace`](https://github.com/nguyenvanphituoc/nvptuoc-marketplace); `.claude-plugin/marketplace.json` is removed from this repository. Existing users: `/plugin marketplace remove nvptuoc-marketplace`, then `/plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`.
+
 ## [6.0.1] — 2026-11-16 · The hooks leave no trace in a folder that has not adopted the loop
 
 - **Fixed.** The plugin's hooks fire in every folder the user opens, and each tool call filed a row in a local `.shapeup/decisions.jsonl` there, planting a trace folder in projects that never ran the loop. A row is now filed only when the project root carries a run pointer or a committed `shapeup/` tier; a repository alone, or a stray trace folder, does not count. A refusal is still answered everywhere. Inside a project that has adopted the loop nothing changes.

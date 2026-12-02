@@ -129,6 +129,8 @@ longer mechanically enforced, so it depends on the reviewer noticing.
 
 ## Pull requests
 
+Releases are pinned in the marketplace; see its [CONTRIBUTING.md](https://github.com/nguyenvanphituoc/nvptuoc-marketplace/blob/main/CONTRIBUTING.md) for how a tag reaches users.
+
 - Branch from `main`, keep the diff focused, and say what failure the change prevents.
 - Run `npm test` and `claude plugin validate . --strict`.
 - Update `CHANGELOG.md` if the change is user-visible.
