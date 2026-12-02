@@ -75,7 +75,7 @@ they are documented for [contributors](CONTRIBUTING.md), not for users.
 ## Quickstart
 
 ```
-/plugin marketplace add nguyenvanphituoc/shapeup-sdlc-plugin
+/plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace
 /plugin install shapeup-sdlc-plugin@nvptuoc-marketplace
 /shapeup-sdlc-plugin:ship "add dark mode to the settings screen"
 ```
@@ -341,7 +341,6 @@ claude --plugin-dir .                # load this working copy without installing
 ```
 .claude-plugin/
   plugin.json         # plugin manifest
-  marketplace.json    # marketplace listing (points at this repo)
 skills/<name>/SKILL.md # the 7 harness skills (+ references/ and resources/)
 agents/<name>.md      # the 4 workers (task-executor, spec-evaluator, orient, qa-edge-hunter) and the gate agent as plugin subagents:
                       #   each preloads its skill; a dispatch names the agent

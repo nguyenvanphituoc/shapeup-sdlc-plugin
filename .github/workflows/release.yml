@@ -49,6 +49,22 @@ jobs:
         with:
           generate_release_notes: true
 
+      # Nudge the marketplace. If the secrets are missing, its daily sync still catches the tag.
+      - id: app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.MARKETPLACE_APP_ID }}
+          private-key: ${{ secrets.MARKETPLACE_APP_PRIVATE_KEY }}
+          owner: nguyenvanphituoc
+          repositories: nvptuoc-marketplace
+
+      - name: Notify the marketplace
+        if: steps.app.outcome == 'success'
+        run: gh api repos/nguyenvanphituoc/nvptuoc-marketplace/dispatches -f event_type=plugin-released -f "client_payload[plugin]=${{ github.event.repository.name }}"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+
   publish-npm:
     name: Publish to npm (trusted publishing, OIDC — no token)
     needs: release
