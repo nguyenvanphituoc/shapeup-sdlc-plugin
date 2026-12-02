@@ -3,6 +3,10 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.0.3] — 2026-12-02 · A refusal leaves no trace folder in a folder that has not adopted the loop
+
+- **Fixed.** 6.0.1 stopped the decision ledger from planting `.shapeup/` in folders that never ran the loop, but the safety hook still filed a telemetry row under `.shapeup/metrics/` whenever it refused a command there. That row is now filed only when the project root carries a run pointer or a committed `shapeup/` tier. The refusal itself is still answered everywhere.
+
 ## [6.0.2] — 2026-12-02 · The marketplace moved
 
 - **Changed.** The marketplace moved to [`nvptuoc-marketplace`](https://github.com/nguyenvanphituoc/nvptuoc-marketplace); `.claude-plugin/marketplace.json` is removed from this repository. Existing users: `/plugin marketplace remove nvptuoc-marketplace`, then `/plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`.

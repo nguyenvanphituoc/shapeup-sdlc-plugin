@@ -43,6 +43,7 @@ export async function run(ctx) {
       check(r.status === 0 && !existsSync(join(bare.dir, ".shapeup")), "an allow in a folder with no repository, tier or run leaves no local trace folder behind");
       r = fire(ROOT, "hooks/safety-spine.mjs", { ...payload, tool_input: { command: "rm -rf /" } }, { cwd: bare.dir, env: { SHAPEUP_DECISIONS_PATH: "" } });
       check(denied(r), "a refusal in such a folder is still answered");
+      check(!existsSync(join(bare.dir, ".shapeup")), "a refusal in such a folder files no telemetry row, so it leaves no trace folder either");
     } finally { bare.done(); }
     const repo = scratch("repo-only", { git: true });
     try {
@@ -53,6 +54,8 @@ export async function run(ctx) {
       put(repo.dir, "shapeup/demo/shaping.md", "# pitch\n");
       fire(ROOT, "hooks/safety-spine.mjs", payload, quiet);
       check(existsSync(join(repo.dir, ".shapeup", "decisions.jsonl")), "the same allow is filed once the repository carries a committed tier");
+      fire(ROOT, "hooks/safety-spine.mjs", { ...payload, tool_input: { command: "rm -rf /" } }, quiet);
+      check(existsSync(join(repo.dir, ".shapeup", "metrics")), "a refusal's telemetry row is filed once the project has adopted the loop");
     } finally { repo.done(); }
 
     section("ledger — safety-spine denies the unrecoverable and allows the ordinary");

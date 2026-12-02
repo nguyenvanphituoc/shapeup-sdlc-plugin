@@ -5,4 +5,4 @@ import { shapeupTrace } from "./paths.mjs";
 
 export const { readStdin, settle, HookDecision } = core;
 export const runHook = (name, fn) => core.runHook(name, fn, shapeupTrace);
-export const { projectRoot } = shapeupTrace;
+export const { projectRoot, isProject } = shapeupTrace;
