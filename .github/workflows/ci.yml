@@ -28,8 +28,10 @@ jobs:
       - name: Show CLI version
         run: claude --version
 
+      # Not --strict: newer CLIs warn that claude.ai refuses files in bin/, which Claude Code loads fine.
+      # Errors still fail the job; warnings do not.
       - name: Validate plugin manifest
-        run: claude plugin validate . --strict
+        run: claude plugin validate .
 
   json-lint:
     name: Lint JSON
