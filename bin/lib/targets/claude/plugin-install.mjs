@@ -16,7 +16,7 @@ import { spawnSync } from "node:child_process";
 import { mergePipelinePermissions as mergeGrant, pipelineRules } from "../../grant.mjs";
 import { isWorkspaceTrusted } from "./trust.mjs";
 
-export const REPO = "nguyenvanphituoc/shapeup-sdlc-plugin";
+export const REPO = "nguyenvanphituoc/nvptuoc-marketplace";
 export const MARKETPLACE_KEY = "nvptuoc-marketplace";
 export const PLUGIN_KEY = "shapeup-sdlc-plugin@nvptuoc-marketplace";
 

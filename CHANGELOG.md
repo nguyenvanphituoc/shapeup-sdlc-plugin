@@ -3,6 +3,10 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.0.4] — 2026-12-04 · The installer registers the marketplace where it now lives
+
+- **Fixed.** `npx shapeup-sdlc init` and the shell installer (`scripts/install-harness.sh`) still registered `nguyenvanphituoc/shapeup-sdlc-plugin` as the marketplace, a repository that stopped carrying `marketplace.json` in 6.0.2. They now register `nguyenvanphituoc/nvptuoc-marketplace`. A project that was set up by an earlier installer should change `extraKnownMarketplaces.nvptuoc-marketplace.source.repo` in its `.claude/settings.json` to `nguyenvanphituoc/nvptuoc-marketplace`; re-running `npx shapeup-sdlc@latest init` does the same.
+
 ## [6.0.3] — 2026-12-02 · A refusal leaves no trace folder in a folder that has not adopted the loop
 
 - **Fixed.** 6.0.1 stopped the decision ledger from planting `.shapeup/` in folders that never ran the loop, but the safety hook still filed a telemetry row under `.shapeup/metrics/` whenever it refused a command there. That row is now filed only when the project root carries a run pointer or a committed `shapeup/` tier. The refusal itself is still answered everywhere.

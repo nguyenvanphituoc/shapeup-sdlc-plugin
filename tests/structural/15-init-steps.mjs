@@ -97,6 +97,14 @@ export async function run(ctx) {
     // The harness block is content, not installer logic: give the old installer today's AGENTS.md so the
     // comparison is about what the installer does with it.
     writeFileSync(join(old, "AGENTS.md"), readFileSync(join(ROOT, "AGENTS.md")));
+    // The one deliberate divergence: the old installer registers the marketplace at the repository that
+    // stopped carrying marketplace.json in 6.0.2. Point it at today's marketplace so every other byte is
+    // still compared.
+    const oldInit = join(old, "bin/init.mjs");
+    const src = readFileSync(oldInit, "utf8");
+    const pinned = 'const REPO = "nguyenvanphituoc/shapeup-sdlc-plugin";';
+    check(src.includes(pinned), "the old installer names the retired marketplace repository");
+    writeFileSync(oldInit, src.replace(pinned, 'const REPO = "nguyenvanphituoc/nvptuoc-marketplace";'));
     for (const [label, seed] of [["an empty project", false], ["a project with its own AGENTS.md and .gitignore", true]]) {
       const a = scratch("init-a"), b = scratch("init-b");
       try {

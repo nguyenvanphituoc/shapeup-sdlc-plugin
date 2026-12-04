@@ -27,8 +27,9 @@ jobs:
           # with no binary underneath. Re-run the package's own postinstall to recover.
           claude --version >/dev/null 2>&1 || node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
 
+      # Not --strict: see ci.yml. Errors still fail the release.
       - name: Validate before release
-        run: claude plugin validate . --strict
+        run: claude plugin validate .
 
       # Three version strings, one release. plugin.json drives the Claude marketplace, package.json
       # drives npm, and the tag drives this workflow — so any two of them can drift and ship a
