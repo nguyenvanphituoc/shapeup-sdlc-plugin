@@ -160,7 +160,7 @@ harness_install_claude_plugin() {
   if command -v claude >/dev/null 2>&1; then
     echo "  [claude] registering marketplace + installing plugin via claude CLI..."
     if (cd "$target" && \
-        claude plugin marketplace add --scope project "nguyenvanphituoc/shapeup-sdlc-plugin" && \
+        claude plugin marketplace add --scope project "nguyenvanphituoc/nvptuoc-marketplace" && \
         claude plugin install --scope project "shapeup-sdlc-plugin@nvptuoc-marketplace"); then
       echo "  [claude] plugin installed at project scope — run /reload-plugins to activate in a live session"
       return
@@ -175,7 +175,7 @@ harness_install_claude_plugin() {
       local tmp
       tmp="$(mktemp)"
       jq --arg mk "$marketplace_key" \
-         --argjson mv '{"source":{"source":"github","repo":"nguyenvanphituoc/shapeup-sdlc-plugin"}}' \
+         --argjson mv '{"source":{"source":"github","repo":"nguyenvanphituoc/nvptuoc-marketplace"}}' \
          --arg pk "$plugin_key" \
          '.extraKnownMarketplaces[$mk] = $mv | .enabledPlugins[$pk] = true' \
          "$settings_file" > "$tmp" && mv "$tmp" "$settings_file"
@@ -187,7 +187,7 @@ path, mk, pk = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(path) as f:
     data = json.load(f)
 data.setdefault('extraKnownMarketplaces', {})[mk] = {
-    "source": {"source": "github", "repo": "nguyenvanphituoc/shapeup-sdlc-plugin"}
+    "source": {"source": "github", "repo": "nguyenvanphituoc/nvptuoc-marketplace"}
 }
 data.setdefault('enabledPlugins', {})[pk] = True
 with open(path, 'w') as f:
@@ -204,7 +204,7 @@ PYEOF
 {
   "extraKnownMarketplaces": {
     "nvptuoc-marketplace": {
-      "source": { "source": "github", "repo": "nguyenvanphituoc/shapeup-sdlc-plugin" }
+      "source": { "source": "github", "repo": "nguyenvanphituoc/nvptuoc-marketplace" }
     }
   },
   "enabledPlugins": {
@@ -213,7 +213,7 @@ PYEOF
 }
 EOF
     echo "  [claude] created $settings_file with marketplace + plugin"
-    echo "  [claude] Note: run /plugin marketplace add nguyenvanphituoc/shapeup-sdlc-plugin"
+    echo "  [claude] Note: run /plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace"
     echo "           then /plugin install shapeup-sdlc-plugin@nvptuoc-marketplace in your session"
   fi
 }
