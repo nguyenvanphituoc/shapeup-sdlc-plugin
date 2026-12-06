@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "shapeup-sdlc-plugin",
-  "version": "6.1.0",
+  "version": "6.1.1",
   "description": "Shape Up SDLC harness: shaping, intake, orient, scope-mapping, building (T0-verified, sandboxed, scope-contracted), evaluation and QA skills, driven by one loop in your own session.",
   "author": {
     "name": "Liberty Nguyen",

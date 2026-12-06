@@ -11,8 +11,9 @@ import { narrow, resolveGate } from "../core/gate.mjs";
 import { gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
+import { GATE_IDS } from "./gate-ids.mjs";
 
-export const GATE_IDS = ["L0", "L1a", "L1a.5", "L1b", "L2", "L3", "QA", "H", "L4", "COACH-1"];
+export { GATE_IDS };
 
 // Which decisions are meaningful at which gate. A set that says `L4: "proceed"` is a set whose
 // author did not know what L4 asks, so it is rejected rather than coerced.

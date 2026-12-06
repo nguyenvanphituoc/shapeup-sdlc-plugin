@@ -137,7 +137,7 @@ census compares what is green against the baseline and ships what works. A run k
 
 `/ship` with none runs the whole loop. A sub-command does one activity of it:
 `plan` — the planning substeps; `stop` — the census over the run in hand;
-`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, `resources/retro/scan.md`, `resources/retro/research.md`;
+`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three;
 `intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
 
 `plan` runs the planning substeps the phase table hands out and stops once the scope contracts are on disk and the
@@ -167,9 +167,7 @@ contract; a line with `—` is a file the others read.
 | `13` | the census, the baseline comparison, the cut list (GATE H) | `resources/ship/census.md` |
 | `14` | the ship report | `resources/ship/report.md` |
 | `15` | before the close, at every ending: reflect on the run, file what it taught | `resources/retro/reflect.md` |
-| `sub-command` | `retro`: feedback after a ship, filed by a person | `resources/retro/retro.md` |
-| `sub-command` | `retro --scan` | `resources/retro/scan.md` |
-| `sub-command` | `retro --research <stack>` | `resources/retro/research.md` |
+| `sub-command` | `retro`, `retro --scan`, `retro --research <stack>`: rules a person files, from feedback, the project on disk or the platform's docs | `resources/retro/retro.md` |
 | — | planning: how a substep runs | `resources/plan/substep.md` |
 | — | the order for each operation: substrate, payload, where each field comes from | `resources/orders.md` |
 | — | which knowledge-base file is read where, and under what name a rule is filed | `resources/guidance.md` |

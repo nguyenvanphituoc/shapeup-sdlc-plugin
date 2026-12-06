@@ -3,6 +3,13 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.1.1] — 2026-12-06 · Fewer hops to the instruction you need
+
+- **Changed.** The retro is one file: feedback, `--scan` and `--research <stack>` differ only in where step 1 gets its candidate rules, and share steps 2 to 4. `resources/retro/scan.md` and `resources/retro/research.md` are folded into `resources/retro/retro.md`, which also loses its second, conflicting set of numbered steps.
+- **Changed.** `/ship` and `/retro` only hand their arguments to the `building` skill; the procedure they repeated lives there alone. The Building section of `AGENTS.md` keeps the shape of the phase and what holds it, and points to the `building` skill for the step-by-step.
+- **Changed.** Each worker skill and its agent now say the same thing about how to reach it: the agent is the form the loop dispatches, the skill runs standalone for one task, and a whole feature is `/ship`.
+- **Fixed.** The gate table and the rule table no longer import each other: the gate ids sit in a module of their own.
+
 ## [6.1.0] — 2026-12-04 · Codex and the ChatGPT desktop app install it as a plugin
 
 - **Added.** A Codex plugin manifest (`plugin.json` at the root) and its own hooks file. Codex and the ChatGPT desktop app install the plugin from the marketplace (`codex plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`, then `/plugins`). `npx shapeup-sdlc init --target codex` installs the same hooks from the same file.
