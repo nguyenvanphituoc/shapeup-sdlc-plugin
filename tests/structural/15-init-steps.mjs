@@ -83,10 +83,10 @@ export async function run(ctx) {
 
   // The command and the script it runs are two files; the command's line and its allowed-tools rule
   // must both name the script, or the command either runs nothing or asks for approval every time.
-  const cmd = readFileSync(join(ROOT, "commands/init.md"), "utf8");
+  const cmd = readFileSync(join(ROOT, "skills/init/SKILL.md"), "utf8");
   const allowed = cmd.match(/^allowed-tools:\s*(.+)$/m)?.[1] ?? "";
   check(existsSync(join(ROOT, "bin/init-plugin.mjs")) && cmd.includes('node "${CLAUDE_PLUGIN_ROOT}/bin/init-plugin.mjs"') && allowed.includes('"*/bin/init-plugin.mjs"'),
-    "commands/init.md runs bin/init-plugin.mjs and its allowed-tools rule names the same script");
+    "skills/init/SKILL.md runs bin/init-plugin.mjs and its allowed-tools rule names the same script");
 
   section(`init — the installed tree matches ${BEFORE}, byte for byte`);
   const old = mkdtempSync(join(tmpdir(), "struct-init-old-"));

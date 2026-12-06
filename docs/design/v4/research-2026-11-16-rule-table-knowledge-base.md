@@ -249,7 +249,7 @@ Trần chuyển từ *kho* sang *tập nạp* và *chữ ký*:
 - `skills/building/resources/retro/retro.md`, `scan.md`, `research.md` — ghi một file mỗi rule; bỏ bước "rewrite the file".
 - `skills/building/resources/orders.md` — `kb_rules_path` giờ do `order open` điền; `kb_rules_paths` của plan gộp về một file biên dịch.
 - `skills/building/resources/intake/open-run.md` — L0 đọc rule `building` qua bộ chọn.
-- `commands/retro.md`.
+- `skills/retro/SKILL.md`.
 - `kernel/schemas/domain.schema.json` — enum `KbSignal`, trường `kb_load_set` trên order và receipt.
 - `kernel/order.mjs` (lời gọi trong `open`), một module mới trong `kernel/shapeup/`, `hooks/dispatch-receipt.mjs` (ghi `load_set`).
 - Installer và `/shapeup-sdlc-plugin:init` — chạy migration.

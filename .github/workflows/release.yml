@@ -31,11 +31,12 @@ jobs:
       - name: Validate before release
         run: claude plugin validate .
 
-      # Three version strings, one release. plugin.json drives the Claude marketplace, package.json
+      # Four version strings, one release. .claude-plugin/plugin.json drives the Claude marketplace, the root
+      # plugin.json the Codex one, package.json
       # drives npm, and the tag drives this workflow — so any two of them can drift and ship a
       # release whose npm number and marketplace number disagree. Checking only plugin.json (as this
       # step did until v1.6.2) left npm unguarded on the exact path that publishes to it.
-      - name: Check tag matches BOTH plugin.json and package.json
+      - name: Check tag matches both plugin.json files and package.json
         id: check-version
         run: |
           tag="${GITHUB_REF_NAME#v}"
@@ -44,6 +45,8 @@ jobs:
           echo "tag=$tag plugin.json=$plug package.json=$pkg"
           test "$tag" = "$plug" || { echo "::error::Tag $tag does not match plugin.json version $plug"; exit 1; }
           test "$tag" = "$pkg"  || { echo "::error::Tag $tag does not match package.json version $pkg"; exit 1; }
+          codex="$(python3 -c "import json;print(json.load(open('plugin.json'))['version'])")"
+          test "$tag" = "$codex" || { echo "::error::Tag $tag does not match the Codex plugin.json version $codex"; exit 1; }
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2

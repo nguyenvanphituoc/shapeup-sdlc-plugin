@@ -29,7 +29,7 @@ const hooksStep = {
     const home = homeOf(ctx);
     const rt = runtimeDir(home, readVersion(ctx.pkgRoot));
     return [{
-      op: "run", describe: `merge the two guard hooks into ${home}/.codex/hooks.json`,
+      op: "run", describe: `merge the plugin's Codex hooks into ${home}/.codex/hooks.json`,
       fn: () => {
         writeHooks(home, rt);
         console.log(`  [codex] hooks merged into ${home}/.codex/hooks.json`);
@@ -50,6 +50,17 @@ const agentsStep = {
     return [{ op: "run", describe: `write the worker definitions into ${home}/.codex/agents/`, fn: () => writeAgents(home, rt) }];
   },
   check: (ctx) => { const home = homeOf(ctx); const p = agentsProblems(home, runtimeDir(home, readVersion(ctx.pkgRoot))); return { ok: !p.length, problems: p }; },
+};
+
+// The plugin is already installed by the host (a Codex plugin, which also loads its own hooks and
+// skills), so the project needs nothing but the harness block, the ignore rules and the scaffold.
+export const codexInstalled = {
+  name: "codex",
+  steps: () => [],
+  next: [
+    "   Next: in Codex or the ChatGPT desktop app, review and trust this plugin's hooks, then run $ship \"<your idea>\".",
+    "   A run on Codex refuses to start while the write fence is not answering (see SECURITY.md).",
+  ],
 };
 
 export const codex = {

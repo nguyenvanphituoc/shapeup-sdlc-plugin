@@ -1,4 +1,6 @@
 ---
+name: ship
+argument-hint: "<pitch> [--no-qa] [flags]"
 description: Run the full Shape Up harness on a pitch, unattended, with a gate agent answering each gate
 ---
 Use the **building** skill to run the full harness on $ARGUMENTS.
@@ -51,3 +53,5 @@ Additional flags, pass through to `building` only when the user names them:
 - `--attempts N` → override the inner circuit breaker (per-scope T0 attempts, default 5). Passed to `init run` as `--attempts N`.
 - `--exec-model / --eval-model / --qa-model <name>` → override the resolved model matrix for this run
   only (highest precedence over `.claude/settings.local.json` / `.claude/settings.json` / skill defaults).
+
+_On Codex and the ChatGPT desktop app, where skills take no argument list, `$ARGUMENTS` means whatever the user typed after the skill's name (flags such as `--no-qa` included)._

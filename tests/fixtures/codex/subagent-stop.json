@@ -1,0 +1,1 @@
+{"session_id":"s","turn_id":"t","transcript_path":"/parent.jsonl","agent_transcript_path":"/child.jsonl","cwd":"/repo","hook_event_name":"SubagentStop","model":"gpt-5","permission_mode":"default","stop_hook_active":false,"agent_id":"th_1","agent_type":"default","last_assistant_message":"done"}

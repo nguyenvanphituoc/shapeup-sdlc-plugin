@@ -1,0 +1,1 @@
+{"session_id":"s","turn_id":"t","transcript_path":null,"cwd":"/repo","hook_event_name":"PreToolUse","model":"gpt-6.2-sol","permission_mode":"default","tool_name":"collaborationspawn_agent","tool_input":{"message":"Load the orient skill and follow it. --order \"ORDER_PATH\"","task_name":"exec-2","agent_type":"default"},"tool_use_id":"call_4"}

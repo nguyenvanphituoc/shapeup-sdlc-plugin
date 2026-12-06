@@ -42,6 +42,8 @@ Never inferred from nothing: read what the pitch, the command line and the setti
 
 ## 4. Open the run
 
+On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
+
 Write the requirement to a file first and pass the path; a multi-line requirement inlined into a shell
 argument is where this step goes wrong. **Every switch the operator typed goes on this one command**: `init
 run` writes the launch record (§7) in the same act as the receipt, so a switch left off it does nothing.
@@ -60,6 +62,17 @@ under `--no-eval`, `eval` are not checked): say which and stop: a failed preflig
 launch record it keeps — the switches typed to *this* call were not applied — and the loop continues from the phase
 table in `SKILL.md`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, retires the
 fence's pointer and writes a fresh record; only the PO asks for it.
+
+**On Codex and the ChatGPT desktop app**, put `--host codex` on that command, then check the write fence answers
+before anything is planned (its hooks run there only once the user has reviewed and trusted them, and a hook that
+does not run says nothing):
+
+1. `node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify fence-canary --slug <slug> --path` prints a path and a line.
+2. Write that line into that path with your file-edit tool, exactly once. It must be refused.
+3. `node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify fence-canary --slug <slug>`. Exit 0: go on. Exit 1: the
+   fence is off in this session. Delete the file if it was written, close the run
+   (`node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" order close --slug <slug> --status aborted --cause "write fence not answering"`)
+   and tell the user to review and trust the plugin's hooks, then start again. A run never goes on without the fence.
 
 ## 5. The shared profile
 

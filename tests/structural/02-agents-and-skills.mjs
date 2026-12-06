@@ -36,10 +36,8 @@ export async function run(ctx) {
     const fm = frontmatter(readFileSync(join(ROOT, "skills", d, "SKILL.md"), "utf8"));
     check(fm?.name === d && fm.description?.length > 40, `skills/${d}: name matches its folder and the description says when to use it`);
   }
-  for (const f of readdirSync(join(ROOT, "commands"))) {
-    const fm = frontmatter(readFileSync(join(ROOT, "commands", f), "utf8"));
-    check(fm?.description, `commands/${f}: has a description`);
-  }
+  check(["init", "retro", "ship"].every((n) => ctx.commandSkills().includes(n)), `the slash commands init, retro and ship are skills that take an argument list (${ctx.commandSkills().join(", ")})`);
+  check(!existsSync(join(ROOT, "commands")), "no commands/ folder: a host without slash commands (Codex) reads the same skills");
 
   section("instructions — every kernel command a model is told to run exists");
   const { ROUTES } = await import(join(ROOT, "kernel/harness.mjs"));
@@ -49,7 +47,7 @@ export async function run(ctx) {
     if (typeof t === "string") return true;
     return !action || action in t;
   };
-  const files = [...walk(join(ROOT, "skills")), ...walk(join(ROOT, "commands")), ...walk(join(ROOT, "agents")), join(ROOT, "AGENTS.md")];
+  const files = [...walk(join(ROOT, "skills")), ...walk(join(ROOT, "agents")), join(ROOT, "AGENTS.md")];
   const stale = [];
   let seen = 0;
   for (const f of files) {

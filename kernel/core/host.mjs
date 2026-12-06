@@ -9,11 +9,13 @@
 export const HOSTS = Object.freeze(["claude", "codex"]);
 export const DEFAULT_HOST = "claude";
 
-// Tool names that belong to another harness. Seeing one under a host that does not own it means the
-// hook was wired with the wrong `--host`, and its guard would be a no-op.
+// Tool names only one harness sends. `Bash`, `Edit`, `Write` and `Agent` are not here: Codex reports its
+// shell as `Bash` and accepts `Edit`/`Write`/`Agent` as matcher aliases, so those names say nothing about
+// which host sent them. A name in this table under the other host means the hook was wired for the
+// wrong host (a host that reads both plugin manifests can load either hooks file).
 const OWNED_TOOLS = Object.freeze({
-  claude: ["Edit", "Write", "MultiEdit", "Bash", "Read", "Skill", "Agent"],
-  codex: ["apply_patch", "shell", "local_shell", "spawn_agent"],
+  claude: ["MultiEdit", "Read", "Skill"],
+  codex: ["apply_patch", "shell", "local_shell", "exec_command", "container.exec", "spawn_agent"],
 });
 
 /**
@@ -63,6 +65,31 @@ export function hostMismatch(payload, host) {
 }
 
 /**
+ * Is this a Codex `spawn_agent` call? Codex reports the tool under its namespace with no separator: plain
+ * `spawn_agent` for the first multi-agent version, `collaborationspawn_agent` for the second (the default
+ * for current models), and another prefix when the namespace is configured.
+ * @param {string} tool - The payload's `tool_name`.
+ * @returns {boolean} True for any name ending in `spawn_agent`.
+ */
+export const isCodexSpawn = (tool) => typeof tool === "string" && /spawn_agent$/.test(tool);
+
+/**
+ * The host a payload is judged as. A payload naming a tool only the other host sends is judged as that
+ * host's: answering it with the declared host's reader would let the guard wave it through, and both
+ * hosts read the same deny shape, so judging it is always the safer direction.
+ * @param {object} payload - The parsed hook payload.
+ * @param {string} host - The declared host.
+ * @returns {string} The host whose reader applies.
+ */
+export function effectiveHost(payload, host) {
+  const tool = payload?.tool_name;
+  if (typeof tool !== "string") return host;
+  if (isCodexSpawn(tool)) return "codex";
+  for (const [other, names] of Object.entries(OWNED_TOOLS)) if (names.includes(tool)) return other;
+  return host;
+}
+
+/**
  * The deny answer, in the shape the host reads.
  * @param {string} event - The hook event name, e.g. `PreToolUse`.
  * @param {string} reason - The explanation shown to the model.
@@ -81,10 +108,11 @@ export function denyPayload(event, reason, host = DEFAULT_HOST) {
 }
 
 // ---- Codex payloads -------------------------------------------------------------------------
-// Shapes taken from OpenAI's public documentation and the open-source CLI, NOT yet measured against a
-// running session: `tool_input.command` of an `apply_patch` call carries the whole patch text, and the
-// shell tool's command is a string or an argv array. The fixtures that would settle both are still to
-// be recorded; until then this reader fails open on anything it does not recognise.
+// Shapes read from the Codex CLI's own source (the hook schema and the tool handlers): the shell is
+// reported as `Bash` with `tool_input.command` a string; `apply_patch` carries the whole patch text in
+// `tool_input.command`; `spawn_agent` carries the model's own arguments (`message`, `agent_type`,
+// `model`, `task_name`), and its `tool_response` is a JSON text naming the agent it started. Older
+// shell names and an argv command are still read, so an older CLI is judged rather than waved through.
 
 /**
  * Every file an `apply_patch` envelope touches, with the text it adds.
@@ -129,9 +157,21 @@ export function normalizePayload(payload, host) {
       .map((f) => ({ file_path: f.path, new_string: f.content }));
     return { ...payload, tool_name: "MultiEdit", tool_input: { edits }, host_tool: tool };
   }
-  if (CODEX_SHELL.has(tool)) {
+  if (CODEX_SHELL.has(tool) || (tool === "Bash" && Array.isArray(payload.tool_input?.command))) {
     const c = payload.tool_input?.command ?? payload.tool_input?.cmd;
     return { ...payload, tool_name: "Bash", tool_input: { ...payload.tool_input, command: Array.isArray(c) ? shellScript(c) : c }, host_tool: tool };
+  }
+  if (isCodexSpawn(tool)) {
+    const ti = payload.tool_input && typeof payload.tool_input === "object" ? payload.tool_input : {};
+    const prompt = typeof ti.message === "string" ? ti.message
+      : Array.isArray(ti.items) ? ti.items.map((i) => (typeof i?.text === "string" ? i.text : "")).join("\n") : "";
+    let response = payload.tool_response;
+    if (typeof response === "string") { try { response = JSON.parse(response); } catch { response = {}; } }
+    return {
+      ...payload, tool_name: "Agent", host_tool: tool,
+      tool_input: { prompt, subagent_type: ti.agent_type ?? "default", model: ti.model, task_name: ti.task_name },
+      ...(payload.tool_response !== undefined ? { tool_response: response && typeof response === "object" ? response : {} } : {}),
+    };
   }
   return payload;
 }

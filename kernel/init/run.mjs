@@ -47,7 +47,9 @@ export const RECEIPT_VERSION = 1;
 export const DEFAULT_MODEL = "sonnet";
 
 /** The default model per host: a Claude alias means nothing to a harness that does not serve Claude. */
-export const DEFAULT_MODEL_BY_HOST = { claude: "sonnet", codex: "gpt-5" };
+// On Codex `inherit` means "pass no model": a worker then runs on the session's own model, which the user chose
+// from the models their account offers. The model that ran is recorded from the host when the worker stops.
+export const DEFAULT_MODEL_BY_HOST = { claude: "sonnet", codex: "inherit" };
 
 export const HOST_NAMES = Object.keys(DEFAULT_MODEL_BY_HOST);
 

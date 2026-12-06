@@ -1,7 +1,14 @@
 {
+  "session_id": "s",
+  "turn_id": "t",
+  "transcript_path": null,
+  "cwd": "/repo",
   "hook_event_name": "PreToolUse",
+  "model": "gpt-5",
+  "permission_mode": "default",
   "tool_name": "apply_patch",
   "tool_input": {
     "command": "*** Begin Patch\n*** Add File: shapeup/feat/notes.md\n+see .shapeup/feat/board.json\n+and TASK-007\n*** End Patch"
-  }
+  },
+  "tool_use_id": "call_2"
 }

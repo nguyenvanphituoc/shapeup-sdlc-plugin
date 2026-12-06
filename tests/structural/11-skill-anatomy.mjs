@@ -176,7 +176,7 @@ export async function run(ctx) {
   // plugin. docs/install.md is about the host's commands and the upgrade guide is where a removed name
   // belongs, so neither is read; of README.md only the Commands section is.
   section("skill anatomy — every slash name the plugin's documents write is one it answers");
-  const commandNames = readdirSync(join(ROOT, "commands")).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
+  const commandNames = ctx.commandSkills();
   const answers = new Set([...commandNames, ...skillRoots.map((d) => basename(d))]);
   const subCommands = new Set([...sectionOf(skillMd, "## Sub-commands").matchAll(/`([a-z]+)(?: [^`]*)?` (?:\(|—)/g)].map((m) => m[1]));
   const readme = readFileSync(join(ROOT, "README.md"), "utf8");
@@ -185,7 +185,7 @@ export async function run(ctx) {
     ["AGENTS.md", readFileSync(join(ROOT, "AGENTS.md"), "utf8")],
     ["README.md (Commands)", commandsSection],
     ["skills/building/SKILL.md", skillMd],
-    ...commandNames.map((n) => [`commands/${n}.md`, readFileSync(join(ROOT, "commands", `${n}.md`), "utf8")]),
+    ...commandNames.map((n) => [`skills/${n}/SKILL.md`, readFileSync(join(ROOT, "skills", n, "SKILL.md"), "utf8")]),
     ...["docs/quickstart.md", "docs/glossary.md", ...readdirSync(join(ROOT, "docs/design")).filter((f) => /^0.*\.md$/.test(f)).map((f) => `docs/design/${f}`)]
       .map((f) => [f, readFileSync(join(ROOT, f), "utf8")]),
   ];
@@ -204,11 +204,11 @@ export async function run(ctx) {
   check(slashNames > 20 && subCommands.size >= 4, `the scan found ${slashNames} slash names and ${subCommands.size} sub-commands (a scan that finds none proves nothing)`);
   check(unanswered.length === 0, `every slash name the plugin's documents write is a command, a skill or a sub-command of /ship${list([...new Set(unanswered)])}`);
 
-  // C8 — where a document counts the slash commands, the count is the number of files in commands/.
+  // C8 — where a document counts the slash commands, the count is the number of command skills.
   const WORDS = { two: 2, three: 3, nine: 9, ten: 10 };
   const counted = ["README.md", "docs/design/06-appendix.md", "docs/design/README.md", "docs/quickstart.md", "CONTRIBUTING.md"]
     .filter((f) => existsSync(join(ROOT, f)))
     .flatMap((f) => [...readFileSync(join(ROOT, f), "utf8").matchAll(/\b([0-9]+|two|three|nine|ten) slash commands/gi)].map((m) => [f, m[0], Number(WORDS[m[1].toLowerCase()] ?? m[1])]));
-  const miscounted = counted.filter(([, , n]) => n !== commandNames.length).map(([f, text]) => `${f} says "${text}" and commands/ holds ${commandNames.length}`);
+  const miscounted = counted.filter(([, , n]) => n !== commandNames.length).map(([f, text]) => `${f} says "${text}" and there are ${commandNames.length} command skills`);
   check(counted.length > 0 && miscounted.length === 0, `each of the ${counted.length} places a document counts the slash commands says ${commandNames.length}${list(miscounted)}`);
 }
