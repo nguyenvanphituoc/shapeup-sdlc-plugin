@@ -17,6 +17,8 @@ export async function run(ctx) {
   check(multi.map((f) => `${f.op}:${f.path}`).join(",") === "update:src/a.js,add:shapeup/feat/ok.md,delete:src/b.js,update:src/c.js,move:shapeup/feat/moved.md",
     "a patch touching several files yields every file, including the delete and the move destination");
   check(multi[0].content === "new" && multi[1].content === "clean line", "only the added lines are content");
+  const nb = normalizePayload({ tool_name: "Bash", tool_input: { command: ["bash", "-lc", "ls"] } }, "codex");
+  check(nb.tool_name === "Bash" && nb.tool_input.command === "ls", "a Codex Bash call with an argv command is judged as its script");
   const n = normalizePayload(fx("shell-rm.json"), "codex");
   check(n.tool_name === "Bash" && n.tool_input.command === "rm -rf /", "a Codex shell call becomes a Bash call, an argv `bash -lc <script>` judged as the script");
   check(normalizePayload({ tool_name: "Write", tool_input: {} }, "claude").tool_name === "Write", "a Claude payload is returned untouched");
@@ -55,7 +57,11 @@ export async function run(ctx) {
     check(clean.out === null && clean.rows[0]?.verdict === "allow", "a clean patch is allowed (no run in flight, nothing to fence) and the decision is recorded");
     const rm = fire("hooks/safety-spine.mjs", fx("shell-rm.json"));
     check(rm.out?.hookSpecificOutput?.permissionDecision === "deny", "the safety spine denies a destructive Codex shell command");
-    const claudeTool = fire("hooks/sandbox-guard.mjs", { tool_name: "Write", tool_input: { file_path: join(proj, "a"), content: "x" } });
-    check(claudeTool.rows.some((r) => r.rule === "host-mismatch"), "a Claude payload under --host codex is recorded as a host mismatch");
+    const bash = fire("hooks/safety-spine.mjs", fx("bash-rm.json"));
+    check(bash.out?.hookSpecificOutput?.permissionDecision === "deny", "the safety spine denies a destructive command Codex reports as Bash (its documented shell name)");
+    const env = fire("hooks/safety-spine.mjs", { tool_name: "Bash", tool_input: { command: ["bash", "-lc", "cat .env"] } });
+    check(env.out?.hookSpecificOutput?.permissionDecision === "deny" && /secret/.test(env.out.hookSpecificOutput.permissionDecisionReason), "a secret file read through the Codex shell is denied (Codex has no Read tool: reads go through the shell)");
+    const ms = fire("hooks/sandbox-guard.mjs", { tool_name: "MultiEdit", tool_input: { edits: [{ file_path: join(proj, "shapeup/f/a.md"), new_string: "see TASK-001" }] } });
+    check(ms.out?.hookSpecificOutput?.permissionDecision === "deny", "a Claude-only payload under --host codex is judged as Claude's, not waved through");
   } finally { rmSync(proj, { recursive: true, force: true }); }
 }

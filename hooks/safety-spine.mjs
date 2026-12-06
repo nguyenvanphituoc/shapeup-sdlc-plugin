@@ -38,7 +38,7 @@ import { isMain } from "../kernel/core/argv.mjs";
 import { LOCAL, safetyOverrides, metricsShard } from "../kernel/lib/paths.mjs";
 
 import { runHook, readStdin, settle, projectRoot, isProject } from "./lib/decision.mjs";
-import { hostFrom, hostMismatch, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
+import { hostFrom, effectiveHost, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
 
 // --- overrides ---------------------------------------------------------------
 
@@ -273,7 +273,7 @@ function extractPaths(toolInput) {
 async function main() {
   await runHook("safety-spine", async () => {
   const raw = await readStdin();
-  const host = hostFrom(process.argv.slice(2));
+  let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
   const defer = (reason, rule, subject = null) => settle({
@@ -283,8 +283,7 @@ async function main() {
   try { p = JSON.parse(raw || "{}"); }
   catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
 
-  const mm = hostMismatch(p, host);
-  if (mm) defer(mm, "host-mismatch");
+  host = effectiveHost(p, host);
   p = normalizePayload(p, host);
   if (!HOOK_TOOLS.has(p.tool_name)) defer(`${p.tool_name ?? "no tool_name"} is not a guarded tool — out of scope`);
 

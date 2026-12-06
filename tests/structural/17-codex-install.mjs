@@ -34,22 +34,24 @@ export async function run(ctx) {
     const r = init(["--target", "codex", "-y"]);
     const rt = join(home, ".shapeup-sdlc", version);
     check(r.status === 0 && existsSync(join(rt, "kernel/harness.mjs")) && existsSync(join(rt, "hooks/sandbox-guard.mjs")), "the runtime is copied to a versioned directory under the home");
-    const hooks = JSON.parse(readFileSync(join(home, ".codex/hooks.json"), "utf8")).hooks.PreToolUse;
-    check(hooks.some((e) => e.hooks[0].command === "echo mine") && hooks.filter((e) => /--host codex/.test(e.hooks[0].command) && e.hooks[0].command.includes(rt)).length === 2,
-      "the two guards are merged into the user's hooks file, each naming the runtime and --host codex, beside the user's own hook");
+    const all = JSON.parse(readFileSync(join(home, ".codex/hooks.json"), "utf8")).hooks;
+    const shipped = JSON.parse(readFileSync(join(ROOT, "hooks/codex-hooks.json"), "utf8")).hooks;
+    const ours = Object.values(all).flat().filter((e) => /--host codex/.test(e.hooks[0].command) && e.hooks[0].command.includes(rt) && !e.hooks[0].command.includes("${PLUGIN_ROOT}"));
+    check(all.PreToolUse.some((e) => e.hooks[0].command === "echo mine") && ours.length === Object.values(shipped).flat().length,
+      "every hook of the plugin's Codex hooks file is merged into the user's hooks file, naming the runtime and --host codex, beside the user's own hook");
     const agents = readdirSync(join(home, ".codex/agents")).sort();
     check(agents.join(",") === readdirSync(join(ROOT, "agents")).map((f) => f.replace(/\.md$/, ".toml")).sort().join(","), "one TOML definition per worker is written");
     const exec = readFileSync(join(home, ".codex/agents/task-executor.toml"), "utf8");
     check(/^name = "task-executor"/m.test(exec) && /developer_instructions = '''/.test(exec) && /load the skill \$task-executor/.test(exec) && !/^tools\s*=/m.test(exec), "a worker's TOML names its skill in the instructions and carries no tool list");
     check(exec.includes(`${rt}/kernel/harness.mjs" attest skill task-executor --order`), "a worker's TOML tells it to attest its skill through the installed kernel");
     const skills = readdirSync(join(home, ".agents/skills"));
-    check(["building", "orient", "task-executor", "ship", "retro"].every((s) => skills.includes(s)), "the skills, and the commands as skills, are installed under .agents/skills");
-    check(!readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8").includes("$ARGUMENTS") && /^name: ship$/m.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")), "the ship skill has its arguments reworded and no placeholder left");
+    check(["building", "orient", "task-executor", "ship", "retro", "init"].every((s) => skills.includes(s)), "the skills, the slash commands among them, are installed under .agents/skills");
+    check(/^name: ship$/m.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")) && /whatever the user typed after the skill's name/.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")), "the ship skill says what its arguments are on a host without an argument list");
 
     section("init --target codex — the rendered skills find the kernel");
-    for (const f of ["skills/building/SKILL.md", "skills/building/resources/intake/open-run.md"]) {
+    for (const f of ["skills/building/SKILL.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"]) {
       const t = readFileSync(join(rt, f), "utf8");
-      const paths = [...t.matchAll(/node "([^"]+\/kernel\/harness\.mjs)"/g)].map((m) => m[1]);
+      const paths = [...t.matchAll(/node "([^"*]+\/(?:kernel\/harness|bin\/init-plugin)\.mjs)"/g)].map((m) => m[1]);
       check(!t.includes("${CLAUDE_PLUGIN_ROOT}") && paths.length > 0 && paths.every((p) => existsSync(p)) && t.includes(`rendered by shapeup-sdlc ${version}`), `${f}: no plugin-root variable left, every kernel path exists, version stamped`);
     }
     const open = spawnSync(process.execPath, [join(rt, "kernel/harness.mjs"), "init", "run", "--cwd", proj.dir, "--slug", "w", "--intake-text", "hello", "--host", "codex"], { encoding: "utf8" });

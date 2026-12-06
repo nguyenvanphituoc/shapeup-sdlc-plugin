@@ -28,6 +28,7 @@ import { kbStep } from "./steps/kb.mjs";
 import { scaffoldStep } from "./steps/scaffold.mjs";
 import { TARGETS, TARGET_NAMES } from "./targets/index.mjs";
 import { claudeInstalled } from "./targets/claude/index.mjs";
+import { codexInstalled } from "./targets/codex/index.mjs";
 
 const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -35,11 +36,12 @@ const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * Parse the arguments and run the installer.
  * @param {string[]} argv - The arguments after the script's own name.
  * @param {{prog: string, registerPlugin: boolean}} o - `prog` names the entry point in the help text;
- *   `registerPlugin` false swaps the Claude target for the one that writes the grant only.
+ *   `registerPlugin` false swaps the Claude target for the one that writes the grant only, and the Codex
+ *   target for the one that copies nothing (the host installed the plugin).
  * @returns {Promise<void>} Exits the process on any refusal, and with --check's verdict.
  */
 export async function runInit(argv, { prog, registerPlugin }) {
-  const targets = registerPlugin ? TARGETS : { ...TARGETS, claude: claudeInstalled };
+  const targets = registerPlugin ? TARGETS : { ...TARGETS, claude: claudeInstalled, codex: codexInstalled };
   const usage = `Usage: ${prog} [options]
 Options:
   -d, --directory <path>   Target project directory (default: current directory)

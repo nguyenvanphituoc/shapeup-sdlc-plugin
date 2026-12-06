@@ -1,0 +1,1 @@
+{"session_id":"s","turn_id":"t","transcript_path":null,"cwd":"/repo","hook_event_name":"PreToolUse","model":"gpt-5","permission_mode":"default","tool_name":"spawn_agent","tool_input":{"message":"Load the task-executor skill and follow it. --order \"ORDER_PATH\"","task_name":"exec-1","agent_type":"default","model":"gpt-5"},"tool_use_id":"call_3"}

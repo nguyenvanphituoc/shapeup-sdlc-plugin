@@ -1,14 +1,19 @@
 ---
+name: init
 description: Set up this project for the harness when the plugin is already installed — the kernel grant, the harness block, the ignore rules
 argument-hint: "[--dry-run | --check] [-d <dir>]"
 allowed-tools: Bash(node "*/bin/init-plugin.mjs" *)
 ---
 Set up the current project for the Shape Up harness by running the installer that ships with this plugin.
 Run exactly this one command, from the project's root, with nothing added or rewritten:
+On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/bin/init-plugin.mjs" -d . -y $ARGUMENTS
 ```
+
+On Codex and the ChatGPT desktop app, add `--target codex` to that one command: it then writes the harness block
+and the ignore rules and no Claude settings.
 
 It writes what an installed plugin still lacks in a project, and nothing else:
 
@@ -27,3 +32,5 @@ above all the one about an untrusted workspace, which means the grant will be ig
 trusted. Then tell them to start a new session in this project before `/shapeup-sdlc-plugin:ship`: the session
 reads the `@AGENTS.md` import only when it starts. Do not edit any of the files yourself, and do not trust the
 workspace on their behalf.
+
+_On Codex and the ChatGPT desktop app, where skills take no argument list, `$ARGUMENTS` means whatever the user typed after the skill's name (flags such as `--no-qa` included)._

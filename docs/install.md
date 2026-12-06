@@ -107,7 +107,28 @@ commit this to the project's `.claude/settings.json`:
 }
 ```
 
-## Codex CLI (experimental)
+## Codex CLI and the ChatGPT desktop app, as a plugin (experimental)
+
+```bash
+codex plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace
+```
+
+Then open Codex (or the ChatGPT desktop app), install **shapeup-sdlc-plugin** from `/plugins` (the Plugins
+directory in the app), and start a new session. In each project, once: run `$init --target codex`, which writes
+the harness block of `AGENTS.md` and the ignore rules and nothing else.
+
+Codex runs a plugin's hooks only after you review and trust them (`/hooks` in the CLI, Settings › Hooks in the
+app), and again after an update that changes them. Until then the write fence and the safety spine are off, and
+nothing says so. A run checks this itself when it opens: it tries one write the fence always refuses and stops
+(`aborted`, "write fence not answering") if the write is not refused. Plugins are not available in the IDE
+extension, and ChatGPT on the web runs no hooks.
+
+Workers: a plugin cannot ship agent definitions to Codex, so the loop starts Codex's `default` agent with the
+worker's instructions and the order in its message. The host records that the agent started and the model it
+ran on; the worker states which skill it loaded. On Codex the launch record's models default to `inherit`: a
+worker runs on the model the session runs on, and Ship Sign-off reads the model each worker actually ran on.
+
+## Codex CLI without plugins (experimental)
 
 ```bash
 npx shapeup-sdlc init --target codex -y
@@ -142,7 +163,7 @@ loop validates each order itself before dispatching, and a worker reports which 
 ## Other model providers (not measured)
 
 A run's roles take `--exec-model`, `--eval-model` and `--qa-model`. A model outside the Claude family must be ranked
-by the floor (`deepseek-v4-pro`, the `gpt-5` family) or named with `--accept-unranked-models` at launch; a cheap tier
+by the floor (`deepseek-v4-pro`, the `gpt-5` family and later, such as `gpt-6.2-sol`) or named with `--accept-unranked-models` at launch; a cheap tier
 (`mini`, `nano`, `lite`, `small`, `flash`-style names you rank yourself) is refused whatever the family.
 
 DeepSeek publishes an Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`) and an OpenAI Responses

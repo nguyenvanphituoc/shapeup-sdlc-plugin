@@ -1,4 +1,6 @@
 ---
+name: retro
+argument-hint: "<feedback> | --scan | --research <stack>"
 description: File feedback as team-shared knowledge-base rules, one rule per file
 ---
 Use the **building** skill's `retro` sub-command on $ARGUMENTS.
@@ -31,3 +33,5 @@ itself (a gate, hook, or contract defect) is categorized `harness-defect` and fi
 defect register as a raw idea for the Betting Table, never as worker steering. A third holds
 for every category: guidance never decides a gate — a rule may add a question or a check to a
 gate block, never an answer.
+
+_On Codex and the ChatGPT desktop app, where skills take no argument list, `$ARGUMENTS` means whatever the user typed after the skill's name (flags such as `--no-qa` included)._

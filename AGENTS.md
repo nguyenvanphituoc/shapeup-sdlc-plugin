@@ -23,23 +23,22 @@ Everything else in the workflow below — sequencing the phases, applying a work
 
 ### Enforcement by host
 
-The five things above are described for Claude Code, where every one is wired. On the Codex CLI
-(`npx shapeup-sdlc init --target codex`, experimental) the table is what holds:
+The five things above are described for Claude Code, where every one is wired. On Codex and the ChatGPT desktop
+app (installed as a plugin, or with `npx shapeup-sdlc init --target codex`; experimental) the table is what holds:
 
-| Held by the runtime | Claude Code | Codex CLI |
+| Held by the runtime | Claude Code | Codex / ChatGPT desktop |
 |---|---|---|
 | The receipt, the gate resolver, the T0 witness | yes | yes — they are commands, not hooks |
-| The write fence and the tier-direction rule | yes | yes, from the patch text; payload shapes not yet measured |
-| The safety spine on shell commands | yes | yes; reads of secret files are not guarded |
-| The dispatch receipts | yes | **no** — the host does not attest a dispatch; a worker states which skill it loaded, and that row is labelled as the worker's own word |
-| A lesson cited from a dispatch receipt | yes | **no** — a receipt there is the worker's own word, so it can never nominate a lesson |
-| The rule selector (the kernel chooses the rules an order loads) | yes | yes — it is a command run when the order opens; the receipt that records the set is the worker's own word on Codex |
-| A dispatch without a valid WorkOrder is refused | yes | **no** — the loop validates the order itself |
-| A worker limited to a short tool list | yes | **no** |
+| The write fence and the tier-direction rule | yes | yes, from the patch text — once the plugin's hooks are trusted; a run checks this when it opens and stops if the fence does not answer |
+| The safety spine on shell commands, secret reads included | yes | yes |
+| A dispatch without a valid WorkOrder is refused | yes | yes — the order is read from the dispatch message |
+| The dispatch receipts | yes | partly — the host records that the agent started and the model it ran on; which skill it loaded is the worker's own word, labelled so |
+| A lesson cited from a dispatch receipt | yes | **no** — no receipt there names a skill the host attested |
+| The rule selector (the kernel chooses the rules an order loads) | yes | yes — it is a command run when the order opens |
+| A worker limited to a short tool list | yes | **no** — the write fence and the safety spine bound it |
 
-A host that does not load a hook skips it without an error, so on either host a first write that leaves no row in
-the decision ledger means the fence is off. A model outside the Claude family must be ranked by the model floor or
-named at launch with `--accept-unranked-models`.
+ChatGPT on the web runs no hooks and no local kernel, and is not a supported host. A model outside the Claude family
+must be ranked by the model floor or named at launch with `--accept-unranked-models`.
 
 ### Workflow at a Glance
 

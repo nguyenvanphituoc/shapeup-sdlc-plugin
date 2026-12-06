@@ -42,6 +42,7 @@ L0 gate.
 ## Where the facts are
 
 `K` is `node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs"`. `<run>` is `.shapeup/<slug>/`, `<spec>` is `shapeup/<slug>/`.
+On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
 
 | Fact | File |
 |---|---|
@@ -100,6 +101,12 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
    record asked for. The dispatch is checked against the order schema before it leaves, and leaves a receipt naming the agent that ran, the model
    the call asked for and the model the host says ran. GATE L4 reads those receipts: an `exec` or `eval` worker that ran below the floor refuses
    `ship`, and a model other than the record's is written into the gate's row — say so in the ship report.
+   **On Codex and the ChatGPT desktop app** there is no agent of that name when the plugin was installed as a plugin: spawn the
+   `default` agent (with the record's `model`, unless it is `inherit`: then pass none and the worker runs on the session's model), and make its message the text of `${CLAUDE_PLUGIN_ROOT}/agents/<worker>.md` (after its
+   frontmatter), then the line `--order "<run>/orders/<stem>.json"`, then: "Before any other work, load the skill $<worker> and run
+   `node "<kernel>" attest skill <worker> --order <the order path>`." The order path must be in the message: that is where the dispatch
+   check and the receipt read it. The host records that the agent started and the model it ran on; which skill it loaded is the
+   worker's own word (`attest`). Where an agent named `<worker>` exists (installed with `npx shapeup-sdlc init --target codex`), spawn that one.
 4. **Read the result** at `<run>/results/<stem>.json`: `K verify envelope "<run>/results/<stem>.json" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
    Invalid, or absent, goes back **once** with the reason; a second failure is a phase that did not complete — close the run `escalated`, naming the phase.
 5. **Apply it yourself**: update the board's `status:` for the tasks the result closed, append each discovery to `<run>/discovery/ledger.md`, append the

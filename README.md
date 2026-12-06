@@ -125,10 +125,15 @@ CLIs: the 7 skills, 3 slash commands and the kernel are portable prose and plain
 (envelope validation, the substrate fence, the safety spine, dispatch receipts) are a per-CLI mechanism, and
 without them a gate degrades from **enforced** to **instructed**.
 
-**Codex CLI is available as `npx shapeup-sdlc init --target codex`, and it is experimental.** Its hook payloads
-are read from OpenAI's documentation, not yet measured against a live session. What carries over and what does
-not is spelled out in the table in `AGENTS.md` and in [SECURITY.md](SECURITY.md): the write fence and the
-safety spine are wired; the dispatch receipt, the order-validation hook and the read guard are not. A model other
+**Codex CLI and the ChatGPT desktop app install it as a plugin** from the same marketplace
+(`codex plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`, then `/plugins`); `npx shapeup-sdlc init
+--target codex` remains for a machine without plugins. Its hook payloads are read from the Codex CLI's own source,
+not recorded from a session. The write fence, the safety spine (secret reads through the shell included), the
+order check before a dispatch and the dispatch receipt are wired; on Codex the receipt says the host started the
+agent and the model it ran on, while which skill the worker loaded stays the worker's own word. Codex runs a
+plugin's hooks only once they are reviewed and trusted, so a run there first checks that the write fence answers
+and refuses to go on if it does not. The table in `AGENTS.md` and [SECURITY.md](SECURITY.md) say what differs.
+ChatGPT on the web runs no hooks and no local kernel, and is not supported. A model other
 than Claude (for example DeepSeek through Claude Code's Anthropic-compatible endpoint) must be ranked in the model
 floor or named with `--accept-unranked-models` at launch; no such run has been measured yet.
 
@@ -320,7 +325,7 @@ Stated plainly, because you will hit them:
   `building` readers, and the writing, probation and retirement of a lesson have not yet been exercised by a real run
   that produced a lesson (`npm run verify:learning` drives the real kernel and hooks with the loop's moves scripted).
   A rule has one reader; file it once per reader.
-- **Codex CLI is experimental.** Its hook payloads are read from documentation, not measured against a live session.
+- **Codex is experimental.** Its hook payloads are read from the Codex CLI's source at release `rust-v0.174.0`, not recorded from a live session.
 
 Contributions to any of these are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -340,7 +345,8 @@ claude --plugin-dir .                # load this working copy without installing
 
 ```
 .claude-plugin/
-  plugin.json         # plugin manifest
+  plugin.json         # plugin manifest (Claude Code)
+plugin.json           # plugin manifest (Codex and the ChatGPT desktop app): same name and version, hooks → hooks/codex-hooks.json
 skills/<name>/SKILL.md # the 7 harness skills (+ references/ and resources/)
 agents/<name>.md      # the 4 workers (task-executor, spec-evaluator, orient, qa-edge-hunter) and the gate agent as plugin subagents:
                       #   each preloads its skill; a dispatch names the agent
@@ -355,8 +361,8 @@ kernel/shapeup/       # the data this plugin hands the core: root names, gate ta
                       #   and the learning loop's vocabulary (signals, failure classes, probation, closed checks)
 kernel/lib/paths.mjs  # the path resolver every hook and `bin/init.mjs` import (a facade over kernel/shapeup/paths.mjs)
 kernel/schemas/       # the envelope port: WorkOrder, WorkResult, domain registry
-commands/*.md         # the 3 slash commands (/ship, /retro and /init); every other step is a skill, typed by its name
-hooks/                # hooks.json + the three walls: safety-spine, sandbox-guard (the substrate fence and the
+skills/{ship,retro,init}/  # the 3 slash commands (/ship, /retro and /init), skills that take an argument list; on Codex, $ship …
+hooks/                # hooks.json (Claude Code) and codex-hooks.json (Codex, with a session-start hook) + the three walls: safety-spine, sandbox-guard (the substrate fence and the
                       #   committed-tier write check) — PreToolUse, beside the kernel's `verify envelope`
                       #   + dispatch-receipt (PostToolUse, denies nothing, attests which worker ran and what the host measured)
                       #   + lib/decision.mjs (the hook runtime: every hook records allow / deny / error)
@@ -379,7 +385,7 @@ docs/visualize/       # the before-and-after view of the v4 loop
 
 ## Release
 
-1. Bump `version` in **both** `.claude-plugin/plugin.json` and `package.json` — the release
+1. Bump `version` in `.claude-plugin/plugin.json`, `plugin.json` and `package.json` — the release
    workflow fails if either disagrees with the tag.
 2. Update `CHANGELOG.md`.
 3. Tag and push: `git tag vX.Y.Z && git push origin main --follow-tags`.

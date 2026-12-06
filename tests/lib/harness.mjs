@@ -4,7 +4,7 @@
 // and the checks-floor (§26d) asserts the grand total never silently drops. To preserve that
 // semantic across modules, all modules share ONE ctx object built by makeCtx(); ok()/fail()
 // close over its counters, so the total is byte-for-byte comparable to the pre-split suite.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -102,6 +102,11 @@ export function makeCtx(ROOT) {
     readJSON,
     frontmatter,
     walk,
+    // The slash commands are skills that take an argument list: the ones whose frontmatter has an
+    // `argument-hint`. Derived from the files, so a command added or removed needs no list edited here.
+    commandSkills: () => readdirSync(join(ROOT, "skills"))
+      .filter((d) => existsSync(join(ROOT, "skills", d, "SKILL.md")) && "argument-hint" in (frontmatter(readFileSync(join(ROOT, "skills", d, "SKILL.md"), "utf8")) ?? {}))
+      .sort(),
   };
   return ctx;
 }

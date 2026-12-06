@@ -58,7 +58,8 @@ export async function run(ctx) {
       check(text(doc).includes(label), `${doc} documents the hook "${label}"`);
     }
   }
-  const registered = new Set(Object.values(manifest.hooks).flat().flatMap((g) => g.hooks.map((h) => h.command)).join("\n").match(/hooks\/[\w-]+\.mjs/g));
+  const codexHooks = JSON.parse(readFileSync(join(ROOT, "hooks/codex-hooks.json"), "utf8")).hooks;
+  const registered = new Set([...Object.values(manifest.hooks), ...Object.values(codexHooks)].flat().flatMap((g) => g.hooks.map((h) => h.command)).join("\n").match(/hooks\/[\w-]+\.mjs/g));
   for (const f of readdirSync(join(ROOT, "hooks")).filter((f) => f.endsWith(".mjs"))) {
     check(registered.has(`hooks/${f}`), `hooks/${f} is registered, so it enforces something`);
   }
@@ -94,12 +95,13 @@ export async function run(ctx) {
   check(dead.length === 0, `no living doc cites a path that is not on disk or links to a file that is not there${dead.length ? `:\n    ${dead.join("\n    ")}` : ""}`);
 
   section("docs — counted claims match the tree");
-  const skillCount = readdirSync(join(ROOT, "skills")).filter((d) => statSync(join(ROOT, "skills", d)).isDirectory()).length;
+  // The count a document gives is of the harness's own skills; the slash commands are skills too, counted apart.
+  const skillCount = readdirSync(join(ROOT, "skills")).filter((d) => statSync(join(ROOT, "skills", d)).isDirectory() && !ctx.commandSkills().includes(d)).length;
   const words = { nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15 };
   for (const rel of ["README.md", "docs/design/README.md", "docs/design/06-appendix.md"]) {
     if (!existsSync(join(ROOT, rel))) continue;
     for (const m of text(rel).matchAll(/the ([0-9]+|nine|ten|eleven|twelve|thirteen|fourteen|fifteen) (?:harness )?skills/gi)) {
-      check(Number(words[m[1].toLowerCase()] ?? m[1]) === skillCount, `${rel} says "${m[0]}" and skills/ holds ${skillCount}`);
+      check(Number(words[m[1].toLowerCase()] ?? m[1]) === skillCount, `${rel} says "${m[0]}" and skills/ holds ${skillCount} besides the slash commands`);
     }
   }
 }

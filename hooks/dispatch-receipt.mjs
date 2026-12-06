@@ -70,12 +70,12 @@
 //
 // Contract: PostToolUse stdin JSON { tool_name, tool_input:{skill,args}, tool_response, cwd }.
 
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { resolve, dirname, join } from "node:path";
 import { isMain } from "../kernel/core/argv.mjs";
 import { dispatchReceipts } from "../kernel/lib/paths.mjs";
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
-import { hostFrom, hostMismatch } from "../kernel/core/host.mjs";
+import { hostFrom, hostMismatch, effectiveHost, normalizePayload, isCodexSpawn } from "../kernel/core/host.mjs";
 
 /**
  * The `--order` matcher, character-for-character the one the PreToolUse order gate uses
@@ -216,6 +216,98 @@ export function receiptRow(order, skillInvoked, payload) {
   };
 }
 
+// ---- Codex: the host attests the dispatch and the model, never the skill ---------------------------
+//
+// Codex names no skill in a `spawn_agent` result: it reports the agent it started (`agent_id`, or the
+// `task_name` it was given), and when that agent stops it reports the model the agent ran on
+// (`SubagentStop`). Those two facts are the host's own, so they are recorded as `host-dispatch` rows:
+// one when the dispatch starts, one when the agent it started stops. Which skill the worker loaded is
+// still only the worker's word (`attest`, `worker-reported`), so a `host-dispatch` row names no skill
+// and can never nominate a lesson; what it settles is that the dispatch happened and on which model.
+
+/**
+ * The row a Codex `spawn_agent` dispatch leaves when it starts. Pure.
+ * @param {object} order - The parsed WorkOrder.
+ * @param {object} p - The normalized payload (`tool_name: "Agent"`, `host_tool: "spawn_agent"`).
+ * @returns {object} A dispatch-ledger row.
+ */
+export function codexDispatchRow(order, p) {
+  const r = p.tool_response ?? {};
+  return {
+    at: new Date().toISOString(),
+    order_id: order.order_id ?? null,
+    run_id: order.run_id ?? null,
+    worker_declared: order.worker ?? null,
+    kb_load_set: Array.isArray(order.payload?.kb_load_set) ? order.payload.kb_load_set : null,
+    skill_invoked: null,
+    attestation: "host-dispatch",
+    stage: "start",
+    dispatch_ok: typeof r.agent_id === "string" || typeof r.task_name === "string",
+    tool: p.host_tool,
+    agent_id: typeof r.agent_id === "string" ? r.agent_id : null,
+    agent_type: p.tool_input?.subagent_type ?? null,
+    // the host's own name for the agent it started (its path) outranks the name the call asked for
+    task_name: (typeof r.task_name === "string" ? r.task_name : null) ?? p.tool_input?.task_name ?? null,
+    usage: null,
+    model_requested: typeof p.tool_input?.model === "string" && p.tool_input.model ? p.tool_input.model : null,
+  };
+}
+
+/**
+ * Every dispatch ledger under the project's run trace, newest run last. Never throws.
+ * @param {string} root - The project root.
+ * @returns {string[]} Ledger paths that exist.
+ */
+function allLedgers(root) {
+  try {
+    const local = dirname(dirname(dirname(dispatchReceipts(root, "x")))); // <root>/.shapeup
+    return readdirSync(local).map((slug) => dispatchReceipts(root, slug)).filter((f) => { try { readFileSync(f); return true; } catch { return false; } });
+  } catch { return []; }
+}
+
+/**
+ * The start row a stopping agent belongs to, found by the agent id the host gave when it started.
+ * @param {string} root - The project root.
+ * @param {string} agentId - `SubagentStop.agent_id`.
+ * @returns {object|null} The start row, or null when no dispatch started that agent.
+ */
+export function startRowFor(root, agentId) {
+  if (!agentId) return null;
+  let found = null;
+  for (const f of allLedgers(root)) {
+    for (const l of readFileSync(f, "utf8").split("\n")) {
+      try { const r = JSON.parse(l); if (r.attestation === "host-dispatch" && r.stage === "start" && r.agent_id === agentId) found = r; } catch { /* skip */ }
+    }
+  }
+  return found;
+}
+
+/**
+ * The order path named in an agent's transcript: the first `--order` in it, which is the message that
+ * started the agent. Reads at most the first 4 MiB. Never throws.
+ * @param {string} path - `SubagentStop.agent_transcript_path`.
+ * @returns {string|null} The order path as written, or null.
+ */
+export function orderFromTranscript(path) {
+  if (typeof path !== "string" || !path) return null;
+  try {
+    const text = readFileSync(path, "utf8").slice(0, 4 * 1024 * 1024).replace(/\\"/g, '"');
+    const m = text.match(ORDER_RE);
+    return m ? (m[1] || m[2] || m[3]).replace(/[\\",]+$/, "") : null;
+  } catch { return null; }
+}
+
+/** The latest start row of an order, or null. Never throws. */
+function latestStartFor(root, orderId) {
+  let found = null;
+  for (const f of allLedgers(root)) {
+    for (const l of readFileSync(f, "utf8").split("\n")) {
+      try { const r = JSON.parse(l); if (r.attestation === "host-dispatch" && r.stage === "start" && r.order_id === orderId) found = r; } catch { /* skip */ }
+    }
+  }
+  return found;
+}
+
 /**
  * Append one receipt to the run's dispatch ledger. Never throws.
  * @param {object} row - A {@link receiptRow}.
@@ -260,6 +352,55 @@ export async function main() {
     let p;
     try { p = JSON.parse(raw || "{}"); }
     catch (e) { settle({ verdict: "error", event: "PostToolUse", reason: `unparseable payload: ${e.message}` }); }
+
+    const host = effectiveHost(p, hostFrom(process.argv.slice(2)));
+
+    // Codex: an agent this run started has stopped; the host says which model it ran on.
+    if (p.hook_event_name === "SubagentStop") {
+      const root = projectRoot(p.cwd || process.cwd());
+      // The first multi-agent version names the agent it started, so the start row is found by its id. The
+      // second names none (its result carries only the task name), so the agent's own transcript is read
+      // instead: the message that started it carries the order path, as the dispatch check required.
+      let start = startRowFor(root, p.agent_id);
+      if (!start) {
+        const cited = orderFromTranscript(p.agent_transcript_path);
+        let order = null;
+        try { order = cited ? JSON.parse(readFileSync(resolve(p.cwd || process.cwd(), cited), "utf8")) : null; } catch { order = null; }
+        if (!order?.order_id) defer("no dispatch of this run started that agent — nothing to attest", "no-start-row");
+        start = { ...(latestStartFor(root, order.order_id) ?? codexDispatchRow(order, { host_tool: "spawn_agent", tool_input: {}, tool_response: {} })), agent_id: p.agent_id ?? null };
+      }
+      const row = {
+        ...start, at: new Date().toISOString(), stage: "stop",
+        usage: { tokens_total: null, duration_ms: null, model: typeof p.model === "string" && p.model ? p.model : null },
+      };
+      const written = writeReceipt(row, root);
+      return {
+        verdict: "allow", event: "SubagentStop", tool: "spawn_agent", cwd: root, subject: row.order_id,
+        rule: written ? "receipt-written" : "receipt-write-failed",
+        reason: written ? `dispatch receipt: ${row.order_id} stopped, host says it ran on ${row.usage.model ?? "an unreported model"}`
+          : `dispatch receipt could not be written for ${row.order_id}`,
+      };
+    }
+
+    p = normalizePayload(p, host);
+    if (isCodexSpawn(p.host_tool)) {
+      const cited = orderPathFrom(p.tool_input);
+      if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");
+      const cwd = p.cwd || process.cwd();
+      const root = projectRoot(cwd);
+      let order;
+      try { order = JSON.parse(readFileSync(resolve(cwd, cited), "utf8")); }
+      catch (e) { defer(`order not readable (${e.message}) — cannot attest a dispatch it cannot identify`, "order-unreadable"); }
+      if (!order?.order_id) defer("order carries no order_id — nothing to key a receipt by", "order-unkeyed");
+      const row = codexDispatchRow(order, p);
+      const written = writeReceipt(row, root);
+      return {
+        verdict: "allow", event: "PostToolUse", tool: "spawn_agent", cwd: root, subject: row.order_id,
+        rule: written ? "receipt-written" : "receipt-write-failed",
+        reason: written ? `dispatch receipt: ${row.order_id} started agent ${row.agent_id ?? row.task_name ?? "(unnamed)"} (declared ${row.worker_declared}, ok=${row.dispatch_ok})`
+          : `dispatch receipt could not be written for ${row.order_id}`,
+      };
+    }
 
     if (p.tool_name !== "Skill" && p.tool_name !== "Agent") {
       const mm = hostMismatch(p, hostFrom(process.argv.slice(2)));

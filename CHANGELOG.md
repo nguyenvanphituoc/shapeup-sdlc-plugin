@@ -3,6 +3,16 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] — 2026-12-04 · Codex and the ChatGPT desktop app install it as a plugin
+
+- **Added.** A Codex plugin manifest (`plugin.json` at the root) and its own hooks file. Codex and the ChatGPT desktop app install the plugin from the marketplace (`codex plugin marketplace add nguyenvanphituoc/nvptuoc-marketplace`, then `/plugins`). `npx shapeup-sdlc init --target codex` installs the same hooks from the same file.
+- **Added.** On Codex: the order check before a dispatch (`spawn_agent`), a dispatch receipt that records the agent the host started and the model it ran on (`SubagentStop`), and a session-start hook that tells the session where the plugin is.
+- **Added.** A run on Codex opens with a fence canary (`verify fence-canary`): one write the fence always refuses. Codex runs a plugin's hooks only once they are trusted, and says nothing when they are not; the run closes `aborted` if the write is not refused.
+- **Changed.** `/ship`, `/retro` and `/init` are skills (`skills/ship`, `skills/retro`, `skills/init`), so a host without slash commands reads the same files. On Claude Code they are typed as before; on Codex as `$ship`. `/init` takes `--target codex` on Codex.
+- **Fixed.** Codex reports its shell as `Bash`, which the hooks took for a Claude payload under `--host codex` and let through: the safety spine was off for shell commands on Codex. A payload naming a tool only one host sends is now judged as that host's, never waved through.
+- **Changed.** The Codex payload fixtures are read from the Codex CLI's source (`rust-v0.174.0`), replacing shapes read from documentation. A dispatch is matched under any namespace (`collaborationspawn_agent` for current models), and a worker's stop is linked to its order through its own transcript when the host names no agent id.
+- **Changed.** On Codex the launch record's models default to `inherit` (the session's model), and the model floor ranks the `gpt-5` family and later (`gpt-6.2-sol`, `gpt-5.6-terra` …); a `mini` tier is still refused.
+
 ## [6.0.4] — 2026-12-04 · The installer registers the marketplace where it now lives
 
 - **Fixed.** `npx shapeup-sdlc init` and the shell installer (`scripts/install-harness.sh`) still registered `nguyenvanphituoc/shapeup-sdlc-plugin` as the marketplace, a repository that stopped carrying `marketplace.json` in 6.0.2. They now register `nguyenvanphituoc/nvptuoc-marketplace`. A project that was set up by an earlier installer should change `extraKnownMarketplaces.nvptuoc-marketplace.source.repo` in its `.claude/settings.json` to `nguyenvanphituoc/nvptuoc-marketplace`; re-running `npx shapeup-sdlc@latest init` does the same.

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shapeup-sdlc-plugin",
+  "version": "6.1.0",
+  "description": "Shape Up SDLC harness: shaping, intake, orient, scope-mapping, building (T0-verified, sandboxed, scope-contracted), evaluation and QA skills, driven by one loop in your own session.",
+  "author": {
+    "name": "Liberty Nguyen",
+    "email": "nguyenvanphituoc.developer@gmail.com"
+  },
+  "homepage": "https://github.com/nguyenvanphituoc/shapeup-sdlc-plugin",
+  "repository": "https://github.com/nguyenvanphituoc/shapeup-sdlc-plugin",
+  "license": "MIT",
+  "keywords": [
+    "shapeup",
+    "sdlc",
+    "codex",
+    "harness"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/codex-hooks.json",
+      "interface": {
+        "displayName": "ShapeUp SDLC Plugin",
+        "shortDescription": "Shape Up loop with gates the agent cannot talk its way past",
+        "developerName": "Liberty Nguyen",
+        "category": "Coding"
+      }
+    }
+  }
+}

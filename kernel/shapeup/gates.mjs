@@ -190,11 +190,17 @@ export function modelEvidence(cwd, slug) {
         && !attested.has(o.order_id)) unattested.push(o.order_id);
     }
   } catch { /* no orders directory: nothing was dispatched */ }
+  // On Codex the host names no skill, but when the agent a dispatch started stops it names the model that
+  // ran (a `host-dispatch` row, stage `stop`): its role is the order's worker. The worker's own report of
+  // the same order then carries no model, and is not counted as unreported when the host gave one.
+  const hostModel = new Set(rows.filter((r) => r.attestation === "host-dispatch" && r.stage === "stop" && r.usage?.model).map((r) => r.order_id));
   for (const r of rows) {
-    const role = WORKER_ROLE[r.skill_invoked] ?? null;
+    const hostDispatch = r.attestation === "host-dispatch";
+    if (hostDispatch && r.stage !== "stop") continue; // the start of a dispatch carries no model
+    const role = (hostDispatch ? WORKER_ROLE[r.worker_declared] : WORKER_ROLE[r.skill_invoked]) ?? null;
     if (!role) continue;
     const m = typeof r.usage?.model === "string" && r.usage.model ? r.usage.model : null;
-    if (!m) { unreported++; continue; }
+    if (!m) { if (!hostModel.has(r.order_id)) unreported++; continue; }
     ran[role][m] = (ran[role][m] ?? 0) + 1;
   }
   const n = (k) => `${k} receipt${k === 1 ? "" : "s"}`;

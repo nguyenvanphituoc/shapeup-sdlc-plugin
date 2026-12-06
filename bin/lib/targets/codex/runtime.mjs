@@ -7,9 +7,9 @@
 // harness block of its own AGENTS.md.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, cpSync, existsSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT_FILES, renderRoot, stampOf, commandSkill } from "./render.mjs";
+import { ROOT_FILES, renderRoot, stampOf } from "./render.mjs";
 
-const SHIPPED = [".claude-plugin", "agents", "commands", "hooks", "kernel", "oracles", "skills"];
+const SHIPPED = [".claude-plugin", "plugin.json", "agents", "bin", "hooks", "kernel", "oracles", "skills"];
 export const MARK = ".shapeup-sdlc";
 
 export const runtimeDir = (home, version) => join(home, ".shapeup-sdlc", version);
@@ -27,7 +27,7 @@ export function installRuntime({ pkgRoot, home }) {
   return { rt, version };
 }
 
-/** Install the rendered skills, and the commands as skills, into `$HOME/.agents/skills`. */
+/** Install the rendered skills (the slash commands are skills too) into `$HOME/.agents/skills`. */
 export function installSkills({ home, rt, log = console.log }) {
   const dest = skillsHome(home);
   const put = (name, writeInto) => {
@@ -42,11 +42,6 @@ export function installSkills({ home, rt, log = console.log }) {
   for (const name of readdirSync(join(rt, "skills"))) {
     if (!statSync(join(rt, "skills", name)).isDirectory()) continue;
     put(name, (dir) => cpSync(join(rt, "skills", name), dir, { recursive: true }));
-  }
-  for (const f of readdirSync(join(rt, "commands")).filter((x) => x.endsWith(".md"))) {
-    const name = f.slice(0, -3);
-    if (existsSync(join(rt, "skills", name))) continue; // a skill of that name already carries the craft
-    put(name, (dir) => writeFileSync(join(dir, "SKILL.md"), commandSkill(name, readFileSync(join(rt, "commands", f), "utf8"))));
   }
 }
 

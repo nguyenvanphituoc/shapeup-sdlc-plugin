@@ -72,7 +72,7 @@ import { LOCAL, SHARED, activeOrder, ordersDir, resultsDir, metricsShard, dispat
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
 import { SCANNED, tierLeaks } from "./lib/tier.mjs";
 import { pathologyId } from "../kernel/shapeup/signal-names.mjs";
-import { hostFrom, hostMismatch, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
+import { hostFrom, effectiveHost, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
 
 function readJSON(p) {
   try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; }
@@ -281,7 +281,7 @@ export function committedTierLeaks(toolInput, cwd, root) {
 async function main() {
   await runHook("sandbox-guard", async () => {
   const raw = await readStdin();
-  const host = hostFrom(process.argv.slice(2));
+  let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
   const defer = (reason, rule) => settle({
@@ -290,8 +290,7 @@ async function main() {
   try { p = JSON.parse(raw || "{}"); }
   catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
 
-  const mm = hostMismatch(p, host);
-  if (mm) defer(mm, "host-mismatch");
+  host = effectiveHost(p, host);
   p = normalizePayload(p, host);
   if (!["Edit", "Write", "MultiEdit"].includes(p.tool_name)) {
     defer(`${p.tool_name ?? "no tool_name"} is not a write tool — out of scope`);
