@@ -3,41 +3,23 @@ name: ship
 argument-hint: "<pitch> [--no-qa] [flags]"
 description: Run the full Shape Up harness on a pitch, unattended, with a gate agent answering each gate
 ---
-Use the **building** skill to run the full harness on $ARGUMENTS.
+Use the **building** skill to run the full harness on $ARGUMENTS. That skill is the whole procedure; this one only
+hands over the arguments.
 
-Every run is **unattended**: it never waits for a person. A gate agent answers each of the ten gates in the PO's
-place, reading what the earlier gates decided from the run's decision log, and writes a baseline and a decision for
-each. Where Claude would otherwise stop to ask, the gate agent decides. The PO reviews the decision log after the run.
+**Your first action is to load `building` and let it open the run** (`harness init run`, which writes the receipt
+and the launch record). Do not summarise the harness first: a run that left no receipt did not happen. `/ship` again
+over an open run resumes it from the files on disk.
 
-**Before anything else, dispatch `building` and let it open the run** — its first action is
-`harness init run`, which writes the run receipt and the launch record. Do not summarise what the harness will do:
-a run that left no receipt did not happen.
+Every run is unattended: a gate agent answers each gate in the PO's place and logs why; the PO reads the decision log
+after the run.
 
-With a sub-command as its first word, `building` does one activity of the loop and not the whole run:
-`plan` (the planning substeps, through Board Review), `stop` (the census at the Cut-List Review gate), `retro` (file feedback, or seed the knowledge base with `--scan` or `--research <stack>`), `intake <path>` (the language gate alone; `--check` writes nothing).
+A sub-command as the first word does one activity instead of the whole run: `plan` (through Board Review), `stop`
+(the census at the Cut-List Review gate), `retro` (feedback, `--scan` or `--research <stack>`), `intake <path>` (the
+language gate alone; `--check` writes nothing).
 
-## How the run executes
-
-`building` drives the run in this session. It opens the run, then reads the run's files and takes the first
-phase whose condition holds, over and over: dispatch a worker, build the released scopes, run a kernel
-command, cross a gate, close. Three things follow:
-
-- **A gate is answered where it is reached.** The loop starts the gate agent with the gate and the paths to read;
-  the agent reads the decision log, decides, appends its entry and records the answer under its own name. There
-  is no relaunch after an answer, and no pause.
-- **A killed session loses nothing.** The next phase is read off the files on disk, never from
-  the conversation, so `/ship` again over an open run resumes it: a finished phase is not re-run.
-- **Every agent the run spawns is a worker** — `orient`, `task-executor`, `spec-evaluator` and
-  `qa-edge-hunter` — and each leaves a row in the run's records. Planning is not a worker: the loop does it in this session, under a write fence of its own. Nor are the census at the Cut-List Review gate, the ship report, the retro after a ship, or the English copy of a non-English pitch: the loop does those itself.
-
-**`--tiny` is no longer served** — a breaking change in 4.0. The separate small-change lane (the `tech-lead`
-skill's prose loop) was retired with that skill, and `init run` refuses `--tiny` and `--lane` as unknown flags (exit 2). If
-`--tiny` is typed, say so plainly and run the full loop instead, with the pitch's appetite small (`~1 week` gives
-a two-round budget, and a small shape yields one scope): the gates and the verification floor are the same ones
-a bigger pitch crosses, and nothing is waived for a one-file fix. Do not take any other route — a hand-built
-change outside the loop is what the harness exists to prevent.
-
-`--auto`, `--unattended` and `--gate-answers` are retired: a run is always unattended, so each is accepted and ignored.
+**Retired flags.** `--tiny` and `--lane` are refused by `init run` (removed in 4.0): say so plainly and run the full
+loop with a small appetite instead (`~1 week` gives a two-round budget) — never a hand-built change outside the loop.
+`--auto`, `--unattended` and `--gate-answers` are accepted and ignored: a run is always unattended.
 
 Additional flags, pass through to `building` only when the user names them:
 - `--breadboard <path>` → the pitch's breadboard, when it is not beside the pitch. A pitch shaped

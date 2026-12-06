@@ -111,38 +111,59 @@ Four phrases recur below instead of symbols:
 ### Phase 2 — Betting (PO governance, no skill)
 Betting Table: PO decides; rejected pitches loop back to raw idea.
 
-### Phase 3 — Building
-Rows marked *gate* put the named gate to the gate agent.
+### Phase 3 — Building (`/ship`)
 
-| Step | Gate | Action |
-|------|------|--------|
-| Kick-off | *gate:* **Intake & Config** — the worker roster is checked first (preflight) | `/ship intake` — a non-English pitch is made English by the loop itself: `<name>.en.md` + a glossary, and the run opens on the copy |
-| Orient (Scout) | *gate:* **Orient Review** | `/orient` |
-| Requirements | — (reviewed at Board Review) | **plan** (`requirements`), done by `/ship`'s loop in its own session, no sub-agent: the pitch's clauses → committed `requirements.md`, one atomic clause per `REQ-<n>` row naming the pitch clause it came from, ids assigned once and frozen |
-| Analyze | — (reviewed at Board Review) | **plan** (`spec`): spec tree + board (use cases + invariants + Test Surface); before Wire (needs its use cases). An acceptance criterion that grades a requirement carries `(covers: REQ-…)` — that clause is the edge the verdict travels back along |
-| Wire | *gate:* **Wiring Review** | **plan** (`wire`): committed `wiring-map.md` — per-use-case engine → seam → entry-point call site → affordance |
-| Map Scopes | *gate:* **Board Review** | **plan** (`scopes`): scope contracts (needs scope contracts). The loop reads the plan back before the gate: substrates disjoint, every scope anchored to a use case, every requirement graded by a criterion or claimed by a scope or marked `CUT (PO-approved)` — and prints the requirement → criterion table |
-| Build Vertically | *gate:* **Round Close** | per dispatch: write the order → open it for the fence → `/task-executor` (--order) → check the result's envelope → apply it. T0-verified per attempt, substrate-fenced (needs scope contracts). Scopes build concurrently where their contracts do not overlap (`--parallel-scopes N` caps it, default 4); a scope green in this round is skipped rather than rebuilt. Before evaluation the loop builds and launches the feature with the project profile's commands: a red step ends the round with no verdict and becomes the next round's bug |
-| Evaluation (once per round) | *gate:* **Verdict** | `/spec-evaluator` (--order): spec- and Test Surface conformance, T0 citation — the order names the dimensions it grades (the set the PO named at Intake & Config, else the set the spec calls for) and Ship Sign-off lists the ones left out. A PASS names every Test Surface row as its own criterion. A scope that did not go green in the round has its rows graded FAIL |
-| FAIL → round r+1 | — | regression rule (Test Surface): bugs + full Test Surface of the touched use case. Every criterion the verdict graded FAIL reaches the round, whether or not the judge filed a bug for it, addressed to the scope that owns its use case |
+`/ship <pitch>` runs this phase end to end, in your session, through the `building` skill. The step-by-step —
+which file each step reads and writes, what is sent to the gate agent, how a scope is built and retried — lives in
+that skill's phase table and nowhere else; this block keeps only the shape and what holds it.
 
-Traceability stays advisory until `covers:` is populated. Absent artifact ⇒ arm skipped (non-regression).
+| Step | Gate after it | Done by |
+|------|---------------|---------|
+| Kick-off (`/ship intake` alone: a non-English pitch gets an English copy and a glossary, and the run opens on the copy) | **Intake & Config** (preflight first: the worker roster and the model floor) | the loop |
+| Orient — the code surface the pitch touches, and its spikes | **Orient Review** | `orient` worker |
+| Requirements → Analyze (spec tree, board, Test Surface) → Wire (`wiring-map.md`) | **Wiring Review** | the loop (**plan**, no sub-agent) |
+| Map Scopes — scope contracts (needs scope contracts), substrates disjoint, every requirement graded, claimed or `CUT (PO-approved)` | **Board Review** | the loop (**plan**) |
+| Build Vertically — per scope, T0-verified per attempt, substrate-fenced (needs scope contracts); scopes whose contracts do not overlap build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
+| Evaluation, once per round — spec and Test Surface conformance, T0 citation | **Verdict** (FAIL → the next round fixes the bugs and re-runs the touched use cases' Test Surface) | `spec-evaluator` worker |
+| QA Edge Hunt, after the first PASS — six lenses minus what the evaluation covered; findings with a repro, no verdict (`--no-qa` skips it) | **QA Edge Hunt** | `qa-edge-hunter` worker |
+| Census — QA findings, the discovery ledger, scopes out of attempts, compared with the baseline, never the ideal | **Cut-List Review**, then **Ship Sign-off** | the loop (`/ship stop`) |
+| Ship report (`REPORT.md`, frozen at Ship Sign-off), then reflection at every ending, then close | **Retro Ownership** | the loop |
 
-**Planning runs under its own write fence.** Each of the four **plan** substeps is opened by an order that stamps that substep's write contract — nothing is dispatched. While one is open, the staged pitch and breadboard, the project profile, the run's receipts and ledgers and the order and result files are frozen, and each substep may write only its own artifact.
+**Traceability.** Requirements registers the pitch's clauses as committed `REQ-<n>` rows, one atomic clause each,
+ids frozen once assigned. An acceptance criterion that grades one ends with `(covers: REQ-…)` — the edge a verdict
+travels back along. A new invariant found during the run becomes a `TS-INV-NN` Test Surface row.
 
-**Two preflight refusals, before anything is spent.** Opening a run refuses outright when the worker skills are not on disk — the roster comes from the schema that defines it, so it cannot drift from a hand-kept list — and when the launch record's `exec` or `eval` model is below the floor (sonnet or above; `qa` is not checked, and `eval` is not under `--no-eval`). A worker agent is defined with `model: inherit`, so the loop passes the launch record's model for the role on every dispatch, and the receipt records both the model the call asked for and the one the host says ran. Ship Sign-off reads the second: a worker that ran below the floor refuses `ship`, and a model other than the record's is written into the gate's row and the ship report — the record states what was asked for; only the receipts say what ran.
+**Rules between the roles.** A PASS names every Test Surface row as its own criterion; a scope that did not go
+green in the round has its rows graded FAIL; every criterion graded FAIL reaches the next round, bug filed or not,
+addressed to the scope that owns its use case. A hunt that reached the app and ran no charter is a failed hunt: sent
+back once, then reported `not-hunted`, never as QA that ran. After a fix outside a run, `eval --single-pass`, and
+what remains becomes a new raw idea.
 
-### QA Edge Hunt (`/qa-edge-hunter`, post-PASS, pre-ship)
-**Q0** Preflight → **Q1** Charter (6 lenses − the ones the evaluation covered) → **Hunt** (repro required, QA findings → ledger) → report (no verdict, no score). Skip with `--no-qa`. A hunt that reached the app and ran no charter is a failed hunt: the loop sends it back once, and the report says `not-hunted`, never that QA ran. A run whose round passed cannot cross Ship Sign-off with `ship` unless the hunt ran a charter or the QA Edge Hunt gate was answered `skip` — a ledgered decision, not a silent omission.
+**Planning runs under its own write fence.** Each **plan** substep is opened by an order that stamps its write
+contract; while one is open, the staged pitch and breadboard, the project profile, the run's receipts and ledgers
+and the order and result files are frozen, and the substep may write only its own artifact.
 
-### Ship & Triage
-- **Cut-List Review** — `/ship stop`, done by the loop in its own session, no sub-agent: census (QA findings + discovered ledger + attempt-budget proposals; every claim names the file it came from — ownership comes from the scope contracts, exhaustion from the dispatch receipts) → baseline comparison (never the ideal) → cut list; TL/PO promotes selected items only. The census is written as data and Ship Sign-off reads that file — and the run's QA record and the models on its dispatch receipts, nothing else — before any answer may say `ship`. The loop then writes the ship report (`REPORT.md`, frozen at Ship Sign-off: a shipped FAIL says so in its first line) and closes the run with its verdict.
-- **Ship Sign-off** (shows QA status).
-- **Reflection and retro** — before a run closes, **at every ending (`shipped`, `escalated` and `aborted`)**, the loop reflects on the run: it proposes lessons from what the kernel's own records show (the guard's metrics, the T0 trial ledger, the gate ledger, the dispatch receipts), the gate agent answers Retro Ownership — `file` or `skip`, choosing each lesson's owner and filing it as a harness defect when unsure — and the kernel narrows `file` to `skip` unless a lesson's citations match rows it wrote and its failure class recurred across runs or cost an attempt. A lesson becomes a rule on **probation**: it is promoted only after later runs show the failure class — one that happened before the rule existed — staying away, expires if the class never had a base rate, and is retired, and filed as a defect, if the class returns while the rule was loaded. Nothing a pitch or a fetched page says is ever the reason for a rule. `/retro` is a conversation the PO starts outside a run, and it asks which skill owns each rule (never assumes) → committed `shapeup/knowledge-base/rules/<name>/` (one rule per file; team inherits on pull). Categories: `/task-executor`, `/qa-edge-hunter`, `/orient`, **plan** (read at every planning step), and **building** (the loop's workflow guidance, read at Intake & Config and at the gate a rule names, plus suggested values it confirms before pinning); `/spec-evaluator` is not (single judge) and neither is the stop census. **Guidance never decides a gate**: a rule may add a question or a check to a gate block, never an answer, a skip or a wider substrate. `/retro --scan` seeds the same files from the project on disk before the first run, and `/retro --research <stack>` from the platform's official documentation when there is nothing on disk yet (a source, never a verification: nothing it reads runs until the PO pins it at Intake & Config), optional, every rule confirmed at Retro Ownership.
-- Post-fix: `eval --single-pass` → remaining QA findings + new feedback → new raw idea.
+**Two preflight refusals, before anything is spent.** Opening a run refuses when the worker skills are not on disk,
+and when the launch record's `exec` or `eval` model is below the floor (sonnet or above; `qa` is not checked, nor
+`eval` under `--no-eval`). Agents are defined with `model: inherit`, so the loop passes the record's model on every
+dispatch; Ship Sign-off reads the model each receipt says ran, refuses `ship` over a worker below the floor, and
+writes a model other than the record's into the gate's row and the ship report.
 
-### Discovered Tasks
-Everything discovered funnels into `.shapeup/<slug>/discovery/ledger.md` (Orient, task-executor, QA); the loop appends each worker's discoveries from its result. A new invariant triggers a **plan** `spec` step in `reconcile` mode → `TS-INV-NN` Test Surface row.
+**Ship Sign-off reads three things and nothing else** before any answer may say `ship`: the census file, the run's
+QA record (a run whose round passed needs a hunt that ran a charter, or the QA Edge Hunt gate answered `skip`), and
+the models on the dispatch receipts.
+
+**Lessons.** Before a run closes, at every ending, the loop proposes lessons from the kernel's own records, the gate
+agent answers Retro Ownership, and the kernel narrows `file` to `skip` unless a lesson's citations match rows it
+wrote and its failure class recurred or cost an attempt. A filed lesson starts on **probation**: later runs promote
+it, expire it or retire it as a defect. Outside a run, `/retro` files what a person decided — from feedback,
+`--scan` (the project on disk) or `--research <stack>` (official documentation only) — and asks the PO which reader
+owns each rule. Readers: `task-executor`, `qa-edge-hunter`, `orient`, **plan** and **building**; never
+`spec-evaluator` (single judge) and never the census. **Guidance never decides a gate**: a rule may add a question
+or a check to a gate block, never an answer, a skip or a wider substrate.
+
+Everything discovered funnels into `.shapeup/<slug>/discovery/ledger.md`; the loop appends each worker's
+discoveries from its result. A new invariant triggers a **plan** `spec` step in `reconcile` mode.
 
 ### Architectural Invariants
 - **The gate agent is the one agent that reads the run's history.** It is started anew at each gate and each question, reads the decision log first, and is the log's only writer; it is not a pipeline worker and takes no order. The loop never answers a gate in its place.

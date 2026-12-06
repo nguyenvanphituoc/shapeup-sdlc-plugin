@@ -1,6 +1,6 @@
 ---
 name: qa-edge-hunter
-description: The edge hunter. Dispatched by the run loop after the first PASS with a WorkOrder path to explore the running app for what the evaluator did not probe. Never invoke by hand; use /ship.
+description: The edge hunter. Dispatched by the run loop after the first PASS with a WorkOrder path to explore the running app for what the evaluator did not probe. This agent is the dispatched form only, not one to start by hand. A hunt by hand is the `qa-edge-hunter` skill itself, standalone; inside a run only /ship dispatches it.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 skills:

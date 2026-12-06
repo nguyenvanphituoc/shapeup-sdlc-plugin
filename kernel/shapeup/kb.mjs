@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSy
 import { join, relative, dirname } from "node:path";
 import { parseRule, normalizeText, revOf, idOf, slugOf, canonicalWhen, whenMatches, specificity, tokensOf, sha } from "../core/rules.mjs";
 import { SCHEMAS_DIR } from "../verify/envelope.mjs";
-import { GATE_IDS } from "./gates.mjs";
+import { GATE_IDS } from "./gate-ids.mjs";
 import { knowledgeBaseDir, knowledgeRulesDir, kbCompiledDir, projectProfile } from "./paths.mjs";
 import { checkNames, paramProblems } from "./checks.mjs";
 import { signalsFor } from "./signals.mjs";

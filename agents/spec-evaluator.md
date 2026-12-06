@@ -1,6 +1,6 @@
 ---
 name: spec-evaluator
-description: The single judge. Dispatched by the run loop with a WorkOrder path to grade a round against the spec and the Test Surface. Never invoke by hand; use /ship.
+description: The single judge. Dispatched by the run loop with a WorkOrder path to grade a round against the spec and the Test Surface. This agent is the dispatched form only, not one to start by hand. Grading one task by hand is the `spec-evaluator` skill itself, standalone; inside a run only /ship dispatches it.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 skills:
