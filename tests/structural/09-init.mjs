@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { scratch, put, kernel, json, slurp, existsSync } from "../lib/fixture.mjs";
-import { pipelineRules, mergePipelinePermissions } from "../../bin/lib/grant.mjs";
+import { pipelineRules, mergePipelinePermissions } from "../../installer/lib/grant.mjs";
 
 export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
@@ -82,7 +82,7 @@ export async function run(ctx) {
 
   const t = scratch("install");
   try {
-    const run = () => spawnSync(process.execPath, [join(ROOT, "bin/init.mjs"), "-d", t.dir, "-y"], { cwd: t.dir, encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } });
+    const run = () => spawnSync(process.execPath, [join(ROOT, "installer/init.mjs"), "-d", t.dir, "-y"], { cwd: t.dir, encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } });
     put(t.dir, "AGENTS.md", "# Our own rules\n\nKeep them.\n");
     put(t.dir, ".gitignore", "node_modules/\n");
     const first = run();

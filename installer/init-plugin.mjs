@@ -7,7 +7,7 @@
 // runs the copy of the installer that came with the plugin, so the two are always the same version.
 //
 // Usage:
-//   node <plugin root>/bin/init-plugin.mjs [-d <dir>] [-y] [--dry-run] [--check]
+//   node <plugin root>/installer/init-plugin.mjs [-d <dir>] [-y] [--dry-run] [--check]
 import { runInit } from "./lib/run-init.mjs";
 
 await runInit(process.argv.slice(2), { prog: "/shapeup-sdlc-plugin:init", registerPlugin: false });

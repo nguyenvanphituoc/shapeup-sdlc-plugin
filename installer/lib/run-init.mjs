@@ -1,6 +1,6 @@
 // The installer itself, shared by its two entry points:
-//   • bin/init.mjs        — `npx shapeup-sdlc init`: registers the plugin at project scope and grants it;
-//   • bin/init-plugin.mjs — the plugin's own init command: the plugin is already installed, so the
+//   • installer/init.mjs        — `npx shapeup-sdlc init`: registers the plugin at project scope and grants it;
+//   • installer/init-plugin.mjs — the plugin's own init command: the plugin is already installed, so the
 //                           Claude target writes the grant and leaves the registration alone.
 // The two differ in nothing else — the same arguments, steps, checks and output — so what one entry
 // point installs the other installs the same way, apart from that one step.

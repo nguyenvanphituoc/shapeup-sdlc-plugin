@@ -6,14 +6,14 @@
 // diverged exactly there: the rule was a perfectly good prefix and granted no command at all.
 //
 // So this module asserts the only thing that is not a proxy — it starts a real `claude` session
-// under the rules `bin/lib/grant.mjs` actually emits, asks it to run one command, and decides
+// under the rules `installer/lib/grant.mjs` actually emits, asks it to run one command, and decides
 // ALLOWED vs DENIED by whether the target script's SIDE EFFECT landed on disk. A marker file the
 // script alone can write is evidence; a model saying "I ran it" is a claim.
 //
 // WHY IT IS NOT IN `npm test`. Tier-0 promises zero dependencies, zero network and zero Claude
 // calls, and that promise is worth more than this check. The permission decision only happens
 // inside a real CLI session, so this is Tier 1: `npm run test:grant`, run in CI on any diff
-// touching `bin/` or `kernel/`. It SKIPS LOUDLY (non-zero) when the `claude` binary or auth is
+// touching `installer/` or `kernel/`. It SKIPS LOUDLY (non-zero) when the `claude` binary or auth is
 // missing, because a silent skip reported as a pass is the failure mode this module exists to end.
 //
 // The negative controls are not decoration. Without them a future `Bash(node:*)` regression — or
@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { mergePipelinePermissions, KERNEL_ENTRY } from "../../bin/lib/grant.mjs";
+import { mergePipelinePermissions, KERNEL_ENTRY } from "../../installer/lib/grant.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MARKER = "EXECUTING_GRANT_MARKER_b41c";
@@ -141,7 +141,7 @@ const CASES = [
   // This case is expected to FAIL-CLOSED and that is the point. `.claude/settings.json` is exactly
   // what `npx shapeup-sdlc init` produces, and a fresh clone — every CI checkout — is untrusted,
   // so the CLI discards the whole allow-list before any rule is consulted. The rules are right and
-  // the harness still cannot dispatch. `bin/init.mjs` prints a warning at install time because of
+  // the harness still cannot dispatch. `installer/init.mjs` prints a warning at install time because of
   // this; if this case ever starts returning ALLOWED, the trust requirement has changed and that
   // warning is now lying to users.
   { label: "PIN project-scoped rules are ignored in an untrusted workspace (the CI case)",

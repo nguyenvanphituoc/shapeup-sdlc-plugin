@@ -3,6 +3,10 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- **Changed.** The installer moved from `bin/` to `installer/`, because claude.ai refuses a plugin with files in its `bin/` folder. `npx shapeup-sdlc init` and `/shapeup-sdlc-plugin:init` are typed as before. From a clone, `node bin/init.mjs` is now `node installer/init.mjs`.
+
 ## [6.1.1] — 2026-12-06 · Fewer hops to the instruction you need
 
 - **Changed.** The retro is one file: feedback, `--scan` and `--research <stack>` differ only in where step 1 gets its candidate rules, and share steps 2 to 4. `resources/retro/scan.md` and `resources/retro/research.md` are folded into `resources/retro/retro.md`, which also loses its second, conflicting set of numbered steps.

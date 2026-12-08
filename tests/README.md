@@ -28,7 +28,7 @@ The runner holds a floor on the check count. A new check lands in the module tha
 
 Starts a real `claude` session under the rules the installer writes and decides allowed or denied by whether
 a marker file landed on disk. It needs the binary and auth and skips loudly (exit 2) without them. Run it
-on any change under `bin/` or `kernel/`, and after a host upgrade.
+on any change under `installer/` or `kernel/`, and after a host upgrade.
 
 ## Release candidate
 

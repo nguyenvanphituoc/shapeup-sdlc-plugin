@@ -27,9 +27,9 @@ jobs:
           # with no binary underneath. Re-run the package's own postinstall to recover.
           claude --version >/dev/null 2>&1 || node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
 
-      # Not --strict: see ci.yml. Errors still fail the release.
+      # --strict: see ci.yml. A warning fails the release too.
       - name: Validate before release
-        run: claude plugin validate .
+        run: claude plugin validate . --strict
 
       # Four version strings, one release. .claude-plugin/plugin.json drives the Claude marketplace, the root
       # plugin.json the Codex one, package.json

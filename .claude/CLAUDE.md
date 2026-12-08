@@ -11,7 +11,7 @@ Above the rule: the shipped harness doc. Below: guidance for developing this rep
 ## What this repo is
 
 A Claude Code plugin (`shapeup-sdlc`). AGENTS.md is a **shipped product artifact** —
-`bin/init.mjs` splices its `<!-- HARNESS_START -->…<!-- HARNESS_END -->` block into
+`installer/init.mjs` splices its `<!-- HARNESS_START -->…<!-- HARNESS_END -->` block into
 consumer projects. Editing it is a product change: speak in skills/commands/options,
 never `.mjs` paths.
 

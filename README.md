@@ -359,7 +359,7 @@ kernel/core/          # the mechanism, free of any workflow: run trace + run key
                       #   host seam (which harness's payload a hook is reading, and the deny it answers with)
 kernel/shapeup/       # the data this plugin hands the core: root names, gate table + evidence rules, contract layouts, ratchet names, floor,
                       #   and the learning loop's vocabulary (signals, failure classes, probation, closed checks)
-kernel/lib/paths.mjs  # the path resolver every hook and `bin/init.mjs` import (a facade over kernel/shapeup/paths.mjs)
+kernel/lib/paths.mjs  # the path resolver every hook and `installer/init.mjs` import (a facade over kernel/shapeup/paths.mjs)
 kernel/schemas/       # the envelope port: WorkOrder, WorkResult, domain registry
 skills/{ship,retro,init}/  # the 3 slash commands (/ship, /retro and /init), skills that take an argument list; on Codex, $ship …
 hooks/                # hooks.json (Claude Code) and codex-hooks.json (Codex, with a session-start hook) + the three walls: safety-spine, sandbox-guard (the substrate fence and the
@@ -367,10 +367,10 @@ hooks/                # hooks.json (Claude Code) and codex-hooks.json (Codex, wi
                       #   + dispatch-receipt (PostToolUse, denies nothing, attests which worker ran and what the host measured)
                       #   + lib/decision.mjs (the hook runtime: every hook records allow / deny / error)
 oracles/              # the evaluation-contract oracle registry (test · snapshot · http · process)
-bin/init.mjs          # `npx shapeup-sdlc init` — a list of steps that plan before they write: the AGENTS.md harness block, the ignore rules,
+installer/init.mjs    # `npx shapeup-sdlc init` — a list of steps that plan before they write: the AGENTS.md harness block, the ignore rules,
                       #   and per target (`--target claude|codex|both`) the grant and plugin wiring, or the Codex runtime, hooks, agents and skills
-bin/init-plugin.mjs   # what `/init` runs from the installed plugin: the same steps, without registering the plugin at project scope
-bin/lib/run-init.mjs  #   the installer both entry points share
+installer/init-plugin.mjs # what `/init` runs from the installed plugin: the same steps, without registering the plugin at project scope
+installer/lib/run-init.mjs #   the installer both entry points share
 scripts/install-harness.sh, migrate.sh   # stable public entrypoints (fresh install / update)
 scripts/shapeup-sdlc/lib/                # shell libs both entrypoints source
 tools/                # repo-only: demo/record-demo.mjs (regenerates docs/assets/demo-gate.svg),

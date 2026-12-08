@@ -2,14 +2,14 @@
 name: init
 description: Set up this project for the harness when the plugin is already installed — the kernel grant, the harness block, the ignore rules
 argument-hint: "[--dry-run | --check] [-d <dir>]"
-allowed-tools: Bash(node "*/bin/init-plugin.mjs" *)
+allowed-tools: Bash(node "*/installer/init-plugin.mjs" *)
 ---
 Set up the current project for the Shape Up harness by running the installer that ships with this plugin.
 Run exactly this one command, from the project's root, with nothing added or rewritten:
 On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/bin/init-plugin.mjs" -d . -y $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/installer/init-plugin.mjs" -d . -y $ARGUMENTS
 ```
 
 On Codex and the ChatGPT desktop app, add `--target codex` to that one command: it then writes the harness block

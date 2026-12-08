@@ -1,4 +1,4 @@
-// The installer's steps, executed: the layering of `bin/lib`, byte parity with the installer before it
+// The installer's steps, executed: the layering of `installer/lib`, byte parity with the installer before it
 // was split into steps, and the two read-only modes (`--dry-run`, `--check`).
 import { join } from "node:path";
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync, existsSync, statSync } from "node:fs";
@@ -23,16 +23,16 @@ export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
   const check = (cond, msg) => (cond ? ok(msg) : fail(msg));
 
-  section("init — the layers inside bin/lib");
-  const files = walk(join(ROOT, "bin/lib")).filter((f) => f.endsWith(".mjs"));
+  section("init — the layers inside installer/lib");
+  const files = walk(join(ROOT, "installer/lib")).filter((f) => f.endsWith(".mjs"));
   const bad = [];
   for (const f of files) {
-    for (const spec of imports(readFileSync(join(ROOT, "bin/lib", f), "utf8")).filter((s) => s.startsWith("."))) {
-      const dst = join("bin/lib", f, "..", spec).replace(/\\/g, "/");
+    for (const spec of imports(readFileSync(join(ROOT, "installer/lib", f), "utf8")).filter((s) => s.startsWith("."))) {
+      const dst = join("installer/lib", f, "..", spec).replace(/\\/g, "/");
       const norm = dst.split("/").reduce((a, p) => (p === ".." ? (a.pop(), a) : p === "." ? a : (a.push(p), a)), []).join("/");
       if (f.startsWith("steps/") && norm.includes("/targets/")) bad.push(`${f} -> ${norm} (a common step imports a target)`);
       const mine = f.match(/^targets\/([^/]+)\//)?.[1];
-      const theirs = norm.match(/bin\/lib\/targets\/([^/]+)\//)?.[1];
+      const theirs = norm.match(/installer\/lib\/targets\/([^/]+)\//)?.[1];
       if (mine && theirs && mine !== theirs) bad.push(`${f} -> ${norm} (a target imports another target)`);
       if (f.startsWith("targets/") && norm.startsWith("hooks/")) bad.push(`${f} -> ${norm} (a target imports a hook)`);
     }
@@ -42,7 +42,7 @@ export async function run(ctx) {
   section("init — dry-run and check");
   const t = scratch("init-steps");
   const env = { ...process.env, PATH: "/usr/bin:/bin" };
-  const init = (args, dir = t.dir) => spawnSync(process.execPath, [join(ROOT, "bin/init.mjs"), "-d", dir, ...args], { cwd: dir, encoding: "utf8", env });
+  const init = (args, dir = t.dir) => spawnSync(process.execPath, [join(ROOT, "installer/init.mjs"), "-d", dir, ...args], { cwd: dir, encoding: "utf8", env });
   try {
     const dry = init(["--dry-run"]);
     check(dry.status === 0 && walk(t.dir).length === 0 && /\[dry-run\]/.test(dry.stdout), "--dry-run prints the plan and writes no file");
@@ -68,25 +68,25 @@ export async function run(ctx) {
   const p = scratch("init-plugin"), n = scratch("init-npx");
   try {
     const go = (entry, d) => spawnSync(process.execPath, [join(ROOT, entry), "-d", d, "-y"], { cwd: d, encoding: "utf8", env: fakeEnv });
-    const viaPlugin = go("bin/init-plugin.mjs", p.dir);
+    const viaPlugin = go("installer/init-plugin.mjs", p.dir);
     const settings = JSON.parse(readFileSync(join(p.dir, ".claude/settings.json"), "utf8"));
     const grant = ['Bash(node "*/kernel/harness.mjs" *)', 'Bash(node "*/kernel/harness.mjs")'];
     check(viaPlugin.status === 0 && !existsSync(marker) && !settings.enabledPlugins && !settings.extraKnownMarketplaces
       && grant.every((r) => settings.permissions.allow.includes(r)),
-      "bin/init-plugin.mjs writes the grant, calls no claude CLI and writes no plugin registration");
-    const plain = spawnSync(process.execPath, [join(ROOT, "bin/init-plugin.mjs"), "--check"], { cwd: p.dir, encoding: "utf8", env: fakeEnv });
+      "installer/init-plugin.mjs writes the grant, calls no claude CLI and writes no plugin registration");
+    const plain = spawnSync(process.execPath, [join(ROOT, "installer/init-plugin.mjs"), "--check"], { cwd: p.dir, encoding: "utf8", env: fakeEnv });
     check(plain.status === 0 && /ok {3}claude-grant/.test(plain.stdout), "…and its --check reports the project clean");
-    go("bin/init.mjs", n.dir);
+    go("installer/init.mjs", n.dir);
     check(existsSync(marker) && /plugin install --scope project/.test(readFileSync(marker, "utf8")),
-      "bin/init.mjs, against the same fake, does register the plugin at project scope");
+      "installer/init.mjs, against the same fake, does register the plugin at project scope");
   } finally { p.done(); n.done(); rmSync(bin, { recursive: true, force: true }); }
 
   // The command and the script it runs are two files; the command's line and its allowed-tools rule
   // must both name the script, or the command either runs nothing or asks for approval every time.
   const cmd = readFileSync(join(ROOT, "skills/init/SKILL.md"), "utf8");
   const allowed = cmd.match(/^allowed-tools:\s*(.+)$/m)?.[1] ?? "";
-  check(existsSync(join(ROOT, "bin/init-plugin.mjs")) && cmd.includes('node "${CLAUDE_PLUGIN_ROOT}/bin/init-plugin.mjs"') && allowed.includes('"*/bin/init-plugin.mjs"'),
-    "skills/init/SKILL.md runs bin/init-plugin.mjs and its allowed-tools rule names the same script");
+  check(existsSync(join(ROOT, "installer/init-plugin.mjs")) && cmd.includes('node "${CLAUDE_PLUGIN_ROOT}/installer/init-plugin.mjs"') && allowed.includes('"*/installer/init-plugin.mjs"'),
+    "skills/init/SKILL.md runs installer/init-plugin.mjs and its allowed-tools rule names the same script");
 
   section(`init — the installed tree matches ${BEFORE}, byte for byte`);
   const old = mkdtempSync(join(tmpdir(), "struct-init-old-"));
@@ -94,9 +94,9 @@ export async function run(ctx) {
   if (tar.status !== 0 || !existsSync(join(old, "bin/init.mjs"))) {
     ok(`parity with ${BEFORE} skipped: that commit is not in this checkout's history`);
   } else {
-    // The harness block is content, not installer logic: give the old installer today's AGENTS.md so the
-    // comparison is about what the installer does with it.
-    writeFileSync(join(old, "AGENTS.md"), readFileSync(join(ROOT, "AGENTS.md")));
+    // The harness block and the settings template are content, not installer logic: give the old installer
+    // today's copies so the comparison is about what the installer does with them.
+    for (const f of ["AGENTS.md", ".claude/settings.local.example.json"]) writeFileSync(join(old, f), readFileSync(join(ROOT, f)));
     // The one deliberate divergence: the old installer registers the marketplace at the repository that
     // stopped carrying marketplace.json in 6.0.2. Point it at today's marketplace so every other byte is
     // still compared.
@@ -109,7 +109,7 @@ export async function run(ctx) {
       const a = scratch("init-a"), b = scratch("init-b");
       try {
         if (seed) for (const d of [a.dir, b.dir]) { put(d, "AGENTS.md", "# Our own rules\n\nKeep them.\n"); put(d, ".gitignore", "node_modules/\n"); put(d, "CLAUDE.md", "# ours\n"); }
-        const go = (root, d) => spawnSync(process.execPath, [join(root, "bin/init.mjs"), "-d", d, "-y"], { cwd: d, encoding: "utf8", env });
+        const go = (root, d) => spawnSync(process.execPath, [join(root, root === old ? "bin/init.mjs" : "installer/init.mjs"), "-d", d, "-y"], { cwd: d, encoding: "utf8", env });
         go(old, a.dir); go(ROOT, b.dir);
         check(treeHash(a.dir) === treeHash(b.dir), `${label}: same file tree after install`);
         // Until the harness block has been through one update it sits after the project's own text; the

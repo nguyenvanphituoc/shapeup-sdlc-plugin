@@ -126,7 +126,7 @@ Claude Code is the only delivery target — hooks are a per-CLI mechanism, and w
 gates degrade from enforced to instructed, which is the property the harness exists to provide.
 
 Scaffolding a target project has two entry points that do the same job. `npx shapeup-sdlc init`
-(`bin/init.mjs`) is pure Node and works on Windows; `scripts/install-harness.sh` is the bash
+(`installer/init.mjs`) is pure Node and works on Windows; `scripts/install-harness.sh` is the bash
 equivalent and the published `curl` URL. Both wire the plugin via `.claude/settings.json` and
 write the **permission grant** the pipeline needs: the harness's scripts ship *with the plugin*
 and therefore live outside the user's project, so running them needs approval that a headless
