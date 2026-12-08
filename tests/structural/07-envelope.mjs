@@ -29,6 +29,9 @@ export async function run(ctx) {
     });
     const denies = (r) => r.out?.hookSpecificOutput?.permissionDecision === "deny";
     const good = put(cwd, ".shapeup/demo/orders/orient.json", ORDER);
+    const unopened = gate({ prompt: `--order "${good}"` });
+    check(denies(unopened) && unopened.out.hookSpecificOutput.permissionDecisionReason.includes("order open"), "a valid order that was never opened denies the dispatch and says how to open it");
+    kernel(ROOT, ["order", "open", "--slug", "demo", "--order", good], { cwd });
     check(!denies(gate({ prompt: `--order "${good}"` })) , "a schema-valid order is let through");
     const noWorker = put(cwd, ".shapeup/demo/orders/no-worker.json", { ...ORDER, worker: undefined });
     check(denies(gate({ prompt: `--order "${noWorker}"` })), "an order missing a required field denies the dispatch");

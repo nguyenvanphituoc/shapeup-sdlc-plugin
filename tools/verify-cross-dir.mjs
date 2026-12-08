@@ -63,12 +63,15 @@ mkdirSync(join(consumer, ".shapeup", SLUG, "orders"), { recursive: true });
 mkdirSync(join(consumer, ".shapeup", SLUG, "results"), { recursive: true });
 mkdirSync(join(consumer, "src"), { recursive: true });
 execSync("git init -q .", { cwd: consumer });
-writeFileSync(join(consumer, ".shapeup", "active-order"),
-  JSON.stringify({ slug: SLUG, order_path: `.shapeup/${SLUG}/orders/build-1.json` }));
-writeFileSync(join(consumer, ".shapeup", SLUG, "orders", "build-1.json"), JSON.stringify({
-  order_id: "build-1", operation: "execute", compiled_at: new Date().toISOString(),
-  substrate: { allowed: ["src/**"] },
+const orderPath = join(consumer, ".shapeup", SLUG, "orders", "build-1.json");
+writeFileSync(orderPath, JSON.stringify({
+  schema_version: 1, order_id: `${SLUG}/build-1`, worker: "task-executor", mode: "orchestrated",
+  operation: "execute", substrate: { allowed: ["src/**"] }, payload: {},
 }));
+// Opened through the COPY's own kernel: an order is live only once opened, and this resolves its imports too.
+try {
+  execFileSync("node", [join(pluginCopy, "kernel", "harness.mjs"), "order", "open", "--slug", SLUG, "--order", orderPath], { cwd: consumer, stdio: ["ignore", "ignore", "pipe"] });
+} catch (e) { bail(`the copy's \`order open\` failed: ${e.message}`); }
 
 /**
  * Ask the COPY's hook to judge one write, exactly as Claude Code's hooks.json would spawn it.

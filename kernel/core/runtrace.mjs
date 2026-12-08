@@ -138,6 +138,8 @@ export function runTrace({ shared, local, decisionsEnv }) {
    * `O_APPEND` line per dispatch needs no lock and loses no history. (`receipt` is the RUN receipt.)
    */
   const dispatchReceipts = (cwd, slug) => join(localRoot(cwd, slug), "receipts", "dispatch.jsonl");
+  /** Opened orders — one appended row each time `openOrder` arms one. What the fence counts as live starts here. */
+  const openedOrders = (cwd, slug) => join(localRoot(cwd, slug), "receipts", "opened.jsonl");
   /** T0 verification artifacts. */
   const t0Dir = (cwd, slug) => join(localRoot(cwd, slug), "t0");
   /** Immutable per-attempt verdict artifacts the evaluator must cite. */
@@ -267,7 +269,7 @@ export function runTrace({ shared, local, decisionsEnv }) {
 
   return {
     sharedDir, localDir, sharedRoot, localRoot, insideRunTrace, receipt, runArgsPath, ordersDir, resultsDir,
-    dispatchReceipts, t0Dir, verdictsDir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
+    dispatchReceipts, openedOrders, t0Dir, verdictsDir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
     metricsShard, relLocal, relShared, globLocal, globShared, readRunId, resolveRun, resolveRunId, projectRoot, isProject, hasRedirect, decisionsPath,
     RECEIPT_FILE, RUN_ARGS_FILE, RUN_ID_PATTERN, compactStamp, mintRunId, runIdFromReceipt, readReceipt, runIdFromRoot,
   };

@@ -114,6 +114,7 @@ export async function run(ctx) {
     writeFileSync(good, JSON.stringify({ ...order, worker: "orient" }));
     const bad = join(d, ".shapeup/demo/orders/bad.json");
     writeFileSync(bad, JSON.stringify({ ...order, mode: "freestyle" }));
+    spawnSync("node", [join(ROOT, "kernel/harness.mjs"), "order", "open", "--slug", "demo", "--order", good], { cwd: d, env: env2 });
     const env = ["kernel/harness.mjs", "verify", "envelope", "--host", "codex"];
     check(fire(env, fx("spawn-agent-pre.json", d, good)).out === null, "a spawn_agent whose message names a schema-valid order is let through");
     check(fire(env, fx("spawn-agent-pre.json", d, bad)).out?.hookSpecificOutput?.permissionDecision === "deny", "a spawn_agent whose message names a malformed order is denied before the agent starts");

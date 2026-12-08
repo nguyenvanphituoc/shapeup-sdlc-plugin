@@ -50,7 +50,7 @@ writeFileSync(orderPath, JSON.stringify({
   substrate: { allowed: [ALLOWED], shared: [], append_only: [], frozen: [] },
   payload: { feature: SLUG, scope_contract: { scope_id: "tokens" } },
 }, null, 2));
-writeFileSync(join(box, ".shapeup", "active-order"), JSON.stringify({ slug: SLUG, order_path: orderPath }));
+execFileSync("node", [join(dirname(HOOK), "..", "kernel", "harness.mjs"), "order", "open", "--slug", SLUG, "--order", orderPath], { cwd: box, stdio: "ignore" });
 
 /**
  * Ask the real hook to judge one write.

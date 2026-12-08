@@ -114,9 +114,11 @@ export function fsFoldsCase(dir) {
  * @param {string} o.tool - The write tool (`Write` overwrites; an append-only path takes edits).
  * @param {(string|null)} o.writer - The sub-agent making the write, or null for the operator's own session.
  * @param {string} o.tracePrefix - The run trace's repo-relative prefix, which the carve-out lets a worker keep current.
+ * @param {function(string):boolean} [o.isDraft] - Is this path an order nobody is running? A contract marked
+ *   `yieldsToDrafts` does not freeze it.
  * @returns {{violations:string[], blockReasons:string[], frozenHits:number, fold:boolean}}
  */
-export function judgeWrites({ paths, realRoot, contracts, agents, tool, writer, tracePrefix }) {
+export function judgeWrites({ paths, realRoot, contracts, agents, tool, writer, tracePrefix, isDraft = () => false }) {
   const fold = fsFoldsCase(realRoot);
   const under = (rel, prefix) => (fold ? rel.toLowerCase().startsWith(prefix.toLowerCase()) : rel.startsWith(prefix));
   const violations = [];
@@ -132,7 +134,7 @@ export function judgeWrites({ paths, realRoot, contracts, agents, tool, writer, 
       blockReasons.push(`${rel} belongs to ${owners.map((c) => c.order_id).join(", ")}, whose dispatch is another agent's`);
       continue;
     }
-    const freezer = contracts.find((c) => matchesAny(rel, c.frozen, fold));
+    const freezer = contracts.find((c) => matchesAny(rel, c.frozen, fold) && !(c.yieldsToDrafts && isDraft(rel)));
     if (freezer) {
       violations.push(rel);
       frozenHits++;

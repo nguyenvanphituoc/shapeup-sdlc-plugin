@@ -37,11 +37,11 @@ export function captureRefusals(ROOT) {
     rec("order/open", k(["order", "open", "--slug", "w", "--order", order]));
     put(cwd, "invalid.json", { schema_version: 1, order_id: "w/invalid", mode: "orchestrated", payload: {} });
     rec("order/open-invalid", k(["order", "open", "--slug", "w", "--order", join(cwd, "invalid.json")]));
-    const write = (path, content = "x") => fire(ROOT, "hooks/sandbox-guard.mjs", { tool_name: "Write", tool_input: { file_path: join(cwd, path), content }, cwd });
+    const write = (path, content = "x", extra = {}) => fire(ROOT, "hooks/sandbox-guard.mjs", { tool_name: "Write", tool_input: { file_path: join(cwd, path), content }, cwd, ...extra });
     const hook = (name, r) => { out[name] = { status: r.status, out: JSON.parse(norm(r.out)), err: norm(r.err).slice(1, -1), rule: r.rows.at(-1)?.rule ?? null }; };
     hook("fence/outside-substrate", write("lib/outside.js"));
     hook("fence/frozen", write("src/frozen/x.js"));
-    hook("fence/order-dir", write(".shapeup/w/orders/other.json"));
+    hook("fence/order-dir", write(".shapeup/w/orders/other.json", "x", { agent_id: "w1" }));
     hook("fence/allowed", write("src/a.js"));
     rec("order/close-shipped-unsigned", k(["order", "close", "--slug", "w", "--status", "shipped"]));
     k(["order", "close", "--slug", "w", "--status", "aborted", "--cause", "golden"]);

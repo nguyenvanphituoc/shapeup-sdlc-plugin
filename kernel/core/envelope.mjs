@@ -274,6 +274,8 @@ export async function cli(rawArgvIn, profile) {
         if (!valid) {
           deny(messages.invalid(orderPath, errors), "schema-invalid");
         }
+        const refusal = profile.precondition?.(orderPath, JSON.parse(readFileSync(orderPath, "utf8")));
+        if (refusal) deny(refusal.reason, refusal.rule);
       } catch (e) {
         if (e?.name === "HookDecision") throw e;
         deny(messages.unreadable(orderPath, e.message), "order-unreadable");

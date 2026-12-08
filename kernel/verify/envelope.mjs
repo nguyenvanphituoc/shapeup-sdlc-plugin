@@ -1,20 +1,37 @@
 // envelope — Shape Up's envelope gate: the shipped schemas directory, the WorkOrder schema and the
 // words the dispatch gate denies with, handed to the validator in `../core/envelope.mjs`.
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as core from "../core/envelope.mjs";
 import * as hook from "../shapeup/hook.mjs";
+import { openedPredicate } from "../core/order.mjs";
+import { LOCAL, openedOrders } from "../shapeup/paths.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SCHEMAS_DIR = resolve(HERE, "../schemas");
 
+/**
+ * An orchestrated order filed in a run's `orders/` leaves only once it was opened: the write fence counts
+ * opened orders, so dispatching a draft would run the worker with nothing holding its substrate.
+ */
+function precondition(orderPath, order) {
+  const run = dirname(dirname(orderPath));
+  if (order?.mode !== "orchestrated" || basename(dirname(orderPath)) !== "orders" || basename(dirname(run)) !== LOCAL) return null;
+  if (openedPredicate(openedOrders(dirname(dirname(run)), basename(run)))(order)) return null;
+  return {
+    rule: "order-not-opened",
+    reason: `WorkOrder gate — ${orderPath} is not open, so the write fence is not holding its substrate. Run \`harness.mjs order open --slug ${basename(run)} --order "${orderPath}"\`, then dispatch.`,
+  };
+}
+
 const PROFILE = {
+  precondition,
   schemasDir: SCHEMAS_DIR,
   orderSchema: "work-order.schema.json",
   hook,
   messages: {
     missing: (p) => `WorkOrder gate — order file not found: ${p}. Write the order first (resources/orders.md in the building skill) — a worker must never be dispatched against a dangling order.`,
-    invalid: (p, errors) => `WorkOrder gate — ${p} fails schema validation: ${errors.slice(0, 5).join("; ")}. A malformed order never reaches a worker; fix the order (or harness compile) and re-dispatch.`,
+    invalid: (p, errors) => `WorkOrder gate — ${p} fails schema validation: ${errors.slice(0, 5).join("; ")}. A malformed order never reaches a worker; fix the order, open it and re-dispatch.`,
     unreadable: (p, why) => `WorkOrder gate — ${p} is not readable JSON (${why}).`,
   },
 };
