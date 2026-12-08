@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Fixed.** An order is live from the moment it is opened, not from the moment it is written. A refused order can be corrected in place, and the next build order can be written while other scopes are building. An order in flight still cannot be rewritten.
 - **Changed.** The dispatch gate refuses an order that was never opened.
 - **Upgrading.** Finish or close a run before upgrading: an order opened by an earlier version is not fenced until it is opened again.
+- **Changed.** The installer moved from `bin/` to `installer/`, because claude.ai refuses a plugin with files in its `bin/` folder. `npx shapeup-sdlc init` and `/shapeup-sdlc-plugin:init` are typed as before. From a clone, `node bin/init.mjs` is now `node installer/init.mjs`.
 
 ## [6.1.1] — 2026-12-06 · Fewer hops to the instruction you need
 

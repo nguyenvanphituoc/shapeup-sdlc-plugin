@@ -1,7 +1,7 @@
 // grant — the permission rules that let the harness run its own kernel.
 //
 // WHY THIS IS ITS OWN MODULE. The installer writes these rules and the structural suite has to
-// check them. Checking them by regex-parsing `bin/init.mjs`'s source is how a grant that matched
+// check them. Checking them by regex-parsing `installer/init.mjs`'s source is how a grant that matched
 // no command at all once stayed green for three releases: the test re-derived what it expected
 // instead of asking the code what it emits. Exporting the generator is the fix — every caller gets
 // the same strings from the same function, or fails.

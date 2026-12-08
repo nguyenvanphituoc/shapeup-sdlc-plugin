@@ -36,7 +36,7 @@ export const LOCAL = ".shapeup";
 
 /**
  * The earlier roots. Nothing migrates a project off them any more;
- * `bin/init.mjs` writes ignore rules covering both so a checkout still carrying one cannot commit a
+ * `installer/init.mjs` writes ignore rules covering both so a checkout still carrying one cannot commit a
  * run trace. Nothing else should read these.
  */
 export const LEGACY = { shared: "docs/shapeup-sdlc", local: ".shapeup-sdlc" };

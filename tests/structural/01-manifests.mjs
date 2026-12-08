@@ -17,7 +17,7 @@ export async function run(ctx) {
 
   const missing = (pkg.files || []).filter((f) => !existsSync(join(ROOT, f.replace(/\/$/, ""))));
   check(missing.length === 0, `every entry of the package's \`files\` allowlist exists${missing.length ? ` — missing: ${missing.join(", ")}` : ""}`);
-  for (const dir of ["agents/", "bin/", "hooks/", "kernel/", "oracles/", "skills/"]) {
+  for (const dir of ["agents/", "installer/", "hooks/", "kernel/", "oracles/", "skills/"]) {
     check(pkg.files.includes(dir), `the allowlist ships ${dir}`);
   }
 

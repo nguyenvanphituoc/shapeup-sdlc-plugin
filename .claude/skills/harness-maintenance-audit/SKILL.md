@@ -114,7 +114,7 @@ against Pass 1. The recurring drift sites, in rough order of how often they are 
 **Two shipped prose files deserve separate attention**, because they are product rather than
 documentation *about* the product, and a wrong sentence in either reaches the user directly:
 
-- **`AGENTS.md`** — spliced into consumer projects by `bin/init.mjs`. It must speak in skills,
+- **`AGENTS.md`** — spliced into consumer projects by `installer/init.mjs`. It must speak in skills,
   commands and options, never in `.mjs` paths. Its "Gate names" table is a
   claim about the rest of the file: every gate id in `GATE_IDS` (`kernel/gate.mjs`) must have a row, every
   row must still be a real gate, and the file calls a gate by its plain name everywhere else — a bare

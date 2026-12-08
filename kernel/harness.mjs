@@ -7,7 +7,7 @@
 //     node ${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs <verb> [<action>] [flags]
 //
 // WHY ONE ENTRY POINT. A permission rule is matched against a command string. With one executable
-// the entire grant is two lines a person can read (`bin/lib/grant.mjs`); with twenty it is forty
+// the entire grant is two lines a person can read (`installer/lib/grant.mjs`); with twenty it is forty
 // rules that must be regenerated on every add, rename or removal — and a rule that silently
 // matches nothing is indistinguishable from a rule that works until the first dispatch fails.
 // Subcommands are free; entry points are not.

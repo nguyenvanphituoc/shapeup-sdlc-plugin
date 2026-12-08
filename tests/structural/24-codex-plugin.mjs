@@ -91,7 +91,7 @@ export async function run(ctx) {
     const home2 = mkdtempSync(join(tmpdir(), "struct-codex-init-home-"));
     mkdirSync(join(proj2, ".git"));
     try {
-      const r = spawnSync("node", [join(ROOT, "bin/init-plugin.mjs"), "-d", proj2, "-y", "--target", "codex", "--home", home2], { cwd: proj2, encoding: "utf8" });
+      const r = spawnSync("node", [join(ROOT, "installer/init-plugin.mjs"), "-d", proj2, "-y", "--target", "codex", "--home", home2], { cwd: proj2, encoding: "utf8" });
       check(r.status === 0 && existsSync(join(proj2, "AGENTS.md")) && !existsSync(join(proj2, ".claude/settings.json")) && !existsSync(join(home2, ".codex")) && !existsSync(join(home2, ".shapeup-sdlc")),
         "it writes the harness block, no Claude settings, and installs nothing under the home (the host installed the plugin)");
     } finally { rmSync(proj2, { recursive: true, force: true }); rmSync(home2, { recursive: true, force: true }); }
