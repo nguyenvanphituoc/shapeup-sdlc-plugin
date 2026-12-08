@@ -3,7 +3,7 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.1.2] — 2026-12-08 · An order is live once it is opened
 
 - **Fixed.** A build order written as the instructions say, naming its scope contract by path, is accepted. The order schema still required the contract as an object, so the first build order of a run was refused.
 - **Fixed.** An order is live from the moment it is opened, not from the moment it is written. A refused order can be corrected in place, and the next build order can be written while other scopes are building. An order in flight still cannot be rewritten.
