@@ -91,7 +91,7 @@ export async function run(ctx) {
     const home2 = mkdtempSync(join(tmpdir(), "struct-codex-init-home-"));
     mkdirSync(join(proj2, ".git"));
     try {
-      const r = spawnSync("node", [join(ROOT, "bin/init-plugin.mjs"), "-d", proj2, "-y", "--target", "codex", "--home", home2], { cwd: proj2, encoding: "utf8" });
+      const r = spawnSync("node", [join(ROOT, "installer/init-plugin.mjs"), "-d", proj2, "-y", "--target", "codex", "--home", home2], { cwd: proj2, encoding: "utf8" });
       check(r.status === 0 && existsSync(join(proj2, "AGENTS.md")) && !existsSync(join(proj2, ".claude/settings.json")) && !existsSync(join(home2, ".codex")) && !existsSync(join(home2, ".shapeup-sdlc")),
         "it writes the harness block, no Claude settings, and installs nothing under the home (the host installed the plugin)");
     } finally { rmSync(proj2, { recursive: true, force: true }); rmSync(home2, { recursive: true, force: true }); }
@@ -114,6 +114,7 @@ export async function run(ctx) {
     writeFileSync(good, JSON.stringify({ ...order, worker: "orient" }));
     const bad = join(d, ".shapeup/demo/orders/bad.json");
     writeFileSync(bad, JSON.stringify({ ...order, mode: "freestyle" }));
+    spawnSync("node", [join(ROOT, "kernel/harness.mjs"), "order", "open", "--slug", "demo", "--order", good], { cwd: d, env: env2 });
     const env = ["kernel/harness.mjs", "verify", "envelope", "--host", "codex"];
     check(fire(env, fx("spawn-agent-pre.json", d, good)).out === null, "a spawn_agent whose message names a schema-valid order is let through");
     check(fire(env, fx("spawn-agent-pre.json", d, bad)).out?.hookSpecificOutput?.permissionDecision === "deny", "a spawn_agent whose message names a malformed order is denied before the agent starts");

@@ -104,7 +104,7 @@ export async function run(ctx) {
     const t = scratch("kbinit", { git: true });
     try {
       put(t.dir, "shapeup/knowledge-base/task-executor.md", "- **KB-TE-001** — A legacy rule kept from 5.x.\n");
-      const init = () => spawnSync(process.execPath, [join(ROOT, "bin/init.mjs"), "-d", t.dir, "-y"], { cwd: t.dir, encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } });
+      const init = () => spawnSync(process.execPath, [join(ROOT, "installer/init.mjs"), "-d", t.dir, "-y"], { cwd: t.dir, encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } });
       const a = init(); const once = tree(join(t.dir, "shapeup/knowledge-base/rules"));
       const b = init();
       check(a.status === 0 && once.length > 0 && /1 rule file/.test(a.stdout), "init writes one rule file for the old rule");

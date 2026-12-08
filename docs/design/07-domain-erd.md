@@ -49,7 +49,7 @@ writer that projects the result into shared state.
 ```mermaid
 erDiagram
     WorkOrder ||--|| WorkResult : "answered by · order_id"
-    WorkOrder }o--o| ScopeContract : "payload.scope_contract"
+    WorkOrder }o--o| ScopeContract : "payload.scope_contract (path)"
     WorkOrder ||--o{ TaskRef : "payload.tasks[]"
     TaskRef }o--o{ UseCaseDoc : "use_case_refs[] — the LOCAL→SHARED anchor"
     WorkOrder ||--o{ Decision : "payload.decisions[] (flows BACKWARD into orders)"

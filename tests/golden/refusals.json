@@ -173,7 +173,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/no-worker.json fails schema validation: $: missing required field \"worker\". A malformed order never reaches a worker; fix the order (or harness compile) and re-dispatch."
+        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/no-worker.json fails schema validation: $: missing required field \"worker\". A malformed order never reaches a worker; fix the order, open it and re-dispatch."
       }
     },
     "err": ""
@@ -184,7 +184,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/bad-mode.json fails schema validation: $.mode: value \"freestyle\" not in enum [orchestrated, standalone]. A malformed order never reaches a worker; fix the order (or harness compile) and re-dispatch."
+        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/bad-mode.json fails schema validation: $.mode: value \"freestyle\" not in enum [orchestrated, standalone]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
       }
     },
     "err": ""
@@ -195,7 +195,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, orient, hunt, plan, learn]. A malformed order never reaches a worker; fix the order (or harness compile) and re-dispatch."
+        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, orient, hunt, plan, learn]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
       }
     },
     "err": ""

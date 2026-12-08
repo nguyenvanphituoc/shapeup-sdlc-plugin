@@ -58,8 +58,13 @@ export async function run(ctx) {
     check(denied(r) && rule(r) === "outside-substrate", `a write outside the substrate is denied, rule "${rule(r)}"`);
     r = write("src/frozen/x.js");
     check(denied(r), "a frozen path inside an allowed glob is still denied (frozen outranks allowed)");
-    r = write(`.shapeup/${SLUG}/orders/other.json`);
+    r = write(`.shapeup/${SLUG}/orders/other.json`, "x", { agent_id: "w1" });
     check(denied(r), "the run's own order directory is frozen to the worker");
+    check(!denied(write(`.shapeup/${SLUG}/orders/other.json`)), "the loop's session writes the next build order while a build leg is in flight");
+    check(denied(write(`.shapeup/${SLUG}/orders/build-r1-a1.json`)), "an opened order in flight cannot be rewritten, even by the loop's session");
+    const draft = order("draft-r1-a1", { allowed: ["drafted/**"], frozen: [`.shapeup/${SLUG}/**`] });
+    check(denied(write("drafted/x.js")), "a written order that was never opened permits nothing");
+    check(!denied(write(`.shapeup/${SLUG}/orders/draft-r1-a1.json`)), "…and does not freeze itself: a draft can be corrected");
     r = write(`.shapeup/${SLUG}/results/build-r1-a1.json`, "{}");
     check(!denied(r), "the order's own result path is writable even though the run trace is frozen");
 
@@ -74,6 +79,7 @@ export async function run(ctx) {
 
     // A plan order freezes the run's results yet must be able to write its own: the loop answers it itself.
     const plan = order("plan-spec", { allowed: ["shapeup/demo/spec/**"], frozen: [`.shapeup/${SLUG}/results/**`, `.shapeup/${SLUG}/orders/**`], own: [`.shapeup/${SLUG}/results/plan-spec.json`] });
+    put(root, `.shapeup/${SLUG}/orders/plan-spec.json`, { ...json(plan), operation: "plan" });
     kernel(ROOT, ["order", "open", "--slug", SLUG, "--order", plan], { cwd: root });
     check(!denied(write(`.shapeup/${SLUG}/results/plan-spec.json`, "{}")), "a plan order writes its own result although the results directory is frozen");
     check(denied(write(`.shapeup/${SLUG}/results/plan-wire.json`, "{}")), "…and no other result");

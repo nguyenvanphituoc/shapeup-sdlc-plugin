@@ -31,7 +31,7 @@ const walkMjs = (root, rel, acc = []) => {
 
 export function layerOf(file) {
   if (file.startsWith("kernel/core/") || PENDING_CORE.includes(file)) return "core";
-  if (file.startsWith("hooks/") || file.startsWith("bin/")) return "hooks";
+  if (file.startsWith("hooks/") || file.startsWith("installer/")) return "hooks";
   return "shapeup";
 }
 const ALLOWED = { hooks: ["hooks", "shapeup", "core"], shapeup: ["shapeup", "core"], core: ["core"] };

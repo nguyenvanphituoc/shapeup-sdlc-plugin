@@ -21,7 +21,7 @@
         "to": "ScopeContract",
         "cardinality": "N:0..1",
         "via": "payload.scope_contract",
-        "note": "build attempts carry the active scope verbatim"
+        "note": "a build order names the active scope by its contract's path; the worker reads the file"
       },
       {
         "from": "WorkOrder",
@@ -705,7 +705,7 @@
       }
     },
     "ScopeContract": {
-      "description": "A vertical scope as a committed, mechanically enforceable contract — Shape Up's 'map the scopes' as data. Sliced by business flow (one call chain: UI screen + API route + use case + repository), NEVER by directory (PA1). The sandbox hook enforces the substrate, t0-verify runs the fixtures, the evaluator asserts against the manifest. Superseded contracts are kept, never deleted (branch and T0 history stay attributable). ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
+      "description": "A vertical scope as a committed, mechanically enforceable contract — Shape Up's 'map the scopes' as data. Sliced by business flow (one call chain: UI screen + API route + use case + repository), NEVER by directory (PA1). The sandbox hook enforces the substrate, t0-verify runs the fixtures, the evaluator asserts against the manifest. Superseded contracts are kept, never deleted (branch and T0 history stay attributable). ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT, not the file. A WorkOrder names the contract by path. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
       "x-location": "shapeup/<slug>/scopes/<scope-id>.md",
       "x-writer": "the loop's plan activity, scopes substep (SOLE writer — a hand-edit anywhere else is a defect)",
@@ -1800,8 +1800,8 @@
       "type": "object",
       "properties": {
         "scope_contract": {
-          "$ref": "#/$defs/ScopeContract",
-          "description": "task-executor: the active scope, verbatim from scopes/<id>.md."
+          "anyOf": [{ "type": "string", "pattern": "\\.md$" }, { "$ref": "#/$defs/ScopeContract" }],
+          "description": "task-executor: the path of the active scope's contract (scopes/<id>.md), which the worker reads. The parsed object is accepted too."
         },
         "tasks": {
           "type": "array",

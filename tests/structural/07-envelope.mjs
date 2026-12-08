@@ -29,6 +29,9 @@ export async function run(ctx) {
     });
     const denies = (r) => r.out?.hookSpecificOutput?.permissionDecision === "deny";
     const good = put(cwd, ".shapeup/demo/orders/orient.json", ORDER);
+    const unopened = gate({ prompt: `--order "${good}"` });
+    check(denies(unopened) && unopened.out.hookSpecificOutput.permissionDecisionReason.includes("order open"), "a valid order that was never opened denies the dispatch and says how to open it");
+    kernel(ROOT, ["order", "open", "--slug", "demo", "--order", good], { cwd });
     check(!denies(gate({ prompt: `--order "${good}"` })) , "a schema-valid order is let through");
     const noWorker = put(cwd, ".shapeup/demo/orders/no-worker.json", { ...ORDER, worker: undefined });
     check(denies(gate({ prompt: `--order "${noWorker}"` })), "an order missing a required field denies the dispatch");
@@ -39,6 +42,23 @@ export async function run(ctx) {
     check(denies(gate({ prompt: `--order "${join(cwd, "nope.json")}"` })), "an order path that does not exist denies the dispatch");
     check(!denies(gate({ prompt: "a plain prompt with no order" })), "no --order named: a standalone dispatch stays free (fail-open)");
     check(denies(gate({ skill_args: `--order=${noWorker}` })) , "the order is found through the Skill form of the call as well");
+
+    section("envelope — an order written the way the shipped instructions say is accepted");
+    const documented = {
+      orient: ["orient", { pitch: "p.md", feature: "demo", spec_folder: "shapeup/demo/spec/" }],
+      execute: ["task-executor", { scope_contract: "shapeup/demo/spec/scopes/a.md", tasks: [{ id: "TASK-001", body_path: "t.md" }], verify: { test_cmd: "node --test" }, round: 1 }],
+      fix: ["task-executor", { scope_contract: "shapeup/demo/spec/scopes/a.md", tasks: [], verify: { test_cmd: "node --test" }, round: 2, bugs: [], digested_errors: [], trial_history: [] }],
+      evaluate: ["spec-evaluator", { spec_folder: "s/", feature: "demo", dimensions: ["spec-conformance"], run_cmd: "npm start", t0_artifacts: [], build_gate: "b.md", round: 1 }],
+      hunt: ["qa-edge-hunter", { feature: "demo", spec_folder: "s/", eval_report: "e.md", app_url: null, round: 1 }],
+      plan: ["building", { step: "spec", feature: "demo", spec_folder: "s/" }],
+      learn: ["building", { feature: "demo" }],
+    };
+    for (const [operation, [worker, payload]] of Object.entries(documented)) {
+      const file = put(cwd, `documented/${operation}.json`, { ...ORDER, operation, worker, payload });
+      check(kernel(ROOT, ["verify", "envelope", file, ORDER_SCHEMA], { cwd }).status === 0, `a documented ${operation} order passes the schema`);
+    }
+    const notAPath = put(cwd, "documented/bad-scope.json", { ...ORDER, operation: "execute", worker: "task-executor", payload: { scope_contract: "a" } });
+    check(kernel(ROOT, ["verify", "envelope", notAPath, ORDER_SCHEMA], { cwd }).status === 1, "a scope_contract that names no contract file is refused");
 
     section("envelope — a result is checked before the loop applies it");
     const check_ = (file, schema) => kernel(ROOT, ["verify", "envelope", file, schema], { cwd });

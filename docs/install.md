@@ -5,7 +5,7 @@ a whole team. If you just want to try it, use **Plugin install** and stop there.
 
 > **One-command scaffolding:** `npx shapeup-sdlc init` — pure Node, no bash, no jq, works on
 > Windows (same layout as the shell installer below). The package is published, so this runs
-> without a clone; from a clone the equivalent is `node bin/init.mjs -d <target> -y`.
+> without a clone; from a clone the equivalent is `node installer/init.mjs -d <target> -y`.
 
 - [Plugin install (Claude Code)](#plugin-install-claude-code)
 - [The Playwright dependency](#the-playwright-dependency)

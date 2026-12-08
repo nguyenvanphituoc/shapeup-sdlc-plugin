@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync, cpSync, existsSync
 import { join } from "node:path";
 import { ROOT_FILES, renderRoot, stampOf } from "./render.mjs";
 
-const SHIPPED = [".claude-plugin", "plugin.json", "agents", "bin", "hooks", "kernel", "oracles", "skills"];
+const SHIPPED = [".claude-plugin", "plugin.json", "agents", "installer", "hooks", "kernel", "oracles", "skills"];
 export const MARK = ".shapeup-sdlc";
 
 export const runtimeDir = (home, version) => join(home, ".shapeup-sdlc", version);

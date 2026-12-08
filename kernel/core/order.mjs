@@ -1,13 +1,17 @@
 // order — arming and retiring the write fence, free of any workflow: stamp an order with the real time,
-// write the pointer the fence reads, read it back; and retire both run pointers when a run ends.
+// record that it was opened, write the pointer the fence reads, read it back; and retire both run pointers
+// when a run ends.
+//
+// WRITING AN ORDER DOES NOT ARM IT. A written order is a draft: it can be corrected, and several can be
+// written side by side. It becomes live here, and nowhere else.
 //
 // The order's own validation is the caller's (`validate`), so the same check the dispatch gate makes can
 // run BEFORE the order is armed.
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, rmSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
- * Stamp the order with the real time, write the active-order pointer, then read it back.
+ * Stamp the order with the real time, record it as opened, write the active-order pointer, then read it back.
  *
  * THE STAMP IS THE KERNEL'S, NOT THE LOOP'S. The fence decides an order is answered when its result
  * is at least as new as the order's `compiled_at`, so a time the loop typed by hand and got wrong —
@@ -32,6 +36,9 @@ export function openOrder(trace, cwd, slug, orderPath, { validate }) {
   if (!valid) return { ok: false, reason: `order fails the order schema, so it was not opened: ${errors.slice(0, 5).join("; ")}` };
   order.compiled_at = new Date().toISOString();
   writeFileSync(orderPath, `${JSON.stringify(order, null, 2)}\n`);
+  const ledger = trace.openedOrders(cwd, slug);
+  mkdirSync(dirname(ledger), { recursive: true });
+  appendFileSync(ledger, `${JSON.stringify({ order_id: order.order_id, opened_at: order.compiled_at })}\n`);
   const p = trace.activeOrder(cwd);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, `${JSON.stringify({ slug, order_path: orderPath }, null, 2)}\n`);
@@ -39,6 +46,28 @@ export function openOrder(trace, cwd, slug, orderPath, { validate }) {
   return back.slug === slug && back.order_path === orderPath
     ? { ok: true }
     : { ok: false, reason: `pointer read back as ${JSON.stringify(back)}` };
+}
+
+
+/** The key of one opening: the order and the stamp the kernel gave it, so a copied or rewritten file matches no row. */
+const openingKey = (id, at) => `${id}@${at}`;
+
+/**
+ * Read the opened ledger once and answer, for any order, whether `openOrder` armed this exact version of it.
+ *
+ * An unreadable ledger answers "no" for every order: an order nothing shows was opened is not proven live.
+ *
+ * @param {string} ledgerPath - The run's opened-orders ledger.
+ * @returns {function(object):boolean} The predicate over parsed orders.
+ */
+export function openedPredicate(ledgerPath) {
+  const keys = new Set();
+  let text = "";
+  try { text = readFileSync(ledgerPath, "utf8"); } catch { /* nothing opened yet */ }
+  for (const line of text.split("\n")) {
+    try { const r = JSON.parse(line); keys.add(openingKey(r.order_id, r.opened_at)); } catch { /* blank or torn line */ }
+  }
+  return (order) => keys.has(openingKey(order?.order_id, order?.compiled_at));
 }
 
 

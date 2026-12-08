@@ -17,10 +17,17 @@
 // pointer cannot survive concurrency: with scopes building side by side the last order opened wins
 // it, and a write from scope A would be judged against scope B's contract — a false block or a false
 // permit depending on which way the race fell. So the candidate set is every order under `orders/`
-// that is not yet ANSWERED, and a write is permitted when SOME live contract covers it.
+// that has been OPENED and not yet ANSWERED, and a write is permitted when SOME live contract covers it.
+//
+// A WRITTEN ORDER IS A DRAFT UNTIL IT IS OPENED. Counting every file under `orders/` made an order freeze
+// itself the moment it landed, so a refused one could not be corrected and a second could not be written
+// beside it. `harness order open` records each opening, and only a recorded opening is live. The loop's
+// own session may also write an order with no live dispatch past a BUILD leg's freeze, because build legs
+// run side by side and the next one is released while the others are in flight. Phase orders keep their
+// freeze: they are answered one at a time.
 //
 // THE POINTER IS NOT A LIVENESS SIGNAL. It arms the fence — with no pointer every write is allowed —
-// but liveness is "written, no result yet", read off the order set, so a run that ended and retired
+// but liveness is "opened, no result yet", read off the order set, so a run that ended and retired
 // its pointer fences nothing and a leftover pointer is untidy rather than load-bearing.
 //
 // ANSWERED IS A COMPARISON, NOT A PRESENCE TEST. Order filenames for the run-level operations carry
@@ -68,7 +75,8 @@ import { readFileSync, existsSync, appendFileSync, mkdirSync, readdirSync, statS
 import { resolve, join, relative, dirname, sep } from "node:path";
 import { isMain } from "../kernel/core/argv.mjs";
 import { realPathOf, judgeWrites } from "../kernel/core/fence.mjs";
-import { LOCAL, SHARED, activeOrder, ordersDir, resultsDir, metricsShard, dispatchReceipts } from "../kernel/lib/paths.mjs";
+import { openedPredicate } from "../kernel/core/order.mjs";
+import { LOCAL, SHARED, activeOrder, ordersDir, resultsDir, metricsShard, dispatchReceipts, openedOrders } from "../kernel/lib/paths.mjs";
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
 import { SCANNED, tierLeaks } from "./lib/tier.mjs";
 import { pathologyId } from "../kernel/shapeup/signal-names.mjs";
@@ -133,11 +141,11 @@ function pastItsPhase(order, stamps) {
 }
 
 /**
- * Every order for this run that has been compiled, not yet answered, and whose phase is still open.
+ * Every order for this run that has been opened, not yet answered, and whose phase is still open.
  *
  * @param {string} cwd - Project root.
  * @param {string} slug - The run named by the pointer.
- * @returns {object[]} Parsed orders; unreadable files are skipped, never treated as permissive.
+ * @returns {object[]} Parsed orders, each with its `file` name; unreadable files are skipped, never treated as permissive.
  */
 function liveOrders(cwd, slug) {
   const dir = ordersDir(cwd, slug);
@@ -145,13 +153,14 @@ function liveOrders(cwd, slug) {
   const rDir = resultsDir(cwd, slug);
   const unanswered = [];
   const stamps = [];
+  const opened = openedPredicate(openedOrders(cwd, slug));
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".json")) continue;
     const order = readJSON(join(dir, f));
-    if (!order) continue;
+    if (!order || !opened(order)) continue;
     const at = Date.parse(order.compiled_at ?? "");
     if (!Number.isNaN(at)) stamps.push({ operation: order.operation, at });
-    if (!answered(join(rDir, f), order)) unanswered.push(order);
+    if (!answered(join(rDir, f), order)) unanswered.push({ ...order, file: f });
   }
   return unanswered.filter((o) => !pastItsPhase(o, stamps));
 }
@@ -337,7 +346,7 @@ async function main() {
   // writer's own contract" are the same question — and only the first can be asked without a
   // shared mutable pointer.
   //
-  // Live = compiled and not yet answered. An order whose result is on disk has finished; leaving it
+  // Live = opened and not yet answered. An order whose result is on disk has finished; leaving it
   // in the candidate set would keep a finished scope's substrate open for the rest of the run — and
   // leaving the POINTER's own order in unconditionally kept a finished RUN's substrate open forever.
   const orders = liveOrders(root, active.slug);
@@ -356,6 +365,7 @@ async function main() {
     // leg's substrate freezes the whole run trace, so without this its own WorkResult — its
     // documented last step — would be denied along with every channel it must not touch.
     own: o.substrate.own || [],
+    yieldsToDrafts: BUILD_OPERATIONS.has(o.operation),
   })).filter((c) => c.allowed.length || c.appendOnly.length || c.frozen.length);
 
   if (contracts.length === 0) defer("no live order declares write/append/frozen boundaries", "no-whitelist");
@@ -370,8 +380,12 @@ async function main() {
   // resolved the same way so a checkout reached through a linked directory still yields a relative path.
   const realRoot = realPathOf(resolve(root));
   const writer = typeof p.agent_id === "string" && p.agent_id ? p.agent_id : null;
+  // A draft: an order file with no live dispatch behind it, written by the loop's session, never a sub-agent.
+  const ordersPrefix = relative(root, ordersDir(root, active.slug)) + sep;
+  const live = new Set(orders.map((o) => ordersPrefix + o.file));
+  const isDraft = (rel) => !writer && rel.startsWith(ordersPrefix) && rel.endsWith(".json") && !live.has(rel);
   const { violations, blockReasons, frozenHits, fold } = judgeWrites({
-    paths: targetPaths.map((t) => resolve(cwd, t)), realRoot, contracts, agents, tool: p.tool_name, writer, tracePrefix: runTracePrefix,
+    isDraft, paths: targetPaths.map((t) => resolve(cwd, t)), realRoot, contracts, agents, tool: p.tool_name, writer, tracePrefix: runTracePrefix,
   });
 
   // Inside the substrate — the "inspected and permitted" row. Previously byte-identical to

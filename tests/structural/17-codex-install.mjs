@@ -25,7 +25,7 @@ export async function run(ctx) {
   const proj = scratch("codex-proj");
   const home = mkdtempSync(join(tmpdir(), "struct-codex-home-"));
   const env = { ...process.env, PATH: "/usr/bin:/bin" };
-  const init = (args) => spawnSync(process.execPath, [join(ROOT, "bin/init.mjs"), "-d", proj.dir, "--home", home, ...args], { cwd: proj.dir, encoding: "utf8", env });
+  const init = (args) => spawnSync(process.execPath, [join(ROOT, "installer/init.mjs"), "-d", proj.dir, "--home", home, ...args], { cwd: proj.dir, encoding: "utf8", env });
   try {
     section("init --target codex — what lands where");
     // A hooks file the user already has must survive the merge.
@@ -51,7 +51,7 @@ export async function run(ctx) {
     section("init --target codex — the rendered skills find the kernel");
     for (const f of ["skills/building/SKILL.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"]) {
       const t = readFileSync(join(rt, f), "utf8");
-      const paths = [...t.matchAll(/node "([^"*]+\/(?:kernel\/harness|bin\/init-plugin)\.mjs)"/g)].map((m) => m[1]);
+      const paths = [...t.matchAll(/node "([^"*]+\/(?:kernel\/harness|installer\/init-plugin)\.mjs)"/g)].map((m) => m[1]);
       check(!t.includes("${CLAUDE_PLUGIN_ROOT}") && paths.length > 0 && paths.every((p) => existsSync(p)) && t.includes(`rendered by shapeup-sdlc ${version}`), `${f}: no plugin-root variable left, every kernel path exists, version stamped`);
     }
     const open = spawnSync(process.execPath, [join(rt, "kernel/harness.mjs"), "init", "run", "--cwd", proj.dir, "--slug", "w", "--intake-text", "hello", "--host", "codex"], { encoding: "utf8" });

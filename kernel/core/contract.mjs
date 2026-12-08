@@ -21,10 +21,9 @@
 // Both parsers existed before this file; what is new is putting them behind one contract so a
 // reader and a writer cannot disagree about the dialect.
 //
-// THE BOUNDARY THAT MATTERS: **markdown is the on-disk format, JSON is the wire format.**
-// `compile-order` parses a contract off disk and embeds the resulting OBJECT in
-// `payload.scope_contract`, so the WorkOrder envelope, its schema and `validate-envelope` are
-// completely unchanged. Nothing downstream of the parse knows the file was markdown.
+// THE BOUNDARY THAT MATTERS: **markdown is the on-disk format, JSON is what code reads.** Code that
+// needs a contract parses it here and sees the object the schema describes. A WorkOrder does not carry
+// that object: `payload.scope_contract` names the file, so no copy of it can go stale in an order.
 //
 // A CONSEQUENCE WORTH STATING: these files are now hand-editable, where they used to be
 // machine-written and schema-validated on every write. `spec-lint` re-validates every parsed

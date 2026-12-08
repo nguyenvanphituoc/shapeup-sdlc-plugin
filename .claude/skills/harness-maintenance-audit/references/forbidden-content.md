@@ -30,7 +30,7 @@ node -e "console.log(require('./.claude-plugin/marketplace.json').plugins[0].sou
 git ls-files | wc -l                                     # what a plugin install delivers
 ```
 
-The npm allowlist roots are `bin/`, `skills/`, `hooks/`, `commands/`,
+The npm allowlist roots are `installer/`, `skills/`, `hooks/`, `commands/`,
 `oracles/`, `.claude-plugin/`, `AGENTS.md`, `.env.shapeup.example`,
 `.claude/settings.local.example.json` and `SECURITY.md`. Re-derive rather than trusting that list.
 

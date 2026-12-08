@@ -36,7 +36,7 @@ export const LOCAL = ".shapeup";
 
 /**
  * The earlier roots. Nothing migrates a project off them any more;
- * `bin/init.mjs` writes ignore rules covering both so a checkout still carrying one cannot commit a
+ * `installer/init.mjs` writes ignore rules covering both so a checkout still carrying one cannot commit a
  * run trace. Nothing else should read these.
  */
 export const LEGACY = { shared: "docs/shapeup-sdlc", local: ".shapeup-sdlc" };
@@ -48,7 +48,7 @@ export const LEGACY = { shared: "docs/shapeup-sdlc", local: ".shapeup-sdlc" };
 export const shapeupTrace = runTrace({ shared: SHARED, local: LOCAL, decisionsEnv: "SHAPEUP_DECISIONS_PATH" });
 export const {
   sharedDir, localDir, sharedRoot, localRoot, insideRunTrace, receipt, runArgsPath, ordersDir, resultsDir,
-  dispatchReceipts, t0Dir, verdictsDir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
+  dispatchReceipts, openedOrders, t0Dir, verdictsDir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
   metricsShard, relLocal, relShared, globLocal, globShared, readRunId, resolveRun, resolveRunId, projectRoot, decisionsPath,
   RECEIPT_FILE, RUN_ARGS_FILE, RUN_ID_PATTERN, compactStamp, mintRunId, runIdFromReceipt, readReceipt, runIdFromRoot,
 } = shapeupTrace;
