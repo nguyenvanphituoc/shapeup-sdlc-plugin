@@ -7,7 +7,7 @@
 | **Nguồn** | Báo lỗi trên 6.1.1, mục 12 và 13 |
 | **Mục tiêu** | (12) Order viết đúng theo `orders.md` phải qua schema. (13) Order chưa mở thì sửa được tại chỗ và không chặn order khác; order đang chạy vẫn không ai nới được |
 | **Quy tắc stage** | Một stage một commit. Mỗi stage có cổng chạy được. Số check của `npm test` không giảm |
-| **Trạng thái** | Chưa triển khai. Phần code của S1 và S2 đã thử trên bản copy trong scratchpad: 8 file, +42/−9 |
+| **Trạng thái** | Đã triển khai và merge ở PR 34. S4 chạy gọn hơn: phiên thật thử ghi, sửa và dispatch bị từ chối, chưa chạy trọn một run có hai scope dispatch song song |
 
 ## 1. Sự thật đã kiểm
 
