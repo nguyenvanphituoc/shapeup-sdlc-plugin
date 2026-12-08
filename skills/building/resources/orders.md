@@ -1,7 +1,8 @@
 # Orders — what you write before every dispatch
 
-An order is a JSON file at `.shapeup/<slug>/orders/<stem>.json`. It is checked against the order schema when the
-dispatch leaves, and the write fence reads its `substrate` for as long as it has no result. Write it by copying the
+An order is a JSON file at `.shapeup/<slug>/orders/<stem>.json`. Written, it is a draft; `K order open` makes it live.
+When the dispatch leaves it is checked against the order schema and refused if it was not opened, and the write fence
+reads its `substrate` from the opening until its result lands. Write it by copying the
 template for the operation and filling the bracketed fields from the files named in the last column.
 
 ## The envelope — the same for every operation
@@ -27,7 +28,7 @@ variable is refused in a headless session. A `plan` order takes `"worker": "buil
 no sub-agent answers it, it only opens the fence.
 
 The stem is the file name without `.json`: `orient`, `plan-<step>`, `<scope>-r<R>-a<A>`, `evaluate-r<R>`, `hunt`. The
-order's own `order_id` is `<slug>/<stem>`, and the result is written to `results/<stem>.json`. **An order with no result is
+order's own `order_id` is `<slug>/<stem>`, and the result is written to `results/<stem>.json`. **An opened order with no result is
 live**, and a live order keeps its substrate in force — so a worker that never answers stays fenced until the run is
 re-opened with `--force` or the result lands.
 
@@ -48,7 +49,7 @@ re-opened with `--force` or the result lands.
 | `plan` (`scopes`) | `shapeup/<slug>/scopes/*.md`, `shapeup/<slug>/scope-board.md` | as `requirements`, plus `.shapeup/<slug>/tasks/**` | `results/plan-scopes.json` |
 | `learn` | `shapeup/knowledge-base/rules/**`, `shapeup/knowledge-base/harness-defects.md` | `.shapeup/<slug>/**` | `results/learn.json` |
 
-**Answer an order before you write the next one.** An order with no result is live, and a live `plan` order freezes `orders/**` — so writing the next order while the last is unanswered is refused by the fence. Write the result first, then the next order.
+**Answer a phase order before you write the next one.** A live `plan`, `evaluate` or `hunt` order freezes `orders/**`, so writing the next order while it is unanswered is refused by the fence. Write the result first, then the next order. Build orders are different: you may write and open the next scope's order while other scopes are building. An order in flight cannot be edited; a draft can, and an order you rewrite is a draft again until you open it.
 
 A needed file outside the table is the PO's decision, not yours: widen a scope's substrate by amending its contract, then write the order again.
 Do not widen an order to make a worker's escalation go away.

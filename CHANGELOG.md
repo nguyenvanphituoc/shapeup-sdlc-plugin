@@ -3,6 +3,13 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- **Fixed.** A build order written as the instructions say, naming its scope contract by path, is accepted. The order schema still required the contract as an object, so the first build order of a run was refused.
+- **Fixed.** An order is live from the moment it is opened, not from the moment it is written. A refused order can be corrected in place, and the next build order can be written while other scopes are building. An order in flight still cannot be rewritten.
+- **Changed.** The dispatch gate refuses an order that was never opened.
+- **Upgrading.** Finish or close a run before upgrading: an order opened by an earlier version is not fenced until it is opened again.
+
 ## [6.1.1] — 2026-12-06 · Fewer hops to the instruction you need
 
 - **Changed.** The retro is one file: feedback, `--scan` and `--research <stack>` differ only in where step 1 gets its candidate rules, and share steps 2 to 4. `resources/retro/scan.md` and `resources/retro/research.md` are folded into `resources/retro/retro.md`, which also loses its second, conflicting set of numbered steps.
