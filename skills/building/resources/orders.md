@@ -46,6 +46,7 @@ re-opened with `--force` or the result lands.
 | `plan` (`requirements`) | `shapeup/<slug>/requirements.md` | the spec's domain model, use-case Steps, contracts, UX file; the run's intake, orders, results, receipts and T0 verdicts | `results/plan-requirements.json` |
 | `plan` (`spec`) | `shapeup/<slug>/spec/**`, `.shapeup/<slug>/tasks/**`, `.shapeup/<slug>/working/**` | the intake, project profile, orders, results, receipts, T0 verdicts | `results/plan-spec.json` |
 | `plan` (`wire`) | `shapeup/<slug>/wiring-map.md` | as `requirements`, plus `shapeup/<slug>/scopes/**` | `results/plan-wire.json` |
+| `plan` (`lean`) | `shapeup/<slug>/plan.md` | the spec's domain model, the run's intake, orders, results, receipts and T0 verdicts, and `.shapeup/<slug>/tasks/**` | `results/plan-lean.json` |
 | `plan` (`scopes`) | `shapeup/<slug>/scopes/*.md`, `shapeup/<slug>/scope-board.md` | as `requirements`, plus `.shapeup/<slug>/tasks/**` | `results/plan-scopes.json` |
 | `learn` | `shapeup/knowledge-base/rules/**`, `shapeup/knowledge-base/harness-defects.md` | `.shapeup/<slug>/**` | `results/learn.json` |
 

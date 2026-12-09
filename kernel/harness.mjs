@@ -24,6 +24,8 @@
 //                                      gate when called as a hook); `skills` reads the worker roster
 //                                      off disk.
 //   gate                               An answer file with a source, not a vibe.
+//   lean     check · signals · gate    The default run: one plan file, mechanical gate answers (source `mechanical`),
+//                                      and the signals that earn a heavier step.
 //   init     run                       Opens a run, or refuses it (exit 3). Writes the receipt and
 //                                      the launch record, and refuses a model below the floor.
 //   attest   skill                     A worker reports which skill it loaded, labelled as its own word
@@ -54,6 +56,7 @@ export const ROUTES = {
     t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
   },
   gate: "./gate.mjs",
+  lean: "./lean.mjs",
   init: { run: "./init/run.mjs" },
   order: "./order.mjs",
   attest: { skill: "./attest.mjs" },

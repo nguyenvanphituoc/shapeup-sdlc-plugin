@@ -8,7 +8,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
@@ -233,6 +233,8 @@ export function emptyBoard(r, { cwd, slug }) {
   let tasks = 0;
   try { tasks = readdirSync(tasksDir(cwd, slug)).filter((f) => /^TASK-[\w.-]+\.md$/i.test(f)).length; } catch { tasks = 0; }
   if (tasks > 0) return r;
+  // The lean run has no board: its plan's requirement rows are the thing "done" is measured over.
+  try { if (/^\|\s*REQ-[\w.-]+\s*\|/m.test(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8"))) return r; } catch { /* no plan */ }
   return ask(r, {
     refused: "proceed", board_tasks: 0,
     reason: `GATE L2 cannot be answered "proceed": the board has no tasks, so "board 100%" is a ` +

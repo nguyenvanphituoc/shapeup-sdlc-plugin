@@ -55,6 +55,19 @@ On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `
 | the board: one `TASK-NNN.md` per task, `status:` in its frontmatter | `<run>/tasks/` |
 | the census GATE L4 reads | `<run>/reports/hammer-census.json` |
 
+## The lean run — the default
+
+A run launched without `--full` is **plan → do → check → act**, and every other step is an escalation. Its phase rows
+are 0, 16, 7, 8, 9, 10, 13, 14, 15 below, in that order, and rows 1–6, 11 and 12 run only when a signal asks.
+`K lean signals --slug <slug>` is the whole list: it reads the plan, the diff and the trial ledger and names each heavier
+step the run has earned, with the evidence (an unresolved risk → Orient; more than eight files, more than three use cases or
+three layers → the spec tree and the wiring map; parallel scopes → scope contracts; a risky path → the QA hunt; a scope
+out of attempts → the cut list with the gate agent; an attempt spent → Retro Ownership). An empty list means nothing
+more is added. **Answer a gate with `K lean gate --gate <id> --slug <slug>` first**: it answers mechanically
+(`source: mechanical`, still narrowed by the resolver's evidence rules) or exits 4, and only then is the gate put to the
+gate agent. The ledger carries an answer for every gate either way. `--full` (a switch of `init run`) is the whole
+loop below, every gate to the gate agent. Every run's report ends with a table: each step that ran, and whether it changed anything.
+
 ## The phases — do the first one whose condition holds, then read the files again
 
 **A gate is put to the gate agent, never answered by you.** Spawn the agent `shapeup-sdlc-plugin:gate-agent` (model: `models.eval` from the launch record) with the gate, the kernel's block
@@ -67,6 +80,7 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | # | Condition | Do |
 |---|---|---|
 | 0 | `<run>/close.json` exists | the run has ended: report its `status` and `cause`, and stop. Reopening it is the PO's decision, taken after the run (`init run --force`) |
+| 16 | the launch record has no `full` and there is no `<spec>plan.md` (rows 1–6 then wait for a signal) | plan substep `lean`; then GATE L1b by `K lean gate`. In a lean run the plan is the scope contract: build it as scope `plan` from `<spec>plan.md`, and rows 1–6 run only for a signal |
 | 1 | no `results/orient.json` | **dispatch** `orient` (below) |
 | 2 | GATE L1a not crossed | put GATE L1a (Orient Review) to the gate agent |
 | 3 | no `<spec>requirements.md` | plan substep `requirements` |
@@ -164,6 +178,7 @@ contract; a line with `—` is a file the others read.
 | `4` | planning: the spec tree and the board | `resources/plan/spec.md` |
 | `5` | planning: the wiring map | `resources/plan/wire.md` |
 | `6` | planning: the scope contracts | `resources/plan/scopes.md` |
+| `16` | the lean plan: one file, its checks, its signals | `resources/plan/lean.md` |
 | `13` | the census, the baseline comparison, the cut list (GATE H) | `resources/ship/census.md` |
 | `14` | the ship report | `resources/ship/report.md` |
 | `15` | before the close, at every ending: reflect on the run, file what it taught | `resources/retro/reflect.md` |

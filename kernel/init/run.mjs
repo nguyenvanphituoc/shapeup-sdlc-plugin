@@ -137,13 +137,13 @@ export function resolveModels(a, env = process.env) {
  */
 export function buildLaunchRecord({
   slug, runId, models, maxRounds, attemptBudget, pluginRoot, startedAt,
-  noEval, noQa, maxParallelScopes, host, acceptUnrankedModels,
+  noEval, noQa, full, maxParallelScopes, host, acceptUnrankedModels,
 }) {
   return pruned({
     slug, runId,
     models, budgets: { maxRounds, attemptBudget },
     pluginRoot, startedAt,
-    noEval: noEval || undefined, noQa: noQa || undefined,
+    noEval: noEval || undefined, noQa: noQa || undefined, full: full || undefined,
     maxParallelScopes, host, acceptUnrankedModels: acceptUnrankedModels || undefined,
   });
 }
@@ -191,7 +191,7 @@ export const ARGV_SPEC = {
   usage: 'harness.mjs init run (--intake-file <path> | --intake-text "<req>" | --intake-stdin) ' +
          "[--slug <slug>] " +
          "[--max-rounds N] [--attempts N] [--spec-folder <dir>] " +
-         "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] " +
+         "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] [--full] " +
          "[--host claude|codex] [--accept-unranked-models] [--parallel-scopes N] [--cwd <dir>] [--plugin-root <dir>] [--force]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   cwd: { type: "path" },
@@ -209,6 +209,7 @@ export const ARGV_SPEC = {
   "qa-model": { type: "str" },
   "no-eval": { type: "flag" },
   "no-qa": { type: "flag" },
+  full: { type: "flag" },
   "parallel-scopes": { type: "int", min: 1 },
   host: { type: "str" },
   "accept-unranked-models": { type: "flag" },
@@ -346,7 +347,7 @@ export function cli(rawArgv) {
     slug, runId: receipt.run_id, models,
     maxRounds: config.max_rounds, attemptBudget: config.attempt_budget,
     pluginRoot: plugin.root, startedAt,
-    noEval: args.noEval, noQa: args.noQa, maxParallelScopes: args.parallelScopes ?? undefined,
+    noEval: args.noEval, noQa: args.noQa, full: args.full, maxParallelScopes: args.parallelScopes ?? undefined,
     host: args.host ?? "claude", acceptUnrankedModels: Boolean(args.acceptUnrankedModels),
   });
   const unlaunchable = launchProblems(launch);

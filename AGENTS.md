@@ -11,6 +11,8 @@ A three-phase Shape Up loop driven by `/ship` — the `building` skill, in your 
 - **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a board id is refused at the write.
 - **The dispatch receipts.** Each dispatch leaves a row naming the agent the host says ran, with the tokens, duration and model the host measured beside the model the call asked for, so "the artifact exists" is never mistaken for "the shipped worker produced it", and "the record asked for this model" is never mistaken for "this model ran". The row also names the rules the kernel chose for that order (by revision), so which rules a worker had is a record and not a recollection.
 
+**The default run is lean: plan, do, check, act.** One `plan.md` (the files it touches, and a runnable check for every requirement) replaces the orient pass, the spec tree, the wiring map and the scope contracts; the executor builds it, T0 checks it, the evaluator judges it once. A heavier step runs only when a measured signal asks for it — an unresolved risk, many files, a risky path, a scope out of attempts — and a run launched with `--full` takes every step and sends every gate to the gate agent. A gate whose evidence is on disk and that no signal contests is answered by the kernel itself, and the ledger records that answer with the source `mechanical`; every other gate is answered as below.
+
 Everything else in the workflow below — sequencing the phases, applying a worker's result to the board, counting attempts against the budget, linting the spec, the census, the ship report — is the loop's own discipline, written down in the skill and checked by nothing but the PO and the evaluator. Where this file says "the loop does X", no script verifies it.
 
 - Hook-denied: dispatching a worker without a schema-valid WorkOrder, or with one that was never opened; writing outside the live order's substrate; writing a path a different dispatch's order owns; writing a committed file whose text names a run-trace path or a board id.
@@ -112,6 +114,8 @@ Four phrases recur below instead of symbols:
 Betting Table: PO decides; rejected pitches loop back to raw idea.
 
 ### Phase 3 — Building (`/ship`)
+
+The table below is the full loop (`/ship --full`, or any step a signal adds to the lean default). By default the run is the plan, build, check and ship rows of it, with the plan written as one file.
 
 `/ship <pitch>` runs this phase end to end, in your session, through the `building` skill. The step-by-step —
 which file each step reads and writes, what is sent to the gate agent, how a scope is built and retried — lives in
