@@ -90,6 +90,8 @@ last cheap moment to change your mind.
 
 ## 4. Build it
 
+By default a run writes one `plan.md` before it builds: the files it will touch and a command that proves each requirement. `/ship` then builds it, checks it with T0, has the evaluator judge it once, and ships. A heavier step (the code-surface recon, the spec tree, the QA hunt) is added only when a measured signal asks for it, and `/ship --full` takes them all.
+
 ```
 /task-executor   # or let /ship drive the whole loop
 ```

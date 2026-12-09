@@ -13,7 +13,10 @@ it.
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a scope must pass before it counts as built: its fixtures + a DB probe. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. |
+| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. In the lean run, `plan.md` is the one scope contract. |
+| **plan** | The lean run's one committed file: the files the work touches, a fixture, and a runnable check for every requirement. |
+| **signal** | A measured fact from the plan, the diff or the trial ledger that adds a heavier step to the lean run. A signal never answers a gate. |
+| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with no signal asking for the gate agent. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **hill / hill phase** | How much of a scope is still *unknown* versus merely *unfinished*. The Scout reports a signal at orient; nothing derives it after that. |
 | **gate agent** | The agent that stands in for the PO during a run, started anew at every gate and every question the loop cannot settle from a file. It reads the decision log first, decides, appends a baseline and a decision, and records the gate's answer under its own name. |

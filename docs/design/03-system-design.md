@@ -90,6 +90,10 @@ All of them are deliberately **fail-open** when there is nothing to verify (no a
 
 The ratchet decides whether the attempt's tree survives: the score (fixtures passed of total) is compared with the last kept attempt, and the tree moves forward only on strict improvement — **including red-but-improved**, which is the point. A kept attempt snapshots the working tree under a shadow ref (`git stash create`); a reverted one restores the scope's own files from it, bounded by the scope's substrate. The limit is real: the snapshot holds **tracked files only**, so a file an attempt *created* is not in it and a revert does not remove it — and an untracked edit is not rolled back. The exit code is not the branch selector: a kept red-but-improved attempt exits 1, so a caller reads `status` from the JSON.
 
+## 3.2g — The lean default
+
+A run without `--full` is plan, do, check, act. `shapeup/<slug>/plan.md` is a scope contract plus a `## Requirements` table (one runnable check per requirement), so T0 and the write fence read it unchanged. `harness lean` is the verb that holds the default: `check` validates the plan, `signals` names each heavier step the run has earned from the plan, the diff and the trial ledger, `gate` answers a gate with the source `mechanical` when the evidence is on disk and no signal contests it (the resolver's evidence rules still apply, and a refusal or a signal hands the gate to the gate agent), `report` builds the table of what each step cost and whether it changed anything, `setup` and `warm` run the profile's setup probe and serve the app once, and `status` shows the decision log's head and a person's `override.md`. The thresholds are provisional constants in the verb until a measured baseline moves them. `--full` is recorded in the launch record and sends every gate to the gate agent.
+
 ## 3.3 — Two storage roots
 
 Every artifact the harness produces lives in one of two roots, split by a single question: does
@@ -97,8 +101,8 @@ this need to survive a `git pull` by a teammate, or can it be rebuilt from what'
 
 | Root | Scope | Contents |
 |---|---|---|
-| **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, framing, breadboard, baseline, glossary), `spec/` (domain model, use cases, contracts, ux-behavior, scope-summary), `scopes/*.md`, `wiring-map.md`, `project-profile.md`, `requirements.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/<skill>.md` |
-| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `close.json`, `orient/`, `tasks/` (the board), `working/` (spec analysis that is not contract), `orders/` + `results/` (the envelope port), `t0/verdicts/` + `trials.jsonl`, `receipts/dispatch.jsonl`, `evaluation/`, `qa/`, `discovery/ledger.md`, `gates.jsonl`, `run-args.json` (the launch record), and — at the `.shapeup/` root, outside any slug — `active-scope`, `active-order`, `decisions.jsonl`, `metrics/*.jsonl`, `gate-answers.json`, `safety-overrides.json` |
+| **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, framing, breadboard, baseline, glossary), `spec/` (domain model, use cases, contracts, ux-behavior, scope-summary), `plan.md` (the lean run's one planning file), `scopes/*.md`, `wiring-map.md`, `project-profile.md`, `requirements.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/<skill>.md` |
+| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `close.json`, `orient/`, `tasks/` (the board), `working/` (spec analysis that is not contract), `orders/` + `results/` (the envelope port), `t0/verdicts/` + `trials.jsonl`, `receipts/dispatch.jsonl`, `evaluation/`, `qa/`, `discovery/ledger.md`, `gates.jsonl`, `run-args.json` (the launch record, with `full` when set), `warm.json` (the served app, while it runs), `override.md` (a person's note, read at the next gate), and — at the `.shapeup/` root, outside any slug — `active-scope`, `active-order`, `decisions.jsonl`, `metrics/*.jsonl`, `gate-answers.json`, `safety-overrides.json` |
 
 The rule: **prose is the team's, structured data is the machine's.** The three
 contracts are the named exception — they are structured, but they are also low-level design a

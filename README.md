@@ -148,7 +148,10 @@ rest of this README after this table and nothing will be a surprise.
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a scope must pass before it counts as built: its fixtures and a DB probe. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. |
+| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. In the lean run, `plan.md` is the one scope contract. |
+| **plan** | The lean run's one committed file: the files the work touches, a fixture, and a runnable check for every requirement. |
+| **signal** | A measured fact from the plan, the diff or the trial ledger that adds a heavier step to the lean run. A signal never answers a gate. |
+| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with no signal asking for the gate agent. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **hill / hill phase** | How much of a scope is still *unknown* versus merely *unfinished*. The Scout reports a signal at orient; nothing later derives it. |
 | **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Orient Review, Wiring Review, Board Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. A gate agent answers each one for you and logs why; the Round Close gate is advisory: it can be crossed over unfinished work, recorded as a flagged `warn`. |
@@ -175,6 +178,10 @@ Plan-phase skills in blue, build-phase in green, QA-phase in pink; amber pills a
 the outlined <b>Round Close</b> gate is advisory, the rest block. The dashed region marks what
 <code>/ship</code> drives end to end.
 </sub></p>
+
+**The default run is lean.** `/ship <pitch>` writes one `plan.md` (the files the work touches, and a command that proves each requirement), builds it, has T0 check it, has the evaluator judge it once, and ships. Orient, the spec tree, the wiring map, scope contracts, the QA hunt, the cut list and Retro Ownership are each added only when a measured signal asks for it: an unresolved risk, many files or layers, a risky path such as auth or payments, a scope out of attempts, an attempt spent. A gate whose evidence is on disk and that no signal contests is answered by the kernel itself and ledgered as `mechanical`; the rest still go to the gate agent. `/ship --full` takes every step and sends every gate to the gate agent. The ship report ends with a table of each step that ran and whether it changed anything, so a step that never changes a result becomes visible.
+
+The rest of this section describes the full loop (`--full`, or the steps a signal adds).
 
 Since v1.3 the pipeline carries a **traceability spine**: the plan activity's requirements
 substep writes a requirement registry (`requirements.md`), its wire substep commits a
@@ -207,7 +214,9 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 
 | Type this | Phase | What it does |
 |-----------|-------|--------------|
-| `/ship` | all | Run the full harness on a pitch (unattended: a gate agent answers each gate). |
+| `/ship` | all | Run the lean loop on a pitch: plan, build, check, ship (unattended; a gate agent answers any gate the kernel does not). |
+| `/ship --full` | all | Every step and every gate, as before the lean default. |
+| `/ship status` | any | The head of the decision log, the gates crossed and by whom, and a person's `override.md` if one was left. |
 | `/ship plan` | Wiring Review, Board Review | The planning steps alone: requirements, spec tree + board, the wiring map, then scope contracts. Stops once Board Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
