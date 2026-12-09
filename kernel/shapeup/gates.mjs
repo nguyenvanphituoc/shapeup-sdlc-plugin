@@ -23,7 +23,7 @@ export const VALID_BY_GATE = {
   "L1a.5": ["proceed", "abort"],
   "L1b": ["proceed", "abort"],
   "L2": ["proceed", "abort"],
-  "L3": ["loop", "stop"],
+  "L3": ["pass", "loop", "stop"],
   "QA": ["run", "skip"],
   "H": ["accept-cut-list", "ship-all"],
   "L4": ["ship", "hold"],
@@ -386,7 +386,7 @@ export function priorSignOff(cwd, slug, runId) {
  */
 export function gateNote(r, verdict) {
   const own = r.note ?? r.reason ?? null;
-  if (r.gate === "L3" && verdict === "pass") {
+  if (r.gate === "L3" && verdict === "pass" && r.decision !== "pass") {
     return `verdict PASS — the "${r.decision}" answer applies only to a failed round; the run goes on to QA and GATE H`;
   }
   // A ship over workers that ran on a model other than the launch record's says so in the row itself,

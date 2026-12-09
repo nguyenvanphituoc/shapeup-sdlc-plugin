@@ -33,7 +33,7 @@ code. The loop never types a gate answer and never writes in the log.
 | Wiring Review (`L1a.5`) | every use case has one engine, seam, entry point and affordance | `wiring-map.md`, use-case index | `proceed`, `abort` |
 | Board Review (`L1b`) | the plan covers the pitch: substrates disjoint, every scope anchored to a use case, every requirement graded by a criterion or claimed by a scope, every breadboard Place a screen | pitch, breadboard, requirements, `scopes/*.md`, use-case index | `proceed`, `abort` |
 | Round Close (`L2`) | the round's work is fit to evaluate | the block's board facts, T0 verdicts, build and launch result | `proceed`, `abort` |
-| Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `loop`, `stop` |
+| Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `pass` (the round passed), `loop` (a failed round goes again), `stop` |
 | QA Edge Hunt (`QA`) | whether a hunt past the evaluation is worth its cost | the verdict's coverage, the Test Surface | `run`, `skip` |
 | Cut-List Review (`H`) | the census's list is what should ship, against the baseline and never the ideal | the census file, the discovery ledger | `accept-cut-list`, `ship-all` |
 | Ship Sign-off (`L4`) | go or no-go on the whole run | census, QA record, the ship report, your own log | `ship`, `hold` (`hold` is recorded as an `escalated` ending) |

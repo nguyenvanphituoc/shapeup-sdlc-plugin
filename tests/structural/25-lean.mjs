@@ -70,6 +70,12 @@ export async function run(ctx) {
     put(cwd, "shapeup/w/plan.md", PLAN({ files: "a.mjs" }).replace("node --test tests/a.test.mjs]", "node -e 0]"));
     check(kernel(ROOT, ["verify", "t0", "shapeup/w/plan.md", "--round", "1", "--attempt", "1", "--cwd", cwd], { cwd }).status === 0 && existsSync(join(cwd, ".shapeup/w/t0/trials.jsonl")), "T0 over plan.md files its trial in the run's own ledger, with no --out");
 
+    put(cwd, "shapeup/w/plan.md", PLAN());
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", "{}");
+    const l3 = k(["gate", "--gate", "L3", "--verdict", "pass"]);
+    check(l3.status === 0 && rows().at(-1)?.decision === "pass", "a passing round is recorded as pass, not as a loop that never happened");
+    check(k(["gate", "--gate", "L3", "--verdict", "fail"]).out?.decision === "loop", "a failed round is recorded as loop");
+
     section("lean — the profile's setup probe is a preflight, and the app is served once");
     put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 1\nserve_cmd: node -e \"setInterval(()=>{},1000)\"\nready_probe: exit 0\n---\n");
     check(k(["setup"]).status === 1, "a setup_probe that fails refuses before any executor meets it");

@@ -54,7 +54,8 @@ export function report(cwd, slug) {
   const mine = (r) => !runId || !r.run_id || r.run_id === runId;
   const rows = [];
   for (const g of jsonl(gatesLedger(cwd, slug)).filter(mine)) {
-    const changed = DEFAULT[g.gate] && String(g.source).startsWith("agent") && g.decision !== DEFAULT[g.gate] ? "yes" : "no";
+    const usual = g.gate === "L3" ? ["pass", "loop"].includes(g.decision) : g.decision === DEFAULT[g.gate];
+    const changed = DEFAULT[g.gate] && String(g.source).startsWith("agent") && !usual ? "yes" : "no";
     rows.push({ step: `gate ${g.gate}${g.round && ["L2", "L3"].includes(g.gate) ? ` r${g.round}` : ""}`, by: g.source, minutes: null, tokens: null, changed, evidence: `gates.jsonl: ${g.decision}` });
   }
   const t = jsonl(trialsPath(cwd, slug)).filter(mine);
@@ -184,7 +185,8 @@ export function mechanicalAnswer(cwd, slug, gate, { round = 1, verdict = null, f
     case "L3": {
       if (!verdict) return { needs: "L3 needs --verdict" };
       if (!existsSync(join(resultsDir(cwd, slug), `evaluate-r${round}.json`))) return { needs: `no results/evaluate-r${round}.json` };
-      return { decision: "loop", verdict: String(verdict).toLowerCase(), note: `evaluator verdict ${verdict}` };
+      const v = String(verdict).toLowerCase();
+      return { decision: v === "pass" ? "pass" : "loop", verdict: v, note: `evaluator verdict ${verdict}` };
     }
     case "QA": return { decision: "skip", note: "no signal asked for a hunt" };
     case "H": return { decision: "accept-cut-list", note: "nothing is out of attempts" };

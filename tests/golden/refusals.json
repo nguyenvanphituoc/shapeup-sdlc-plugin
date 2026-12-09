@@ -75,7 +75,7 @@
   "gate/L3-bad-answer": {
     "status": 2,
     "out": null,
-    "err": "\\\"ship\\\" is not a decision GATE L3 takes — valid: loop, stop\\n"
+    "err": "\\\"ship\\\" is not a decision GATE L3 takes — valid: pass, loop, stop\\n"
   },
   "gate/nested-trace": {
     "status": 2,
