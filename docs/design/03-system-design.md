@@ -135,7 +135,7 @@ contract (`scripts/FROZEN.md`): they may never be renamed or moved.
 
 ## 3.5 — What was removed, and where its job went
 
-An earlier design put a scripted decision engine between the loop and the files: a compiler that built every order, a single writer that applied every result, a state machine that answered "what next", a spec lint, a round build gate, a ship-report generator and a census check. A measured comparison on a three-scope pitch found the scripted sequencing completed 2 of 2 runs and the same loop reading its own phase table completed 0 of 1 at 59% higher cost. The engine was removed anyway, on the PO's decision, to leave the plugin with the five mechanisms above; the decision and the measurement are in [the v4 report](v4/report-v4-2026-11-08.md).
+An earlier design put a scripted decision engine between the loop and the files: a compiler that built every order, a single writer that applied every result, a state machine that answered "what next", a spec lint, a round build gate, a ship-report generator and a census check. A measured comparison on a three-scope pitch found the scripted sequencing completed 2 of 2 runs and the same loop reading its own phase table completed 0 of 1 at 59% higher cost. The engine was removed anyway, on the PO's decision, to leave the plugin with the five mechanisms above; the decision is recorded in git history.
 
 | Was a script | Is now |
 |---|---|
