@@ -80,7 +80,7 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | # | Condition | Do |
 |---|---|---|
 | 0 | `<run>/close.json` exists | the run has ended: report its `status` and `cause`, and stop. Reopening it is the PO's decision, taken after the run (`init run --force`) |
-| 16 | the launch record has no `full` and there is no `<spec>plan.md` (rows 1–6 then wait for a signal) | plan substep `lean`; then GATE L1b by `K lean gate`. In a lean run the plan is the scope contract: build it as scope `plan` from `<spec>plan.md`, and rows 1–6 run only for a signal |
+| 16 | the launch record has no `full` and there is no `<spec>plan.md` (rows 1–6 then wait for a signal) | plan substep `lean`; then GATE L1a, GATE L1a.5 and GATE L1b, each by `K lean gate` (a step no signal asked for is still answered, `mechanical`, so the ledger holds every gate). In a lean run the plan is the scope contract: build it as scope `plan` from `<spec>plan.md`, and rows 1–6 run only for a signal |
 | 1 | no `results/orient.json` | **dispatch** `orient` (below) |
 | 2 | GATE L1a not crossed | put GATE L1a (Orient Review) to the gate agent |
 | 3 | no `<spec>requirements.md` | plan substep `requirements` |
