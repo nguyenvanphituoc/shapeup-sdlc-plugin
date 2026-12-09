@@ -1,7 +1,7 @@
 // The lean default, executed: a plan is checked, signals are computed from it, and a gate is answered
 // mechanically — or handed to the gate agent — with the source read back from the ledger.
 import { join } from "node:path";
-import { scratch, put, kernel, slurp, fire } from "../lib/fixture.mjs";
+import { scratch, put, kernel, slurp, fire, existsSync } from "../lib/fixture.mjs";
 
 const PLAN = (o = {}) => `---
 scope_id: plan
@@ -62,6 +62,18 @@ export async function run(ctx) {
 
     put(cwd, ".shapeup/w/override.md", "prefer the smaller diff");
     check(k(["status"]).out?.override === "prefer the smaller diff" && k(["status"]).out?.gates?.some((g) => /L1a proceed \(mechanical\)/.test(g)), "status shows a person's override and who answered each gate");
+
+    const rep = k(["report"]).out;
+    check(rep?.rows?.some((r) => r.step === "gate L1a" && r.by === "mechanical" && r.changed === "no") && rep?.rows?.some((r) => r.step === "T0 witness"), "the report lists each step that ran, from the ledgers, and says a mechanical answer changed nothing");
+
+    section("lean — the profile's setup probe is a preflight, and the app is served once");
+    put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 1\nserve_cmd: node -e \"setInterval(()=>{},1000)\"\nready_probe: exit 0\n---\n");
+    check(k(["setup"]).status === 1, "a setup_probe that fails refuses before any executor meets it");
+    put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 0\nserve_cmd: node -e \"setInterval(()=>{},1000)\"\nready_probe: exit 0\n---\n");
+    check(k(["setup"]).status === 0, "one that passes lets the run go on");
+    const w = k(["warm"]);
+    check(w.status === 0 && w.out?.pid > 0, "warm starts the app once and waits for the ready probe");
+    check(k(["warm", "--gate", "stop"]).status === 0 && !existsSync(join(cwd, ".shapeup/w/warm.json")), "warm stop ends it and clears the record");
 
     section("lean — the fence canary reads the run's id, and a run never asks a person");
     const { judge, canary } = await import(join(ROOT, "kernel/verify/fence-canary.mjs"));

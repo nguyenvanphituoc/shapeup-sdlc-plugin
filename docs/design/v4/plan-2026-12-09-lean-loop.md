@@ -7,7 +7,7 @@
 | **Nguồn** | Issue 36 trên GitHub (một `/ship` 2h50m, ~1.1M output token, diff nhỏ), ledger của 13 run còn trên máy, transcript một run đo lại |
 | **Vấn đề** | Với một việc đơn giản, một vòng plan → do → check → act là đủ. Harness chạy thêm cả chục bước. Đo trên ledger thì phần lớn các bước đó **không bao giờ đổi kết quả**, nhưng chiếm phần lớn thời gian |
 | **Hướng** | Mặc định là vòng lặp tối giản. Bước nào khác chỉ chạy khi có một tín hiệu đo được đòi nó. Mỗi run ghi lại bước nào đã thật sự đổi kết quả, để bước không bao giờ đổi gì thì bị nhìn thấy |
-| **Trạng thái** | Đã làm: L1 (lệnh `lean`, `plan.md`, `--full`), B1 (canary theo `run_id`, mọi host), B3 (chặn `AskUserQuestion` khi run mở), B4 (`lean status`, `override.md`), và từ L2: T0 chạy lại fixture đỏ một lần (`flaky`) và ghi `duration_ms`. Chưa làm: L0 đo baseline (N=8, M=3 là ngưỡng tạm), L2 app ấm và `setup_probe`, L3 bảng giá trị do kernel sinh và B2 (field trong decision row); chưa chạy một run thật qua đường lean |
+| **Trạng thái** | Đã làm: L1 (lệnh `lean`, `plan.md`, `--full`), L2 (T0 chạy lại fixture đỏ và ghi `duration_ms`, `lean setup`, `lean warm`), L3 (`lean report` dựng bảng từ ledger), B1 (canary theo `run_id`, mọi host), B2 (`agent`, `order_id`, `scope_id` trong decision row của sandbox-guard; chưa có `Bash` PostToolUse), B3 (chặn `AskUserQuestion` khi run mở), B4 (`lean status`, `override.md`). Chưa làm: L0 đo lại baseline bằng một run 6.1.2 thật trên pitch mẫu (N=8, M=3 là ngưỡng tạm), và chưa chạy một run thật qua đường lean, nên các cổng đo của L1–L4 trên pitch mẫu chưa được kiểm |
 
 ## 1. Bước nào đã từng đổi kết quả
 

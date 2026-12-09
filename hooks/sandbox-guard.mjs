@@ -293,8 +293,8 @@ async function main() {
   let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
-  const defer = (reason, rule) => settle({
-    verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule,
+  const defer = (reason, rule, who = {}) => settle({
+    verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule, ...who,
   });
   try { p = JSON.parse(raw || "{}"); }
   catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
@@ -384,6 +384,8 @@ async function main() {
   const ordersPrefix = relative(root, ordersDir(root, active.slug)) + sep;
   const live = new Set(orders.map((o) => ordersPrefix + o.file));
   const isDraft = (rel) => !writer && rel.startsWith(ordersPrefix) && rel.endsWith(".json") && !live.has(rel);
+  // With one live order the write is attributable to it; with several, only the writer's agent id is known.
+  const whoWrote = { ...(writer ? { agent: writer } : {}), ...(orders.length === 1 ? { order_id: orders[0].order_id, ...(orders[0].scope_id ? { scope_id: orders[0].scope_id } : {}) } : {}) };
   const { violations, blockReasons, frozenHits, fold } = judgeWrites({
     isDraft, paths: targetPaths.map((t) => resolve(cwd, t)), realRoot, contracts, agents, tool: p.tool_name, writer, tracePrefix: runTracePrefix,
   });
@@ -391,7 +393,7 @@ async function main() {
   // Inside the substrate — the "inspected and permitted" row. Previously byte-identical to
   // "this hook never ran", which is how 26 enforcement points sat inert behind 610 green checks.
   if (violations.length === 0) {
-    defer(`${targetPaths.length} path(s) inside a live order's substrate (${contracts.length} live) — permitted`, "in-substrate");
+    defer(`${targetPaths.length} path(s) inside a live order's substrate (${contracts.length} live) — permitted`, "in-substrate", whoWrote);
   }
 
   // THE REMEDY DIFFERS BY TIER, and naming the wrong one costs a session real time. A product-code
@@ -425,6 +427,7 @@ async function main() {
     // FROZE the path and a write refused because no contract covers it are different facts with
     // different remedies, and a single rule string cannot tell the reader which one happened —
     // which is how a frozen declaration can stop being enforced without a single row moving.
+    ...whoWrote,
     rule: frozenHits === violations.length ? "frozen" : notOwn ? "not-own-dispatch" : "outside-substrate",
     reason: `${violations.length} write(s) rejected by substrate boundaries: ${blockReasons.join("; ")}`,
     payload: denyPayload("PreToolUse",

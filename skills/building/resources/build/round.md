@@ -3,6 +3,14 @@
 The phase table in `SKILL.md` is the procedure; this file is the rationale behind the shape of a round, so a PO question
 about one can be answered from it. If a file on disk disagrees with it, report the disagreement and stop.
 
+## Cheap checks
+
+The check is the part with value, so it must be cheap. Before the first order, `K lean setup --slug <slug>` runs the profile's `setup_probe`
+once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd`, run `K lean warm --slug <slug>`
+once per round (it returns when `ready_probe` exits 0) and `K lean warm --gate stop --slug <slug>` after the evaluation; the executor, T0 and the evaluator
+share that one app. An executor checks what it is changing with the narrowest command, then runs `verify t0 --no-ratchet` once before it returns;
+it never polls with `until … sleep`. T0 runs a red fixture a second time: green on the rerun is `flaky` (it passes, and the ship report names it).
+
 ## A round
 
 A round is one build phase followed by exactly one evaluation. The feature is done when an evaluation returns

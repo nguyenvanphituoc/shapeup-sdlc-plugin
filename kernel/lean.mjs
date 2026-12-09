@@ -7,6 +7,9 @@
 //
 //   check    the plan is well formed: files named, every REQ carries a check, fixtures declared.
 //   signals  which heavier steps this run has earned — computed from the plan, the diff and the trial ledger.
+//   report   the table a ship report carries: each step that ran, its cost, and whether it changed anything.
+//   setup    run the profile's `setup_probe` once; a failure is a preflight refusal, not something an executor finds.
+//   warm     start | stop: serve the app once per round (`serve_cmd`, ready when `ready_probe` exits 0).
 //   status   the head of the decision log and the person's override, for whoever watches the run.
 //   gate     answer a gate mechanically (source `mechanical`) when its evidence is on disk and no signal asks for
 //            the gate agent; otherwise exit 4 and say so. The answer still passes the resolver's evidence rules.
@@ -15,11 +18,12 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, spawn } from "node:child_process";
+import { writeFileSync, rmSync } from "node:fs";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
 import { readTrials } from "./core/t0.mjs";
-import { sharedRoot, localRoot, gates as gatesLedger, runArgsPath, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
+import { projectProfile, dispatchReceipts, sharedRoot, localRoot, gates as gatesLedger, runArgsPath, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
 import * as gates from "./shapeup/gates.mjs";
 
 // Provisional thresholds: they stand until a measured baseline moves them.
@@ -36,6 +40,66 @@ const SPEC = { tables: { requirements: "Requirements" }, signatures: { requireme
 const NO_CHECK = /^\s*(—|-|tbd|none|n\/a)?\s*$/i;
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const list = (v) => (Array.isArray(v) ? v : []);
+
+const DEFAULT = { L1a: "proceed", "L1a.5": "proceed", L1b: "proceed", L2: "proceed", L3: "loop", QA: "skip", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
+const jsonl = (p) => { try { return readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+
+/**
+ * One row per step the run took, and whether it changed anything — read off the ledgers, never remembered.
+ * A gate changed the run when something other than the kernel answered it AND the answer differs from the default;
+ * T0 changed it when it reverted an attempt; the evaluator when it failed a round; a dispatch carries its minutes and tokens.
+ */
+export function report(cwd, slug) {
+  const runId = readRunId(cwd, slug);
+  const mine = (r) => !runId || !r.run_id || r.run_id === runId;
+  const rows = [];
+  for (const g of jsonl(gatesLedger(cwd, slug)).filter(mine)) {
+    const changed = DEFAULT[g.gate] && String(g.source).startsWith("agent") && g.decision !== DEFAULT[g.gate] ? "yes" : "no";
+    rows.push({ step: `gate ${g.gate}${g.round && ["L2", "L3"].includes(g.gate) ? ` r${g.round}` : ""}`, by: g.source, minutes: null, tokens: null, changed, evidence: `gates.jsonl: ${g.decision}` });
+  }
+  const t = jsonl(trialsPath(cwd, slug)).filter(mine);
+  if (t.length) rows.push({ step: "T0 witness", by: "kernel", minutes: +(t.reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 60000).toFixed(1), tokens: 0,
+    changed: t.some((r) => r.status === "reverted") ? "yes" : "no", evidence: `trials.jsonl: ${t.length} attempt(s), ${t.filter((r) => r.status === "reverted").length} reverted${t.some((r) => r.flaky) ? ", flaky fixture" : ""}` });
+  const stops = jsonl(dispatchReceipts(cwd, slug)).filter(mine).filter((r) => r.usage && (r.usage.duration_ms || r.usage.tokens_total));
+  for (const r of stops) rows.push({ step: `dispatch ${r.order_id}`, by: r.skill_invoked ?? r.worker_declared ?? "worker", minutes: r.usage.duration_ms ? +(r.usage.duration_ms / 60000).toFixed(1) : null, tokens: r.usage.tokens_total ?? null,
+    changed: /evaluat/.test(String(r.order_id)) && jsonl(gatesLedger(cwd, slug)).some((g) => g.gate === "L3" && g.verdict === "fail") ? "yes" : "no", evidence: "receipts/dispatch.jsonl" });
+  const md = ["| step | by | minutes | tokens | changed anything | evidence |", "|---|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.step} | ${r.by} | ${r.minutes ?? "—"} | ${r.tokens ?? "—"} | ${r.changed} | ${r.evidence} |`)].join("\n");
+  return { rows, markdown: md };
+}
+
+const profile = (cwd, slug) => { try { return parseContract(readFileSync(projectProfile(cwd, slug), "utf8"), { tables: {} }); } catch { return {}; } };
+const sh = (cmd, cwd) => spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 120000 });
+
+/** Run the profile's `setup_probe`. No probe is a pass: nothing was promised. */
+export function setupProbe(cwd, slug) {
+  const cmd = profile(cwd, slug).setup_probe;
+  if (!cmd) return { ok: true, ran: false };
+  const r = sh(String(cmd), cwd);
+  return { ok: r.status === 0, ran: true, cmd, ...(r.status === 0 ? {} : { stderr: String(r.stderr).slice(-400) }) };
+}
+
+/** Start the app once (`serve_cmd`) and wait for `ready_probe`; `stop` ends it. Both write `warm.json` in the run. */
+export function warm(cwd, slug, action, { waitMs = 30000 } = {}) {
+  const file = join(localRoot(cwd, slug), "warm.json");
+  if (action === "stop") {
+    try { const w = JSON.parse(readFileSync(file, "utf8")); try { process.kill(-w.pid); } catch { /* already gone */ } } catch { /* never started */ }
+    rmSync(file, { force: true });
+    return { ok: true, stopped: true };
+  }
+  const p = profile(cwd, slug);
+  if (!p.serve_cmd) return { ok: true, ran: false };
+  const child = spawn(String(p.serve_cmd), { shell: true, cwd, detached: true, stdio: "ignore" });
+  child.unref();
+  writeFileSync(file, JSON.stringify({ pid: child.pid, cmd: p.serve_cmd, at: new Date().toISOString() }));
+  const until = Date.now() + waitMs;
+  while (Date.now() < until) {
+    if (!p.ready_probe || sh(String(p.ready_probe), cwd).status === 0) return { ok: true, ran: true, pid: child.pid };
+    spawnSync("node", ["-e", "setTimeout(()=>{},500)"]);
+  }
+  warm(cwd, slug, "stop");
+  return { ok: false, ran: true, reason: `ready_probe never exited 0 within ${waitMs} ms` };
+}
 
 /** A person's note to the run, read by the gate agent at the next gate. */
 export const overridePath = (cwd, slug) => join(localRoot(cwd, slug), "override.md");
@@ -95,7 +159,7 @@ export function green(row) {
 }
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs lean <check|signals|status|gate> --slug <slug> [--gate <id>] [--round <n>] [--verdict <v>] [--full] [--cwd <dir>]",
+  usage: "harness.mjs lean <check|signals|status|report|setup|warm|gate> --slug <slug> [--gate <id|stop>] [--round <n>] [--verdict <v>] [--full] [--cwd <dir>]",
   _: { arity: 1, max: 1, name: "check | signals | gate" },
   cwd: { type: "path" }, slug: { type: "str", required: true }, gate: { type: "str" },
   round: { type: "int", min: 1 }, verdict: { type: "str" }, full: { type: "flag" },
@@ -144,6 +208,9 @@ export function cli(rawArgv) {
     const override = (() => { try { return readFileSync(overridePath(cwd, slug), "utf8"); } catch { return null; } })();
     out({ decision_log_head: log, override, gates: (() => { try { return readFileSync(gatesLedger(cwd, slug), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((r) => `${r.gate} ${r.decision} (${r.source})`); } catch { return []; } })() });
   }
+  if (verb === "setup") { const r = setupProbe(cwd, slug); out(r, r.ok ? 0 : 1); }
+  if (verb === "warm") { const r = warm(cwd, slug, args.gate === "stop" ? "stop" : "start"); out(r, r.ok ? 0 : 1); }
+  if (verb === "report") out(report(cwd, slug));
   if (verb === "signals") out({ signals: signals(cwd, slug, { full: args.full }), thresholds: { MAX_FILES, MAX_USE_CASES } });
   if (verb !== "gate" || !args.gate) { console.error(ARGV_SPEC.usage); process.exit(2); }
   const round = args.round ?? 1;
