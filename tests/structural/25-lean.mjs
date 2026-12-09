@@ -66,6 +66,10 @@ export async function run(ctx) {
     const rep = k(["report"]).out;
     check(rep?.rows?.some((r) => r.step === "gate L1a" && r.by === "mechanical" && r.changed === "no") && rep?.rows?.some((r) => r.step === "T0 witness"), "the report lists each step that ran, from the ledgers, and says a mechanical answer changed nothing");
 
+    put(cwd, "mathx-ok.mjs", "");
+    put(cwd, "shapeup/w/plan.md", PLAN({ files: "a.mjs" }).replace("node --test tests/a.test.mjs]", "node -e 0]"));
+    check(kernel(ROOT, ["verify", "t0", "shapeup/w/plan.md", "--round", "1", "--attempt", "1", "--cwd", cwd], { cwd }).status === 0 && existsSync(join(cwd, ".shapeup/w/t0/trials.jsonl")), "T0 over plan.md files its trial in the run's own ledger, with no --out");
+
     section("lean — the profile's setup probe is a preflight, and the app is served once");
     put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 1\nserve_cmd: node -e \"setInterval(()=>{},1000)\"\nready_probe: exit 0\n---\n");
     check(k(["setup"]).status === 1, "a setup_probe that fails refuses before any executor meets it");

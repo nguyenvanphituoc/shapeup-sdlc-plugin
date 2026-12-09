@@ -13,7 +13,7 @@ import { runChecks } from "../shapeup/checks.mjs";
  * The feature slug a scope contract belongs to, from its path.
  *
  * Scope contracts live at `shapeup/<slug>/scopes/<id>.md`, so the slug is the segment two levels
- * above the file. Derived rather than flagged because every caller already names the contract, and
+ * above the file (or the one above `plan.md`, the lean run's single contract). Derived rather than flagged because every caller already names the contract, and
  * a second way to say the same thing is a second thing to get wrong.
  *
  * @param {string} contractPath - Path to the scope contract, absolute or relative.
@@ -23,7 +23,9 @@ import { runChecks } from "../shapeup/checks.mjs";
 function slugFromContractPath(contractPath) {
   const parts = String(contractPath).split(/[/\\]/);
   const i = parts.lastIndexOf("scopes");
-  return i > 0 ? parts[i - 1] : "";
+  if (i > 0) return parts[i - 1];
+  // The lean run's plan is the one scope contract and sits directly under the slug: `shapeup/<slug>/plan.md`.
+  return parts.length > 1 && parts.at(-1) === "plan.md" ? parts.at(-2) : "";
 }
 
 
