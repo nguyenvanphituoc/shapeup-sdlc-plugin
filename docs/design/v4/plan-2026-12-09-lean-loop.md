@@ -7,7 +7,7 @@
 | **Nguồn** | Issue 36 trên GitHub (một `/ship` 2h50m, ~1.1M output token, diff nhỏ), ledger của 13 run còn trên máy, transcript một run đo lại |
 | **Vấn đề** | Với một việc đơn giản, một vòng plan → do → check → act là đủ. Harness chạy thêm cả chục bước. Đo trên ledger thì phần lớn các bước đó **không bao giờ đổi kết quả**, nhưng chiếm phần lớn thời gian |
 | **Hướng** | Mặc định là vòng lặp tối giản. Bước nào khác chỉ chạy khi có một tín hiệu đo được đòi nó. Mỗi run ghi lại bước nào đã thật sự đổi kết quả, để bước không bao giờ đổi gì thì bị nhìn thấy |
-| **Trạng thái** | Đã làm: L1 (lệnh `lean`, `plan.md`, `--full`), L2 (T0 chạy lại fixture đỏ và ghi `duration_ms`, `lean setup`, `lean warm`), L3 (`lean report` dựng bảng từ ledger), B1 (canary theo `run_id`, mọi host), B2 (`agent`, `order_id`, `scope_id` trong decision row của sandbox-guard; chưa có `Bash` PostToolUse), B3 (chặn `AskUserQuestion` khi run mở), B4 (`lean status`, `override.md`). Chưa làm: L0 đo lại baseline bằng một run 6.1.2 thật trên pitch mẫu (N=8, M=3 là ngưỡng tạm), và chưa chạy một run thật qua đường lean, nên các cổng đo của L1–L4 trên pitch mẫu chưa được kiểm |
+| **Trạng thái** | Đã làm và đã chạy thật một cặp (xem §9): L0 (một pitch mẫu, n=1), L1, L2 (T0 chạy lại fixture đỏ và `duration_ms`, `lean setup`, `lean warm`; `warm` chưa được chạy trong run thật), L3 (`lean report`), B1, B2 (decision row của sandbox-guard; chưa có Bash PostToolUse), B3, B4. Chưa làm: ngưỡng N và M chốt từ nhiều run (hiện N=8, M=3 là tạm), Bash PostToolUse cho B2 |
 
 ## 1. Bước nào đã từng đổi kết quả
 
@@ -124,3 +124,25 @@ Chọn một pitch mẫu nhỏ cố định trong repo (một use case, vài fil
 - **Bỏ evaluator hoặc T0 cho việc nhỏ** (gợi ý "light mode" trong issue): đây chính là hai bước có giá trị đo được.
 - **Ngắt run theo thời gian**: breaker đếm sự kiện. Thời gian là thứ đo và báo cáo.
 - **Hỏi người một lần ở đầu run**: run vẫn phải chờ ở bước đó. Thay bằng B4.
+
+## 9. Kết quả đo: một cặp run thật, cùng pitch
+
+Pitch: thêm `lerp(a, b, t)` vào một thư viện nhỏ, một use case, hai file. Cùng model (`sonnet`), cùng ngày (2026-12-09 và 2026-12-10), chạy bằng `claude -p` trong hai bản sao cùng một project. **n = 1 mỗi bên: đây là một mẫu, không phải một phân phối.** Run lean chạy trước các sửa lỗi ghi ở dưới; run full chạy sau.
+
+| | Lean (mặc định) | `--full` |
+|---|---|---|
+| Thời gian | 561 s | 1657 s (gấp 2,95 lần) |
+| Gate do gate agent trả lời | 1 (L0) | 11 (mọi gate) |
+| Gate do kernel trả lời (`mechanical`) | 7 | 0 |
+| Dispatch có receipt | 2 (executor, evaluator) | 4 (orient, executor, evaluator ×2) |
+| File trong `.shapeup/` | 31 | 43 |
+| File committed trong `shapeup/` | 3 (`plan.md`, profile, `REPORT.md`) | 11 (spec tree, wiring, scopes, requirements, board...) |
+| Bước thêm | không có | Orient, spec tree, wiring map, scope contract, board |
+| Test sau run | 5 pass | 8 pass |
+
+**Chất lượng không đồng đều, và phải nói rõ.** Run full có Orient tìm ra khoảng trống `NaN`, và gate agent quyết định `NaN` ném `RangeError`. Run lean ship với `NaN` không bị từ chối và ghi vào cut list như một nice-to-have. Cả hai đều xanh với các test của chính chúng. Một mẫu không đủ để nói lean hay full cho kết quả đúng hơn; nó chỉ cho thấy Orient có thể bắt một ca biên mà đường lean để lọt, và lean đưa nó ra mặt cut list thay vì giấu đi.
+
+**Lỗi thật mà cặp run này lộ ra**, đã sửa: T0 trên `plan.md` ghi trial ngoài ledger của run; evaluator đòi cây `usecases/`; run lean bỏ qua hai gate Orient Review và Wiring Review trong ledger; check dạng `node -e` bị chặn trong phiên headless (cả hai run đều gặp). Còn lại, không sửa: gate Verdict không có đáp án `pass` nên pass được ghi `loop`; request plan `requirements` thiếu `lens`.
+
+**Chưa đo được:** token và chi phí (receipt không có `usage` trong hai run này), và bảng `lean report` trên run thật.
+
