@@ -146,3 +146,16 @@ Pitch: thêm `lerp(a, b, t)` vào một thư viện nhỏ, một use case, hai f
 
 **Chưa đo được:** token và chi phí (receipt không có `usage` trong hai run này), và bảng `lean report` trên run thật.
 
+### 9.1 Hai run lean thêm, hai pitch khác (2026-12-10, sonnet)
+
+| Pitch | Thời gian | Tín hiệu | Gate agent trả lời | Kết quả |
+|---|---|---|---|---|
+| `auth`: `verifyPassword` (1 file + test) | 910 s | `qa` (đường dẫn `auth`) | L0, QA (`run`) | QA hunt chạy 7 charter, 4 finding nice-to-have; test 9/9 |
+| `stats`: 10 helper, mỗi cái một file và một test | 689 s | không có (sai: xem dưới) | L0 | test xanh; QA bị bỏ qua |
+
+**Điều đo được.** Tín hiệu `qa` bật đúng trên đường dẫn rủi ro và đưa đúng một gate cho gate agent; mọi gate còn lại do kernel trả lời. **Ngưỡng N=8 chưa được kiểm**: pitch `stats` cần 20 file nhưng khai `stats/*.mjs` (một glob), nên tín hiệu `spec` đếm 2 mục và không bật. Đã sửa: một glob thay cho tên file giờ bật Orient ("plan không nêu được file sẽ chạm"), và số file tính cả file diff thực sự đổi. N và M vẫn là ngưỡng tạm: chưa có run nào đi qua ngưỡng đó bằng tên file thật.
+
+**Lỗi thật, đã sửa:** `lean check` chấp nhận ô đầu của dòng REQ chứa nguyên câu yêu cầu, rồi gate Round Close từ chối (cả hai run vấp). `lean check` giờ đòi ô đầu chỉ là `REQ-<n>`.
+
+**Quan sát chưa xử lý:** ở run `auth`, gate Cut-List Review do kernel trả lời "nothing is out of attempts" nên gate agent không bao giờ thấy bốn finding của QA. Plan chỉ cho tín hiệu cut list khi scope hết attempt hoặc REQ không chứng minh được; có nên thêm "QA có finding" là câu hỏi mở. Mỗi run lean cũng ghi `.shapeup/decisions.jsonl` vào thư mục con của plugin khi phiên lồng nhau đọc skill từ đó; thư mục này bị gitignore nhưng làm hỏng test quét `skills/` cho đến khi xoá.
+

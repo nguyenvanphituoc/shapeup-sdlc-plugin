@@ -119,7 +119,10 @@ export function planProblems(plan) {
   if (!list(plan.e2e_verification_fixtures).length) out.push("the plan declares no fixture T0 can run (e2e_verification_fixtures)");
   const reqs = list(plan.requirements);
   if (!reqs.length) out.push("the plan has no requirement rows");
-  for (const r of reqs) if (NO_CHECK.test(String(r.check ?? ""))) out.push(`${r.req} has no runnable check`);
+  for (const r of reqs) {
+    if (!/^REQ-[\w.-]+$/.test(String(r.req ?? "").trim())) out.push(`a requirement row's first cell must be only its id (REQ-<n>); put the clause in a list below the table`);
+    else if (NO_CHECK.test(String(r.check ?? ""))) out.push(`${r.req} has no runnable check`);
+  }
   return out;
 }
 
@@ -131,11 +134,16 @@ const diffNames = (cwd) => {
 /** Every signal the run has earned, each with the evidence that earned it. */
 export function signals(cwd, slug, { full = false } = {}) {
   const plan = readPlan(cwd, slug) ?? {};
-  const files = list(plan.allowed_file_substrate);
+  const declared = list(plan.allowed_file_substrate);
+  const wild = declared.filter((f) => /[*?{]/.test(f));
   const out = [];
   const add = (signal, why) => out.push({ signal, why });
   if (full || readJson(runArgsPath(cwd, slug))?.full) add("full", "launched with --full");
-  if (!files.length) add("orient", "the plan names no file it will touch");
+  // A glob hides how many files the work touches, so the count is taken from what the work actually changed too.
+  const touched = diffNames(cwd).filter((f) => !/^\.?shapeup\//.test(f) && f !== "package.json");
+  const files = [...new Set([...declared.filter((f) => !wild.includes(f)), ...touched])];
+  if (!declared.length) add("orient", "the plan names no file it will touch");
+  if (wild.length && !touched.length) add("orient", `the plan names ${wild.length} glob(s), not files: ${wild.slice(0, 2).join(", ")}`);
   if (list(plan.unresolved_risks).length) add("orient", `${list(plan.unresolved_risks).length} unresolved risk(s) in the plan`);
   const ucs = list(plan.use_cases).length;
   const layers = LAYERS.filter((re) => files.some((f) => re.test(f))).length;

@@ -32,6 +32,8 @@ export async function run(ctx) {
     check(k(["check"]).status === 1, "no plan: check fails");
     plan({ check: "—" });
     check(k(["check"]).out?.problems?.some((p) => /REQ-1 has no runnable check/.test(p)), "a requirement with no check is named");
+    put(cwd, "shapeup/w/plan.md", PLAN().replace("| REQ-1 |", "| REQ-1: it parses the input |"));
+    check(k(["check"]).out?.problems?.some((p) => /first cell must be only its id/.test(p)), "a clause in the id cell is refused here, where the Round Close gate would refuse it later");
     plan();
     check(k(["check"]).status === 0, "a plan with files, a fixture and a check per REQ passes");
 
@@ -42,6 +44,8 @@ export async function run(ctx) {
     check(sig().includes("qa"), "a risky path asks for the QA hunt");
     plan({ files: Array.from({ length: 9 }, (_, i) => `src/f${i}.mjs`).join(", ") });
     check(sig().includes("spec"), "more than eight files asks for the spec tree");
+    plan({ files: "stats/*.mjs" });
+    check(sig().includes("orient"), "a glob in place of files asks for Orient: the plan cannot say what it touches");
     plan({ extra: "unresolved_risks: [which parser]\n" });
     check(sig().includes("orient"), "an unresolved risk asks for Orient");
     check((k(["signals", "--full"]).out?.signals ?? []).some((x) => x.signal === "full"), "--full names itself");

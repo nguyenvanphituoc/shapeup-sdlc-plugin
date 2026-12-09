@@ -26,11 +26,11 @@ parallel: false          # true only when two independent parts must build at on
 | REQ-1 | node --test parse.test.mjs |
 ```
 
-Rules: one atomic clause per `REQ-<n>`; every row carries a command that exits 0 when the clause holds (a row
+Rules: the first cell of a requirement row is only its id (`REQ-<n>`), and the clause goes in a list under the table (the Round Close gate reads the id, and `K lean check` refuses a row that holds the clause); one atomic clause per `REQ-<n>`; every row carries a command that exits 0 when the clause holds (a row
 with `—` cannot be proven, and the census hears of it); every fixture exits 0 when the work is right. Write a check as a test file or a package script (`npm test`, `node --test <file>`), never a `node -e` one-liner: a headless session's permission prompt refuses an inline script, and a check nobody can run is a requirement nobody proved. No task id
 and no run-trace path: the file is committed.
 
-Then `K lean check --slug <slug>`, and `K lean signals --slug <slug>`: it lists the heavier steps this plan
+Name the files, not a glob: a glob hides how many files the work touches, and the signals count what the plan names and what the diff changed. Then `K lean check --slug <slug>`, and `K lean signals --slug <slug>`: it lists the heavier steps this plan
 has earned, each with its evidence. Anything it lists is added by running that step's activity (the phase table's
 rows 1–6) before the build; an empty list means build now. Cross GATE L1a, L1a.5 and L1b
 with `K lean gate --gate <id> --slug <slug>`: it answers mechanically (`source: mechanical`) or exits 4, and only
