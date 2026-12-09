@@ -7,7 +7,7 @@
 | **Nguồn** | Issue 36 trên GitHub (một `/ship` 2h50m, ~1.1M output token, diff nhỏ), ledger của 13 run còn trên máy, transcript một run đo lại |
 | **Vấn đề** | Với một việc đơn giản, một vòng plan → do → check → act là đủ. Harness chạy thêm cả chục bước. Đo trên ledger thì phần lớn các bước đó **không bao giờ đổi kết quả**, nhưng chiếm phần lớn thời gian |
 | **Hướng** | Mặc định là vòng lặp tối giản. Bước nào khác chỉ chạy khi có một tín hiệu đo được đòi nó. Mỗi run ghi lại bước nào đã thật sự đổi kết quả, để bước không bao giờ đổi gì thì bị nhìn thấy |
-| **Trạng thái** | L1 đã làm: lệnh `lean` (check, signals, gate cơ học), `plan.md` một file, `--full`. Chưa làm: L0 đo baseline (N=8, M=3 là tạm), L2 check rẻ, B1–B4; chưa chạy một run thật qua đường lean |
+| **Trạng thái** | Đã làm: L1 (lệnh `lean`, `plan.md`, `--full`), B1 (canary theo `run_id`, mọi host), B3 (chặn `AskUserQuestion` khi run mở), B4 (`lean status`, `override.md`), và từ L2: T0 chạy lại fixture đỏ một lần (`flaky`) và ghi `duration_ms`. Chưa làm: L0 đo baseline (N=8, M=3 là ngưỡng tạm), L2 app ấm và `setup_probe`, L3 bảng giá trị do kernel sinh và B2 (field trong decision row); chưa chạy một run thật qua đường lean |
 
 ## 1. Bước nào đã từng đổi kết quả
 

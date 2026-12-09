@@ -7,6 +7,7 @@
 //
 //   check    the plan is well formed: files named, every REQ carries a check, fixtures declared.
 //   signals  which heavier steps this run has earned — computed from the plan, the diff and the trial ledger.
+//   status   the head of the decision log and the person's override, for whoever watches the run.
 //   gate     answer a gate mechanically (source `mechanical`) when its evidence is on disk and no signal asks for
 //            the gate agent; otherwise exit 4 and say so. The answer still passes the resolver's evidence rules.
 //
@@ -18,7 +19,7 @@ import { spawnSync } from "node:child_process";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
 import { readTrials } from "./core/t0.mjs";
-import { sharedRoot, runArgsPath, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
+import { sharedRoot, localRoot, gates as gatesLedger, runArgsPath, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
 import * as gates from "./shapeup/gates.mjs";
 
 // Provisional thresholds: they stand until a measured baseline moves them.
@@ -36,6 +37,8 @@ const NO_CHECK = /^\s*(—|-|tbd|none|n\/a)?\s*$/i;
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const list = (v) => (Array.isArray(v) ? v : []);
 
+/** A person's note to the run, read by the gate agent at the next gate. */
+export const overridePath = (cwd, slug) => join(localRoot(cwd, slug), "override.md");
 export const planPath = (cwd, slug) => join(sharedRoot(cwd, slug), "plan.md");
 
 /** The parsed plan, or null when there is none. */
@@ -92,7 +95,7 @@ export function green(row) {
 }
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs lean <check|signals|gate> --slug <slug> [--gate <id>] [--round <n>] [--verdict <v>] [--full] [--cwd <dir>]",
+  usage: "harness.mjs lean <check|signals|status|gate> --slug <slug> [--gate <id>] [--round <n>] [--verdict <v>] [--full] [--cwd <dir>]",
   _: { arity: 1, max: 1, name: "check | signals | gate" },
   cwd: { type: "path" }, slug: { type: "str", required: true }, gate: { type: "str" },
   round: { type: "int", min: 1 }, verdict: { type: "str" }, full: { type: "flag" },
@@ -135,6 +138,11 @@ export function cli(rawArgv) {
   if (verb === "check") {
     const problems = planProblems(readPlan(cwd, slug));
     out({ ok: !problems.length, problems }, problems.length ? 1 : 0);
+  }
+  if (verb === "status") {
+    const log = (() => { try { return readFileSync(join(localRoot(cwd, slug), "decision-log.md"), "utf8").split("\n").slice(0, 40).join("\n"); } catch { return null; } })();
+    const override = (() => { try { return readFileSync(overridePath(cwd, slug), "utf8"); } catch { return null; } })();
+    out({ decision_log_head: log, override, gates: (() => { try { return readFileSync(gatesLedger(cwd, slug), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((r) => `${r.gate} ${r.decision} (${r.source})`); } catch { return []; } })() });
   }
   if (verb === "signals") out({ signals: signals(cwd, slug, { full: args.full }), thresholds: { MAX_FILES, MAX_USE_CASES } });
   if (verb !== "gate" || !args.gate) { console.error(ARGV_SPEC.usage); process.exit(2); }

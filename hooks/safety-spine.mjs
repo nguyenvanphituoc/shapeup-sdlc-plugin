@@ -259,7 +259,7 @@ export function classifyCommand(command, overrides) {
 
 // --- hook entry ------------------------------------------------------------------
 
-const HOOK_TOOLS = new Set(["Bash", "Read", "Write", "Edit", "MultiEdit"]);
+const HOOK_TOOLS = new Set(["Bash", "Read", "Write", "Edit", "MultiEdit", "AskUserQuestion"]);
 
 function extractPaths(toolInput) {
   const paths = [];
@@ -316,6 +316,12 @@ async function main() {
       payload: denyPayload("PreToolUse", `Safety spine (${category}) — ${reason}`, host),
     });
   };
+
+  // A run is unattended and never waits for a person: while one is open, a question goes to the gate agent.
+  if (p.tool_name === "AskUserQuestion") {
+    if (!existsSync(join(root, LOCAL, "active-scope"))) defer("no run is open — a question to the user is permitted", "ask-open");
+    deny("no-ask", "a run is open and never waits for a person: put the question to the gate agent (`shapeup-sdlc-plugin:gate-agent`), or close the run `escalated` if it cannot go on.", {});
+  }
 
   if (p.tool_name === "Bash") {
     const command = p.tool_input?.command || "";

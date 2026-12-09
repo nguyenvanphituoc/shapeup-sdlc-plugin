@@ -6,6 +6,7 @@ the gate has them, the kernel's `block` verbatim, and the paths below**. Do not 
 answer. **Give it the absolute kernel path**, `node "<absolute plugin root>/kernel/harness.mjs"`: a command that spells it through a variable is refused in a headless session before any permission rule is read, and the agent takes no order that would carry it. It reads the decision log first, then these paths, decides, writes its entry and records the answer.
 What each gate decides, and the answers it may give, are in the gate agent's skill.
 
+| Every gate | `<run>/override.md` when it exists: a person's note to the run, an input the gate agent weighs and records, never an answer |
 | Gate | Send the paths |
 |---|---|
 | `L0` Intake & Config | `<run>/run-args.json`, `<run>/intake.md`, `<spec>project-profile.md` |

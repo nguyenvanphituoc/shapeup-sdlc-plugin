@@ -63,9 +63,8 @@ launch record it keeps â€” the switches typed to *this* call were not applied â€
 table in `SKILL.md`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, retires the
 fence's pointer and writes a fresh record; only the PO asks for it.
 
-**On Codex and the ChatGPT desktop app**, put `--host codex` on that command, then check the write fence answers
-before anything is planned (its hooks run there only once the user has reviewed and trusted them, and a hook that
-does not run says nothing):
+**On every host**, check the write fence answers before anything is planned (on Codex and the ChatGPT desktop app put `--host codex` on the command above first: its hooks run there only once the user has reviewed and trusted them, and a hook that
+does not run says nothing). The refusal must carry this run's id: a hook that fired outside the run, from another checkout, does not count:
 
 1. `node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify fence-canary --slug <slug> --path` prints a path and a line.
 2. Write that line into that path with your file-edit tool, exactly once. It must be refused.

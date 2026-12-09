@@ -1,7 +1,7 @@
 // The lean default, executed: a plan is checked, signals are computed from it, and a gate is answered
 // mechanically — or handed to the gate agent — with the source read back from the ledger.
 import { join } from "node:path";
-import { scratch, put, kernel, slurp } from "../lib/fixture.mjs";
+import { scratch, put, kernel, slurp, fire } from "../lib/fixture.mjs";
 
 const PLAN = (o = {}) => `---
 scope_id: plan
@@ -13,6 +13,9 @@ ${o.extra ?? ""}---
 |---|---|
 | REQ-1 | ${o.check ?? "node --test tests/a.test.mjs"} |
 `;
+
+import { rmSync } from "node:fs";
+const require_unlink = (cwd) => rmSync(join(cwd, ".shapeup/active-scope"), { force: true });
 
 export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
@@ -56,5 +59,19 @@ export async function run(ctx) {
     plan();
     check(k(["gate", "--gate", "L1a", "--full"]).status === 4, "--full hands every gate to the gate agent");
     check(k(["gate", "--gate", "L4"]).status === 4, "L4 still needs a census: the resolver's rules apply to a mechanical answer");
+
+    put(cwd, ".shapeup/w/override.md", "prefer the smaller diff");
+    check(k(["status"]).out?.override === "prefer the smaller diff" && k(["status"]).out?.gates?.some((g) => /L1a proceed \(mechanical\)/.test(g)), "status shows a person's override and who answered each gate");
+
+    section("lean — the fence canary reads the run's id, and a run never asks a person");
+    const { judge, canary } = await import(join(ROOT, "kernel/verify/fence-canary.mjs"));
+    const c = canary("w");
+    const row = { hook: "sandbox-guard", verdict: "deny", rule: "tier-direction", subject: c.rel, at: new Date(2000).toISOString(), run_id: "A" };
+    check(judge({ onDisk: false, rows: [row], since: 1000, rel: c.rel, runId: "A" }).ok, "a refusal carrying the run's id passes");
+    check(!judge({ onDisk: false, rows: [{ ...row, run_id: null }], since: 1000, rel: c.rel, runId: "A" }).ok, "a refusal with no run id (a hook that never saw the run) does not");
+    const ask = () => fire(ROOT, "hooks/safety-spine.mjs", { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", tool_input: {}, cwd }, { cwd });
+    check(/"permissionDecision":"deny"/.test(ask().raw), "AskUserQuestion is refused while a run is open");
+    require_unlink(cwd);
+    check(!/"permissionDecision":"deny"/.test(ask().raw), "and permitted when no run is open");
   } finally { s.done(); }
 }

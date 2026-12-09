@@ -34,6 +34,18 @@ export async function run(ctx) {
     return g(["add", "-A"]).then(() => g(["commit", "-q", "-m", "seed"])).then(() => s);
   };
 
+  section("t0 — a fixture red once and green on the rerun is flaky, not failing, and the trial times itself");
+  {
+    const s = await repo("t0-flaky");
+    try {
+      // The first run leaves a marker and fails; the rerun finds it and passes.
+      const c = contractFor(s, [node("const f=require('fs');if(f.existsSync('m'))process.exit(0);f.writeFileSync('m','1');process.exit(1)")]);
+      const r = attempt(s, c, 1);
+      const row = slurp(join(s.dir, ".shapeup/demo/t0/trials.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+      check(r.out?.overall === "green" && row.flaky === true && row.duration_ms > 0, "red then green on the rerun passes, the trial says flaky and carries its duration");
+    } finally { s.done(); }
+  }
+
   section("t0 — green is green, red is red, and the artifact keeps the evidence");
   {
     const s = await repo("t0-basic");

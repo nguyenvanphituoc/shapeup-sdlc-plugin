@@ -150,7 +150,7 @@ census compares what is green against the baseline and ships what works. A run k
 ## Sub-commands
 
 `/ship` with none runs the whole loop. A sub-command does one activity of it:
-`plan` — the planning substeps; `stop` — the census over the run in hand;
+`plan` — the planning substeps; `stop` — the census over the run in hand; `status` — `K lean status --slug <slug>`: the head of the decision log, the gates crossed and by whom, and `<run>/override.md` if a person left one (the run never waits for it);
 `retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three;
 `intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
 

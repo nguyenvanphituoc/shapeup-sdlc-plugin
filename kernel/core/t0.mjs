@@ -52,13 +52,15 @@ import { readContract } from "./contract.mjs";
  *   its exit code (1 when null), whether it exited 0, and captured output.
  */
 function runCommand(cmd, cwd) {
+  const t0 = Date.now();
   const r = spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 10 * 60 * 1000 });
+  const duration_ms = Date.now() - t0;
   const stdout = r.stdout || "";
   const stderr = r.stderr || "";
   // A spawn failure or a timeout is NOT the same fact as "the command ran and failed", and the
   // ratchet grades it differently (`crash` → restore, never `reverted`). Keeping it costs a field.
   const error = r.error ? String(r.error.message || r.error) : null;
-  return { cmd, exit: r.status ?? 1, pass: r.status === 0, stdout, stderr, ...(error ? { error } : {}) };
+  return { cmd, exit: r.status ?? 1, pass: r.status === 0, duration_ms, stdout, stderr, ...(error ? { error } : {}) };
 }
 
 /**
@@ -118,6 +120,8 @@ export function commandEvidence(r) {
   const stderr = boundedTail(r.stderr);
   return {
     cmd: r.cmd, exit: r.exit, pass: r.pass,
+    ...(r.duration_ms !== undefined ? { duration_ms: r.duration_ms } : {}),
+    ...(r.flaky ? { flaky: true } : {}),
     ...(r.error ? { error: r.error } : {}),
     ...(stdout ? { stdout_tail: stdout } : {}),
     ...(stderr ? { stderr_tail: stderr } : {}),
@@ -132,7 +136,14 @@ export function commandEvidence(r) {
  *   stderr:string}>}} pass=true iff every fixture passed, plus each command's result.
  */
 export function runFixtures(fixtures, cwd) {
-  const results = (fixtures || []).map((cmd) => runCommand(cmd, cwd));
+  // A red fixture is run once more. Green the second time is a flaky fixture, not a failing scope: it passes,
+  // says so (`flaky`), and the report names it. Red twice is red. A crash is never retried.
+  const results = (fixtures || []).map((cmd) => {
+    const first = runCommand(cmd, cwd);
+    if (first.pass || first.error) return first;
+    const again = runCommand(cmd, cwd);
+    return again.pass ? { ...again, flaky: true, duration_ms: first.duration_ms + again.duration_ms } : first;
+  });
   // AN ABSENCE IS NOT A PASS, and this is the whole "measured, not claimed" invariant in one line.
   //
   // `[].every(...)` is `true`, so a scope whose contract declared no fixtures — or whose fixtures failed to
@@ -657,6 +668,8 @@ export async function cli(rawArgv, profile) {
     delta: describeDelta(s, baseline ? baseline.score : null),
     tree_ref: tree.ok ? tree.ref : null,
     digest: discovered.slice(0, 8),
+    duration_ms: fixtures.results.reduce((n, r) => n + (r.duration_ms ?? 0), 0),
+    ...(fixtures.results.some((r) => r.flaky) ? { flaky: true } : {}),
   };
   appendTrial(trialsPath, row);
 
