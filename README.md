@@ -245,6 +245,8 @@ the layer that carries it, and the three layers here fail differently:
   the human-authored `.shapeup/safety-overrides.json`.
 
 **One recorder**, which denies nothing and is what makes a wall possible one layer down:
+  It also refuses a question to the user from the session driving an open run — a run never waits for a person — and
+  leaves every other session free to ask.
 
 - `PostToolUse` (`Skill|Agent`) — **`hooks/dispatch-receipt.mjs` writes down which agent actually
   ran.** Until it existed, a dispatch that failed — plugin absent, disabled, or a different version

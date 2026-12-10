@@ -119,7 +119,9 @@ export function cli(rawArgv) {
     // THE ROW CARRIES THE RUN KEY. It did not, and the export stamped the current run's key onto
     // every row it found — a prior run's sign-off became this run's in the one table that answers
     // "was this ship signed off". Driven on a two-run fixture before it was fixed.
-    const verdict = verdictArg ? String(verdictArg).toLowerCase() : null;
+    // An answer of `pass` states the verdict itself; without it the row would say a round passed and every later
+    // reader of `verdict` would not know.
+    const verdict = verdictArg ? String(verdictArg).toLowerCase() : r.gate === "L3" && r.decision === "pass" ? "pass" : null;
     appendGateLedger(cwd, args.slug, {
       at: new Date().toISOString(), run_id: readRunId(cwd, args.slug),
       gate: r.gate, status: r.status, decision: r.decision ?? null,

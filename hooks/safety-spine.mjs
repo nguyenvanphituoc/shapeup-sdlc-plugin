@@ -30,7 +30,7 @@
 // Contract: PreToolUse stdin JSON { tool_name, tool_input:{ command | file_path | edits[] }, cwd }.
 // Deny via { hookSpecificOutput: { hookEventName, permissionDecision:"deny", permissionDecisionReason } }.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
 import { logPathology as logPathologyRow } from "./sandbox-guard.mjs";
 import { globToRegExp } from "../kernel/core/fence.mjs";
@@ -257,6 +257,10 @@ export function classifyCommand(command, overrides) {
   return { deny: false };
 }
 
+/** A kernel command only the session driving a run issues; looking at a run (`run status`, `plan check`) is not one. */
+const DRIVES_A_RUN = /kernel\/harness\.mjs["']?\s+(init\s+run|order\s+open|gate\s|plan\s+next)/;
+const driverFile = (root) => join(root, LOCAL, "run-session");
+
 // --- hook entry ------------------------------------------------------------------
 
 const HOOK_TOOLS = new Set(["Bash", "Read", "Write", "Edit", "MultiEdit", "AskUserQuestion"]);
@@ -317,9 +321,18 @@ async function main() {
     });
   };
 
-  // A run is unattended and never waits for a person: while one is open, a question goes to the gate agent.
+  // Remember which session drives the run, from the commands only that session issues.
+  if (p.tool_name === "Bash" && p.session_id && DRIVES_A_RUN.test(p.tool_input?.command ?? "")) {
+    try { mkdirSync(join(root, LOCAL), { recursive: true }); writeFileSync(driverFile(root), String(p.session_id)); } catch { /* the question rule then fails open */ }
+  }
+
+  // A run is unattended and never waits for a person: its own session's questions go to the gate agent. Refused only
+  // when both facts are on disk — a run is open AND this session is the one driving it — so a pointer a dead run left
+  // behind never stops another session from asking.
   if (p.tool_name === "AskUserQuestion") {
-    if (!existsSync(join(root, LOCAL, "active-scope"))) defer("no run is open — a question to the user is permitted", "ask-open");
+    let driver = null;
+    try { driver = readFileSync(driverFile(root), "utf8").trim(); } catch { /* nobody has driven a run here */ }
+    if (!existsSync(join(root, LOCAL, "active-scope")) || !p.session_id || driver !== String(p.session_id)) defer("this session drives no open run — a question to the user is permitted", "ask-open");
     deny("no-ask", "a run is open and never waits for a person: put the question to the gate agent (`shapeup-sdlc-plugin:gate-agent`), or close the run `escalated` if it cannot go on.", {});
   }
 

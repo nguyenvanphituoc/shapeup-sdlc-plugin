@@ -62,8 +62,9 @@ export function buildState(cwd, slug, round = 1) {
   if (round > 1) {
     const verdict = readJson(join(resultsDir(cwd, slug), `evaluate-r${round - 1}.json`))?.verdict;
     const traced = traceVerdict(plan, verdict).failed;
-    // A failure that lands on no slice cannot be addressed, so every slice answers for it.
-    failed = traced.some((f) => !f.slice) || (verdict?.overall === "FAIL" && !traced.length) ? sliceIds(plan) : traced.map((f) => f.slice);
+    // No verdict (the build or launch was red, so nobody judged) and a failure that lands on no slice are both
+    // failures nobody can address, so every slice answers for them.
+    failed = !verdict || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : traced.map((f) => f.slice);
   }
   const budget = readJson(runArgsPath(cwd, slug))?.budgets?.attemptBudget ?? 5;
   return nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });

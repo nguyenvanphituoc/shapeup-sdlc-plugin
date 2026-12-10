@@ -17,19 +17,34 @@ const SIGNATURES = {
   slices: ["slice", "reqs", "files"], risks: ["risk", "answer"],
 };
 
-const list = (v) => (v === undefined || v === null || v === "" ? [] : Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);
+// A list written without its brackets arrives as one string, and each name may carry a code span: both are read as
+// the names the author meant, so a slice never ends up owning one file called "a.mjs, b.mjs".
+const list = (v) => (v === undefined || v === null || v === "" ? [] : Array.isArray(v) ? v : String(v).split(",")).map((x) => String(x).trim().replace(/^`+|`+$/g, "")).filter(Boolean);
 const text = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? "")).trim();
 const NA = /^n\/a\b/i;
 /** `n/a: <reason>` — an `n/a` with nothing after it says nothing, and is not accepted. */
 const reasoned = (v) => /^n\/a\s*:\s*\S/i.test(text(v));
 const blankish = (v) => !text(v) || /^(—|-|tbd|todo|\?)$/i.test(text(v));
 
-// An expected value is often exactly what the cell reader treats as "nothing": an empty string, null. Written alone
-// in a cell they are what the case says should happen, so they are kept as words.
-const LITERAL_EMPTY = /\|[ \t]*(`?)(''|""|null|~)\1[ \t]*(?=\|)/g;
+// An expected value is often exactly what the cell reader treats as "nothing": an empty string, null. In the `given`
+// and `expect` columns of Cases they are what the case says, so there they are kept as words. Everywhere else an
+// empty cell stays empty: a risk answered `~` is open, and a check of `null` is no check.
+const LITERAL_EMPTY = /^\s*(`?)(''|""|null|~)\1\s*$/;
+function keepLiterals(md) {
+  let inCases = false, columns = null;
+  return String(md).split("\n").map((line) => {
+    const heading = line.match(/^#{1,6}\s+(.*?)\s*$/);
+    if (heading) { inCases = heading[1] === PLAN_TABLES.cases; columns = null; return line; }
+    if (!inCases || !line.trim().startsWith("|")) return line;
+    const cells = line.split(/(?<!\\)\|/);
+    if (!columns) { columns = cells.map((c, i) => (/^(given|expect)$/i.test(c.trim()) ? i : -1)).filter((i) => i >= 0); return line; }
+    for (const i of columns) { const m = cells[i]?.match(LITERAL_EMPTY); if (m) cells[i] = ` literal ${m[2]} `; }
+    return cells.join("|");
+  }).join("\n");
+}
 
 /** Parse a plan's markdown. */
-export const parsePlan = (md) => parseContract(String(md).replace(LITERAL_EMPTY, "| literal $2 "), { tables: PLAN_TABLES, signatures: SIGNATURES });
+export const parsePlan = (md) => parseContract(keepLiterals(md), { tables: PLAN_TABLES, signatures: SIGNATURES });
 
 /** The risks that still have neither an answer nor a recorded cut: what keeps Plan Review from answering itself. */
 export function openRisks(plan) {

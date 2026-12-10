@@ -76,6 +76,8 @@ function sliceRefusal(cwd, slug, orderPath) {
   const contract = id ? sliceContract(plan, id) : null;
   if (!contract) return `a build order over this plan names its slice in payload.slice (${sliceIds(plan).join(", ")}); got ${id ?? "none"}`;
   const mine = new Set(contract.allowed_file_substrate);
+  // The fence skips an order that declares no substrate, so an order allowing nothing is not a narrow one: it is unfenced.
+  if (!order.substrate?.allowed?.length) return `a build order for slice ${id} declares substrate.allowed: ${[...mine].join(", ")}`;
   const wide = [...(order.substrate?.allowed ?? []), ...(order.substrate?.shared ?? []), ...(order.substrate?.append_only ?? [])].filter((f) => !mine.has(f));
   if (wide.length) return `slice ${id} owns ${[...mine].join(", ")}; the order also asks to write ${wide.join(", ")}`;
   const { green } = sliceStates(plan, runTrials(cwd, slug));

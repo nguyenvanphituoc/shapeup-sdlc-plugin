@@ -68,7 +68,7 @@ export async function run(ctx) {
     check(K(["verify", "t0", "shapeup/w/plan.md", "--slice", "S1", "--round", "1", "--attempt", "1"]).status === 0, "the slice is witnessed");
     check(auto("L2").status === 0, "every slice green: proceed");
     check(auto("L3", ["--verdict", "pass"]).status === 4, "a verdict with no evaluation result on disk is not recorded");
-    put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "PASS", criteria: [{ criterion: "1", verdict: "PASS" }] } });
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "PASS", criteria: [{ criterion: "1", verdict: "PASS" }] } });
     check(auto("L3", ["--verdict", "pass"]).out?.decision === "pass", "a passing round is recorded as pass");
     check(auto("L3", ["--verdict", "fail"]).out?.decision === "loop", "a failed round with budget left loops");
     check(K(["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "9", "--verdict", "fail"]).status === 4, "and a round with no result is the gate agent's");
@@ -82,7 +82,7 @@ export async function run(ctx) {
     check(r.status === 4 && /1 finding/.test(r.out?.reason ?? ""), "a QA finding sends the cut list to the gate agent");
     put(cwd, ".shapeup/w/results/hunt.json", { status: "done", discoveries: [] });
     check(auto("H").status === 0, "no finding and every slice green: the kernel accepts the list");
-    check(auto("COACH-1").out?.decision === "skip", "no attempt spent: nothing to file");
+    check(auto("COACH-1").status === 4, "this run failed a round, so Retro Ownership is the gate agent's");
     check(auto("L0").status === 4, "Intake & Config has no mechanical answer");
 
     section("run — what a watcher asks, and the probes");
@@ -110,7 +110,8 @@ export async function run(ctx) {
     const row = { hook: "sandbox-guard", verdict: "deny", rule: "tier-direction", subject: c.rel, at: new Date(2000).toISOString(), run_id: "A" };
     check(judge({ onDisk: false, rows: [row], since: 1000, rel: c.rel, runId: "A" }).ok, "a refusal carrying the run's id passes");
     check(!judge({ onDisk: false, rows: [{ ...row, run_id: null }], since: 1000, rel: c.rel, runId: "A" }).ok, "one with no run id does not");
-    const ask = () => fire(ROOT, "hooks/safety-spine.mjs", { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", tool_input: {}, cwd }, { cwd });
-    check(/"permissionDecision":"deny"/.test(ask().raw), "AskUserQuestion is refused while a run is open");
+    const spine = (tool_name, tool_input) => fire(ROOT, "hooks/safety-spine.mjs", { hook_event_name: "PreToolUse", tool_name, tool_input, cwd, session_id: "s1" }, { cwd });
+    spine("Bash", { command: 'node "/p/kernel/harness.mjs" order open --slug w --order o.json' });
+    check(/"permissionDecision":"deny"/.test(spine("AskUserQuestion", {}).raw), "AskUserQuestion is refused to the session driving an open run");
   } finally { s.done(); }
 }
