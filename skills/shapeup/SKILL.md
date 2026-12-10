@@ -356,8 +356,7 @@ shapeup/[feature-slug]/shaping/
 └── kickoff.md        ← /shapeup kickoff-doc (team context only)
 ```
 
-All **source** files must have `shaping: true` in YAML frontmatter so the
-ripple-check activates. Paths are **project-relative** (resolved from the project
+All **source** files carry `shaping: true` in YAML frontmatter. Paths are **project-relative** (resolved from the project
 root / cwd) — never `/mnt/...`, which is the authoring sandbox and dies in a user
 repo.
 
@@ -371,8 +370,8 @@ Two roots, separated by artifact **nature** (full design →
 | Root | Contents | Nature | Git |
 |---|---|---|---|
 | `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
-| `shapeup/[slug]/spec/` | domain model · UC · contracts · tasks (the plan activity's output) | **durable deliverable** | commit, shared |
-| `.shapeup/[slug]/` | run-state · gate log · **digest.md** · evaluation/ · qa/ · ledger | **ephemeral / derived** | **gitignore (hidden)** |
+| `shapeup/[slug]/plan.md`, `REPORT.md` | written by `/ship`: the plan, then the ship report | **durable deliverable** | commit, shared |
+| `.shapeup/[slug]/` | run trace · gate ledger · **digest.md** · evaluation/ · qa/ · ledger | **ephemeral / derived** | **gitignore (hidden)** |
 
 - **Shared** root `shapeup/[slug]/` = what the team contributes to
   (source + deliverable). **Local** root `.shapeup/[slug]/` = per-run scratch,
@@ -383,10 +382,6 @@ Two roots, separated by artifact **nature** (full design →
   model the gates consume). It is **never** the source of truth and never crosses
   a skill boundary — the plan activity reads `pitch.md`/`shaping.md`, never the
   digest.
-- **Ripple-check rule (mandatory):** the digest carries **no `shaping: true`** —
-  it is a sink, not a node. The ripple-check **must glob-exclude
-  `.shapeup/`**, or it will scan the digest as a source and ripple
-  incorrectly.
 
 ---
 
@@ -399,8 +394,8 @@ Two roots, separated by artifact **nature** (full design →
          ↓
 /ship shapeup/[feature-slug]/shaping/shaping.md   (its plan step reads the pitch)
          ↓
-shapeup/[feature-slug]/spec/  (domain model, contracts, use cases, tasks)
+shapeup/[feature-slug]/plan.md  (requirements, cases, flows, slices, risks)
 ```
 
-Reference affordance IDs (U[N], N[N]) in task descriptions and commit messages
-to maintain traceability: breadboard → task → commit.
+Reference affordance IDs (U[N], N[N]) in the plan's Flows and in commit messages
+to maintain traceability: breadboard → slice → commit.

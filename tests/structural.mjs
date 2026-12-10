@@ -44,6 +44,7 @@ const MODULES = [
   "25-one-workflow.mjs",
   "26-plan.mjs",
   "27-gate-evidence.mjs",
+  "28-run-integrity.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

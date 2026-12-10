@@ -1,7 +1,7 @@
 {
   "$id": "domain.schema.json",
   "title": "HarnessDomain",
-  "description": "The CENTRAL domain registry of the pure-skill architecture. Every shared field that crosses a skill boundary is defined here exactly once, with its meaning, owner, and storage tier annotated — work-order.schema.json and work-result.schema.json $ref into $defs below instead of re-defining records inline, and no skill may introduce a cross-boundary field that is not registered here first. Annotation keys: x-tier = SHARED (committed under shapeup/, survives clone+crash) | LOCAL (gitignored under .shapeup/, regenerable run-trace) | EMBEDDED (a record type that only lives inside another entity); x-location = the canonical path; x-writer = the single component allowed to write it; x-readers = who consumes it. The x-erd block is the machine-readable entity-relationship map; x-payload-by-worker is the authoritative table of which WorkOrder payload fields each worker may rely on.",
+  "description": "The CENTRAL domain registry of the pure-skill architecture. Every shared field that crosses a skill boundary is defined here exactly once, with its meaning, owner, and storage tier annotated — work-order.schema.json and work-result.schema.json $ref into $defs below instead of re-defining records inline, and no skill may introduce a cross-boundary field that is not registered here first. Annotation keys: x-tier = SHARED (committed under shapeup/, survives clone+crash) | LOCAL (gitignored under .shapeup/, regenerable run-trace) | EMBEDDED (a record type that only lives inside another entity); x-location = the canonical path; x-writer = the single component allowed to write it; x-readers = who consumes it.",
   "$defs": {
     "WorkerName": {
       "description": "The complete worker roster — the only skills a dispatch may be addressed to. building (the loop) and shapeup are deliberately absent (the orchestrator and PO-personal shaping are not workers); the loop appears in an order only as the `worker` of a fence-only `plan` order, which the order schema accepts beside this roster.",
@@ -27,7 +27,7 @@
     "Substrate": {
       "description": "The write contract of one order — mode/flag differences ARE write-contract differences (one whitelist template per operation, the loop substrateFor()). Enforced mechanically by the sandbox hook; a worker needing a file outside it must ESCALATE (substrate-expansion), never write.",
       "x-tier": "EMBEDDED",
-      "x-writer": "the loop (templates in its orders resource) / the loop's plan activity, scopes substep (per-scope globs)",
+      "x-writer": "the loop (the templates in its orders resource)",
       "type": "object",
       "properties": {
         "allowed": {
@@ -49,21 +49,21 @@
           "items": {
             "type": "string"
           },
-          "description": "Sections that may only grow (e.g. usecases/*.md#Invariants, #Test Surface during reconcile)."
+          "description": "Paths that may be edited but never overwritten."
         },
         "frozen": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Explicitly untouchable paths (spec core: domain-model, UC Steps, contracts, ux-behavior). A build leg's order freezes the whole run trace here and carves out what it authors through `own`: a freeze that lists the channels a defect happened to name grows one defect at a time and is not a boundary."
+          "description": "Explicitly untouchable paths. A build leg's order freezes the whole run trace here and carves out what it authors through `own`: a freeze that lists the channels a defect happened to name grows one defect at a time and is not a boundary."
         },
         "own": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Paths this order may write DESPITE a broader freeze — the loop's grant, derived from the order's own identity and never requested by a worker. For a build leg: its own WorkResult (no sibling's — a leg that can write another's can report work nobody did), its task files, the discovery ledger. Checked BEFORE `frozen`, and only against the contract that declared it, so another live order's exception never licenses this write."
+          "description": "Paths this order may write DESPITE a broader freeze — the loop's grant, derived from the order's own identity and never requested by a worker. For a build leg: its own WorkResult (no sibling's — a leg that can write another's can report work nobody did), the discovery ledger. Checked BEFORE `frozen`, and only against the contract that declared it, so another live order's exception never licenses this write."
         }
       }
     },
@@ -152,9 +152,9 @@
       }
     },
     "Decision": {
-      "description": "One adjudicated ESCALATE answer as carried inside a WorkOrder — binding precedent the worker must apply. Compiled from the committed round-ledger.md Decisions table (columns: Round | Scope | Kind | Question | Answer | Resolved by) filtered to this scope. The full row lives in the ledger; the envelope carries the minimal {id, answer} projection.",
-      "x-tier": "EMBEDDED (projection of the SHARED round-ledger.md Decisions row)",
-      "x-location": ".shapeup/<slug>/round-ledger.md",
+      "description": "One adjudicated ESCALATE answer as carried inside a WorkOrder — binding precedent the worker must apply. The envelope carries the minimal {id, answer} projection.",
+      "x-tier": "EMBEDDED",
+      "x-location": "inside the WorkOrder payload",
       "x-writer": "the operator — a PO answer to a blocked worker is filed here by hand, the instant it is given; no kernel step or loop step writes this file (the loop reads it)",
       "type": "object",
       "required": [
@@ -238,10 +238,10 @@
       }
     },
     "ScopeContract": {
-      "description": "A vertical scope as a committed, mechanically enforceable contract — Shape Up's 'map the scopes' as data. Sliced by business flow (one call chain: UI screen + API route + use case + repository), NEVER by directory (PA1). The sandbox hook enforces the substrate, t0-verify runs the fixtures, the evaluator asserts against the manifest. Superseded contracts are kept, never deleted (branch and T0 history stay attributable). ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT, not the file. A WorkOrder names the contract by path. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
+      "description": "One slice as a mechanically enforceable contract. A run's contracts are the slices of its plan; a standalone contract file has this shape too. Sliced by business flow (one call chain: UI screen + API route + use case + repository), NEVER by directory (PA1). The sandbox hook enforces the substrate, t0-verify runs the fixtures, the evaluator asserts against the manifest. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT, not the file. A WorkOrder names the contract by path. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
-      "x-location": "shapeup/<slug>/scopes/<scope-id>.md",
-      "x-writer": "the loop's plan activity, scopes substep (SOLE writer — a hand-edit anywhere else is a defect)",
+      "x-location": "a row of shapeup/<slug>/plan.md's Slices, or a standalone contract file",
+      "x-writer": "the loop's plan activity",
       "x-readers": "the loop, sandbox-guard hook, harness verify t0, the loop's planning read-back, spec-evaluator, the stop census, the loop",
       "type": "object",
       "required": [
@@ -250,23 +250,14 @@
       "properties": {
         "scope_id": {
           "type": "string",
-          "description": "The STABLE cross-machine join key: hill shards, T0 verdicts, branches, and decisions all key on it (task ids renumber per machine; this never does)."
-        },
-        "topology_type": {
-          "type": "string",
-          "enum": [
-            "LAYER_CAKE",
-            "ICEBERG",
-            "CHOWDER"
-          ],
-          "description": "LAYER_CAKE = thin balanced UI+backend · ICEBERG = complexity on one side · CHOWDER = true strays with no shared flow (the one deliberate exception to cross-layer slicing)."
+          "description": "The stable join key: T0 verdicts, trial rows and branches key on it."
         },
         "depends_on": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "scope_ids this scope must build AFTER. Build order lives in the same tier as the contracts it orders: this was previously derived from the LOCAL board (contract tasks → task depends_on → owning scope), which collapsed to no edges whenever the board was absent and silently degraded the scheduler to an unscheduled fan-out. An id naming a scope not in the run is dropped by the scheduler (fail-open) and reported by spec-lint SCOPE-DEPS."
+          "description": "Ids this slice must build after. `order open` refuses a build order until each is green."
         },
         "allowed_file_substrate": {
           "type": "array",
@@ -335,7 +326,7 @@
         },
         "line": {
           "type": "string",
-          "description": "One raw line, e.g. \"[QA-003] [UC-04] Double-click Confirm creates 2 orders\"."
+          "description": "One raw line, e.g. \"[QA-003] [REQ-4] Double-click Confirm creates 2 orders\"."
         },
         "lens": {
           "type": "string",
@@ -363,7 +354,7 @@
             "type": "string",
             "pattern": "^REQ-[0-9]+$"
           },
-          "description": "OPTIONAL (spine v1.3) — REQ-ids this finding maps back to. The checkable back-link (LOCAL→SHARED) so an edge case maps to a business requirement by id instead of grepping ledger.md; `verify spec` only checks the id resolves in the registry."
+          "description": "OPTIONAL  — REQ-ids this finding maps back to. The checkable back-link (LOCAL→SHARED) so an edge case maps to a business requirement by id instead of grepping ledger.md; `verify spec` only checks the id resolves in the registry."
         }
       }
     },
@@ -391,7 +382,7 @@
       }
     },
     "CriterionVerdict": {
-      "description": "One graded criterion. Ingest appends these as VerdictLedgerLine rows to evaluation/.verdicts-<target>.jsonl (append-only — history is how a single-snapshot judge becomes measurable; a flip vs a prior run forces confidence low). A FAIL additionally REQUIRES an evidence locator (file:line) — findings must be actionable without re-investigation.",
+      "description": "One graded criterion. The loop appends these as VerdictLedgerLine rows to evaluation/.verdicts-<target>.jsonl (append-only — history is how a single-snapshot judge becomes measurable; a flip vs a prior run forces confidence low). A FAIL additionally REQUIRES an evidence locator (file:line) — findings must be actionable without re-investigation.",
       "x-tier": "EMBEDDED",
       "anyOf": [
         {
@@ -403,7 +394,7 @@
           "properties": {
             "criterion": {
               "type": "string",
-              "description": "Traces to committed spec text (UC step/error/invariant/TS row, domain rule, contract field, Done-when, Non-Go) — never a task file's paraphrase."
+              "description": "A case id of the plan — the edge a FAIL travels back along: case → requirement → slice."
             },
             "dimension": {
               "type": "string",
@@ -437,7 +428,7 @@
                 "type": "string",
                 "pattern": "^REQ-[0-9]+$"
               },
-              "description": "OPTIONAL (spine v1.3) — REQ-ids this criterion maps back to. A checkable finding→requirement anchor (LOCAL→SHARED) so the judge's record maps to a business requirement by id; the planning read-back only checks each id resolves in the registry. Navigation aid, never a grading input."
+              "description": "OPTIONAL  — REQ-ids this criterion maps back to. A checkable finding→requirement anchor (LOCAL→SHARED) so the judge's record maps to a business requirement by id; the planning read-back only checks each id resolves in the registry. Navigation aid, never a grading input."
             }
           }
         },
@@ -451,7 +442,7 @@
           "properties": {
             "criterion": {
               "type": "string",
-              "description": "Traces to committed spec text (UC step/error/invariant/TS row, domain rule, contract field, Done-when, Non-Go) — never a task file's paraphrase."
+              "description": "A case id of the plan — the edge a FAIL travels back along: case → requirement → slice."
             },
             "dimension": {
               "type": "string",
@@ -486,7 +477,7 @@
                 "type": "string",
                 "pattern": "^REQ-[0-9]+$"
               },
-              "description": "OPTIONAL (spine v1.3) — REQ-ids this criterion maps back to. A checkable finding→requirement anchor (LOCAL→SHARED) so the judge's record maps to a business requirement by id; the planning read-back only checks each id resolves in the registry. Navigation aid, never a grading input."
+              "description": "OPTIONAL  — REQ-ids this criterion maps back to. A checkable finding→requirement anchor (LOCAL→SHARED) so the judge's record maps to a business requirement by id; the planning read-back only checks each id resolves in the registry. Navigation aid, never a grading input."
             }
           }
         }
@@ -878,7 +869,7 @@
     },
     "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
     "ProjectProfile": {
-      "description": "The archetype + entry-point declaration the wiring map and the build probes depend on (spine v1.3). The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. Role-gating (skip SysRS/Auth/CI-CD) is explicitly OUT of scope — those roles are not workers; the profile is introduced only as the entry-point/archetype declaration. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
+      "description": "The archetype + entry-point declaration the plan and the build probes depend on. The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
       "x-location": "shapeup/<slug>/project-profile.md",
       "x-writer": "the loop, at the intake gate (not the loop, which stays pipeline-blind)",
@@ -909,7 +900,7 @@
         },
         "entry_point": {
           "type": "string",
-          "description": "The repo-relative seam the wiring map resolves engines against (e.g. main.js, src/server.ts). Not hardcoded — archetype-specific."
+          "description": "The composition root each slice's entry_call_site is named against (e.g. main.js, src/server.ts). Archetype-specific."
         },
         "note": {
           "type": "string",
@@ -930,14 +921,14 @@
       }
     },
     "WorkOrderPayload": {
-      "description": "The union of every worker-specific input field a WorkOrder payload may carry. Which fields a given worker relies on is registered in x-payload-by-worker at the schema root — a worker treats anything absent from its order as unknown, and a NEW cross-boundary field must be added HERE first (with an x-payload-by-worker entry), never invented ad hoc in a skill.",
+      "description": "The union of every worker-specific input field a WorkOrder payload may carry. A worker treats anything absent from its order as unknown, and a new cross-boundary field is added here first, never invented in a skill.",
       "x-tier": "EMBEDDED",
       "type": "object",
       "properties": {
         "slice": { "type": "string", "description": "execute/fix over a five-table plan: the slice this order builds. `order open` refuses the order unless its substrate stays inside the slice's files and every slice it depends on is green." },
         "scope_contract": {
           "anyOf": [{ "type": "string", "pattern": "\\.md$" }, { "$ref": "#/$defs/ScopeContract" }],
-          "description": "task-executor: the path of the active scope's contract (scopes/<id>.md), which the worker reads. The parsed object is accepted too."
+          "description": "task-executor: the path of the plan whose slice is being built, which the worker reads. The parsed object is accepted too."
         },
         "decisions": {
           "type": "array",
@@ -968,7 +959,7 @@
         },
         "kb_rules_path": {
           "type": "string",
-          "description": "Coachable workers (task-executor, qa-edge-hunter): shapeup/knowledge-base/<skill>.md — steering, never spec and never a gate; conflict → the AC, the contract or the gate wins, noted in deviations. The judge and the census are not coachable."
+          "description": "Coachable workers (task-executor, qa-edge-hunter): the file of rules the kernel compiled when the order opened — steering, never spec and never a gate; conflict → the case, the contract or the gate wins, noted in deviations. The judge and the census are not coachable."
         },
         "verify": {
           "$ref": "#/$defs/VerifySpec",
@@ -984,7 +975,7 @@
         },
         "spec_folder": {
           "type": "string",
-          "description": "Judge and QA: the committed spec tree (shapeup/<slug>/spec/). The judge's grading truth."
+          "description": "Judge and QA: the feature's committed folder (shapeup/<slug>/), whose plan.md is the grading truth."
         },
         "feature": {
           "type": "string",
@@ -1090,8 +1081,8 @@
       "x-tier": "LOCAL",
       "x-location": ".shapeup/<slug>/run-args.json — written fresh when a run is opened (and again by `init run --force`); an already-open run keeps the record it has",
       "x-writer": "harness init run (kernel), from the same parsed argv as the receipt",
-      "x-readers": "harness probe next (the loop's state machine), harness reduce ship (the no-evaluation guard), harness probe resume",
-      "x-not-here": "Run config the LEDGER already carries does NOT get a second home in the record — eval_dimensions, lens, spec_folder, stack, run_cmd, app_url are read off harness-run.md frontmatter, so a copy here would be a second source that can disagree with the first. The record carries what no artifact on disk holds: identity, budgets, the model matrix, pluginRoot, startedAt, and the skip switches (noEval, noQa).",
+      "x-readers": "the loop, harness gate, harness run",
+      "x-not-here": "The record carries only what no other artifact holds: identity, budgets, the model matrix, pluginRoot, startedAt and the skip switches. Run commands and probes are in project-profile.md.",
       "type": "object",
       "required": [
         "slug",
@@ -1132,7 +1123,7 @@
         },
         "budgets": {
           "type": "object",
-          "description": "The two record-level circuit breakers (AGENTS.md) — outer round_budget, inner attempt_budget. The third, opt-in DEADLINE breaker (the wall-clock budget) is NOT a record field: it is typed at `harness init run --wall-clock-budget` and lands in the run receipt's `wall_clock_budget_s`, which `harness verify budget` reads directly.",
+          "description": "The two circuit breakers (AGENTS.md) — outer round_budget, inner attempt_budget.",
           "properties": {
             "maxRounds": {
               "type": "integer"

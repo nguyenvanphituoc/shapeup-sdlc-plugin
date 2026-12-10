@@ -29,8 +29,8 @@ no sub-agent answers it, it only opens the fence.
 
 The stem is the file name without `.json`: `plan-plan`, `<slice>-r<R>-a<A>`, `evaluate-r<R>`, `hunt`. The
 order's own `order_id` is `<slug>/<stem>`, and the result is written to `results/<stem>.json`. **An opened order with no result is
-live**, and a live order keeps its substrate in force — so a worker that never answers stays fenced until the run is
-re-opened with `--force` or the result lands.
+live**, and a live order keeps its substrate in force — so a worker that never answers stays fenced until the result
+lands or `K order abandon --slug <slug>` answers it with a self-labelled marker.
 
 ## Substrate per operation
 

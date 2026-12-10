@@ -24,6 +24,6 @@ export const scaffoldStep = {
   },
   check({ target }) {
     const ok = existsSync(metricsDir(target));
-    return { ok, problems: ok ? [] : ["shapeup/metrics/ is missing"] };
+    return { ok, problems: ok ? [] : [".shapeup/metrics/ is missing"] };
   },
 };

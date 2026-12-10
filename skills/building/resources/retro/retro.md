@@ -32,7 +32,7 @@ act on them looks on its **next** run, so a lesson is learned once and applied b
 - **Read back, not write-only.** Each rule is filed under the **one reader that will act on it**.
 - **Guidance never decides a gate.** A rule may add a question, a check or a warning line to a gate block, tell
   a worker what to look at first, or name a spike worth running. It may never answer, skip, reorder or relax a
-  gate, change how the answer set resolves, widen a substrate, alter a mechanical field (a probe, a fixture,
+  gate, change how a gate resolves, widen a substrate, alter a mechanical field (a probe, a fixture,
   `done_when`), or move a status. A rule that would only work by overriding one of those is a
   `harness-defect`: the mechanism is wrong, and steering someone around it hides that.
 
@@ -44,7 +44,7 @@ the gate may offer.
 | Category | File | Read at | Good for |
 |---|---|---|---|
 | `task-executor` | `shapeup/knowledge-base/rules/task-executor/` | the worker's own context load (`payload.kb_rules_path`, compiled by the kernel when the order opens) | implementation discipline, code style, surgical-change habits, platform idioms the model gets wrong, what to run before reporting done |
-| `plan` | `shapeup/knowledge-base/rules/plan/` | every plan step (`guidance`, and `payload.kb_rules_paths` on its order) | scoping, task decomposition, DDD/spec habits, missed case patterns, test APIs the platform lacks; slicing habits, config files that must have exactly one owner, fixtures that have proved vacuous; the seams this codebase wires through, entry points that are not where the template says |
+| `plan` | `shapeup/knowledge-base/rules/plan/` | every plan step (`guidance`, and `payload.kb_rules_paths` on its order) | scoping, slicing into requirements, missed case patterns, test APIs the platform lacks; slicing habits, config files that must have exactly one owner, fixtures that have proved vacuous; the seams this codebase wires through, entry points that are not where the template says |
 | `qa-edge-hunter` | `shapeup/knowledge-base/rules/qa-edge-hunter/` | the hunter's Charter Map (`payload.kb_rules_path`) | recurring edge classes, lenses that keep finding bugs, areas worth probing |
 | `building` | `shapeup/knowledge-base/rules/building/` | GATE L0, before the launch (`resources/intake/open-run.md`) | **workflow guidance**: what to pin at L0 for this project (stack hint, probes, dimensions), which spike to insist on at Plan Review, which question to add at a gate — never how to answer one |
 
@@ -154,7 +154,7 @@ and wait:
 ⏸ GATE COACH-1 — Categorize feedback
 For each candidate rule, which reader should act on it?
 Valid: [task-executor] [qa-edge-hunter]
-       [plan — spec, wiring, scope-contract or requirements habits]
+       [plan — requirements, case or slicing habits]
        [building — workflow guidance or a suggested L0 value; never a gate answer]
        [harness-defect — mechanism at fault, file as raw idea] [skip — not coachable]
 
@@ -260,7 +260,7 @@ person's, then `retired` or `expired`. `kind` is `guide` (steers craft), `ask` (
 |---|---|
 | Never assume a category — GATE COACH-1 asks the PO for every rule | a miscategorized rule reaches the wrong reader or none; the PO's intent is authoritative |
 | Only `task-executor`, `qa-edge-hunter`, `plan` and `building` are categories (plus `harness-defect` and `skip`) | they are the only readers with a read-side hook; a rule elsewhere is never read |
-| Guidance never decides a gate | a rule may add a question, check or warning to a gate block; it never answers, skips, reorders or relaxes one, never widens a substrate, never edits a probe, fixture or hill |
+| Guidance never decides a gate | a rule may add a question, check or warning to a gate block; it never answers, skips, reorders or relaxes one, never widens a substrate, never edits a probe or fixture |
 | The census is never a category | its claims come from probes; a steered census is prose again |
 | `spec-evaluator` is never a category | single-judge rule: a rule routed into the judge is a second grader |
 | A scanned rule is a claim, not evidence | confirmed at GATE COACH-1 like feedback, filed with `project-scan @ <sha>` provenance; a rescan replaces only scan-provenance rules |

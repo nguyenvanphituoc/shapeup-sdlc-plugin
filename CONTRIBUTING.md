@@ -58,13 +58,13 @@ skills/building/resources/  one file per activity, grouped by phase: intake/ pla
 kernel/                   the deterministic half: t0, the gate resolver, the envelope check, init run, order
 kernel/schemas/           domain.schema.json + the envelope schemas
 hooks/                    three .mjs hooks and the envelope check; hooks.json wires them
-tests/structural.mjs      the test entrypoint (twenty-six modules, each executing shipped code)
+tests/structural.mjs      the test entrypoint (each module executes shipped code)
 ```
 
 The one architectural thing worth knowing before you change anything: **the orchestrator owns
 the pipeline and workers own craft.** A worker skill never learns where it sits in a run. It
 receives a work order, does one job, and returns a result; the orchestrator applies it. If you
-find yourself wanting a worker to write to the board, the design is pushing back on you — see
+find yourself wanting a worker to write shared state, the design is pushing back on you — see
 [Rules that are not negotiable](#rules-that-are-not-negotiable).
 
 ## Adding or changing a skill
@@ -77,7 +77,7 @@ highest friction today (we know; help welcome):
 
 1. Write `skills/<name>/SKILL.md`. Craft only — no pipeline knowledge, no shared-state writes.
 2. Declare the fields it needs in the central registry
-   `kernel/schemas/domain.schema.json`. Every cross-boundary field is defined there
+   `kernel/schemas/domain.schema.json`, and add the name to `WorkerName`. Every cross-boundary field is defined there
    **once**, annotated with its tier, location, writer and readers. No skill defines its own.
 3. Add `agents/<name>.md` (its tools, its model, the skill it preloads), a row to the `building` skill's
    phase table, a line on the index that ends its `SKILL.md`, and its order to
@@ -97,8 +97,8 @@ Hooks are the load-bearing part of this project, so they get the strictest rule:
 **fail open, never closed, unless you can prove the bad state.**
 
 `hooks/sandbox-guard.mjs` is the reference implementation and its header comment explains the
-reasoning. It denies only when it can positively read a partial board; a missing board, an
-unparseable payload, or an unrecognised invocation shape all defer to the normal permission
+reasoning. It denies only against a live, opened order's substrate (or the committed-tier rule); a missing
+pointer, an unparseable payload, or an unrecognised invocation shape all defer to the normal permission
 flow. A gate that breaks legitimate runs gets disabled by its users, and then it protects
 nobody.
 

@@ -27,7 +27,7 @@ PASS.
 | Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |
 
-**Evaluation fires once per round.** It is never called per task, inside the build, or over a partly built board. Before you
+**Evaluation fires once per round.** It is never called per slice, inside the build, or over a partly built round. Before you
 dispatch it, build and launch the feature yourself with the run command collected at intake: a feature that does not build or
 launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
 round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
@@ -40,8 +40,8 @@ worth edge-hunting. It discovers; it has no verdict and no score. Its findings s
 ideas for the next cycle. The census at GATE H weighs them against the baseline; nothing in the loop turns a hunt finding
 back into a build round, so a finding the PO wants fixed now is a decision to stop the run and shape that fix.
 
-**`--no-eval`** skips the evaluator: GATE L3 is crossed over the verdict `not-evaluated` with no judge dispatched, and a
-plain note says nothing was verified beyond each worker's own evidence checks. It is never upgraded to a pass,
+**`--no-eval`** skips the evaluator: GATE L3 is answered `pass` with no judge dispatched and the kernel records the
+verdict as `not-evaluated`; a plain note says nothing was verified beyond each worker's own evidence checks. It is never upgraded to a pass,
 and the ship report says so in its first line.
 
 ## The attempt loop, per scope

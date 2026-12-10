@@ -19,6 +19,4 @@ cannot talk past, rather than conventions it is asked to remember.
 4. [Functional Design](04-functional-design.md) — the 6 skills, the build round, the circuit breaker, the gates
 5. [Verification & Quality Strategy](05-verification-and-quality-strategy.md) — how the harness proves itself
 6. [Appendix — File Layout & Invariants](06-appendix.md)
-7. [Domain ERD](07-domain-erd.md) — the entity-relationship map generated from `kernel/schemas/domain.schema.json`
-
-The working record of the v4 change (what was asked, measured and decided) is in [`v4/`](v4/README.md); it is retired when v4 ships.
+7. [Domain ERD](07-domain-erd.md) — the entity-relationship map of `kernel/schemas/domain.schema.json`

@@ -6,7 +6,8 @@
 // reason (`--note`). It is not "gates off": every answer is still checked against the evidence a
 // file on disk can supply. An answer chooses among the answers a gate allows; it never supplies
 // the evidence that makes one allowed — `proceed` with no green slice and `ship` over a census
-// that did not clear (or a QA hunt that never ran, or a worker below the model floor) are refused.
+// that did not clear (or a QA hunt that never ran, or a worker below the model floor) are refused, and
+// so is a `pass` the round's evaluation does not say. Under `--no-eval` a pass is recorded `not-evaluated`.
 //
 // USAGE
 //   node `harness gate` --resolve <gate-id> --answer <decision> [--by <who>] [--note "<reason>"]
@@ -66,6 +67,11 @@ export const ARGV_SPEC = {
   "auto-level": { type: "str" }, tiny: { type: "flag" }, "no-qa": { type: "flag" },
 };
 
+/** Whether the run was launched without an evaluation. */
+function noEval(cwd, slug) {
+  try { return Boolean(JSON.parse(readFileSync(runArgsPath(cwd, slug), "utf8"))?.noEval); } catch { return false; }
+}
+
 /** The load set of the loop's rules recorded in the launch record, or null. */
 function kbLoadSet(cwd, slug) {
   try { return JSON.parse(readFileSync(runArgsPath(cwd, slug), "utf8"))?.kb?.load_set ?? null; } catch { return null; }
@@ -108,7 +114,8 @@ export function cli(rawArgv) {
     if (a.needs) out({ ok: false, gate, status: "needs-gate-agent", reason: a.needs }, 4);
     answer = a.decision; note = a.note; verdictArg = a.verdict ?? args.verdict;
   }
-  const r = narrowToEvidence(resolve(gate, answer, found.source, note), cwd, args.slug ?? null);
+  const claimed = verdictArg ? String(verdictArg).toLowerCase() : null;
+  const r = narrowToEvidence(resolve(gate, answer, found.source, note), cwd, args.slug ?? null, { round: args.round, verdict: claimed });
   // A mechanical answer the evidence rules refuse is not an answer: nothing is ledgered and the gate agent takes it.
   if (args.auto && r.status === "ask") out({ ...r, ok: false, status: "needs-gate-agent" }, 4);
   if (r.status === "error") die(r.reason);
@@ -121,7 +128,9 @@ export function cli(rawArgv) {
     // "was this ship signed off". Driven on a two-run fixture before it was fixed.
     // An answer of `pass` states the verdict itself; without it the row would say a round passed and every later
     // reader of `verdict` would not know.
-    const verdict = verdictArg ? String(verdictArg).toLowerCase() : r.gate === "L3" && r.decision === "pass" ? "pass" : null;
+    let verdict = claimed ?? (r.gate === "L3" && r.decision === "pass" ? "pass" : null);
+    // A run with no judge never records a pass: what it crossed over was not evaluated.
+    if (r.gate === "L3" && verdict === "pass" && noEval(cwd, args.slug)) verdict = "not-evaluated";
     appendGateLedger(cwd, args.slug, {
       at: new Date().toISOString(), run_id: readRunId(cwd, args.slug),
       gate: r.gate, status: r.status, decision: r.decision ?? null,

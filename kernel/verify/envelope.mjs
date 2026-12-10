@@ -1,6 +1,7 @@
 // envelope — Shape Up's envelope gate: the shipped schemas directory, the WorkOrder schema and the
 // words the dispatch gate denies with, handed to the validator in `../core/envelope.mjs`.
-import { resolve, dirname, basename } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve, dirname, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as core from "../core/envelope.mjs";
 import * as hook from "../shapeup/hook.mjs";
@@ -24,8 +25,18 @@ function precondition(orderPath, order) {
   };
 }
 
+/** The plugin's worker agents exist only as dispatched forms; by hand, the skill of the same name is the way. */
+function orderRequired(p) {
+  if (p.tool_name !== "Agent") return null;
+  const m = String(p.tool_input?.subagent_type ?? "").match(/^shapeup-sdlc-plugin:(.+)$/);
+  const workers = JSON.parse(readFileSync(join(SCHEMAS_DIR, "domain.schema.json"), "utf8")).$defs.WorkerName.enum;
+  if (!m || !workers.includes(m[1])) return null;
+  return `WorkOrder gate — ${m[0]} is dispatched with \`--order "<path>"\` and nothing else. Write and open the order first, or use the ${m[1]} skill by hand.`;
+}
+
 const PROFILE = {
   precondition,
+  orderRequired,
   schemasDir: SCHEMAS_DIR,
   orderSchema: "work-order.schema.json",
   hook,

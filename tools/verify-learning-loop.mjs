@@ -65,9 +65,9 @@ for (const ending of ["shipped", "escalated"]) {
 
   // T0: a regression, through the real verb.
   const contract = put(`shapeup/${slug}/scopes/sc-a.json`, { schema_version: 1, scope_id: "sc-a", allowed_file_substrate: ["src/**"], e2e_verification_fixtures: ["node -e \"process.exit(0)\"", "node -e \"process.exit(0)\""] });
-  K(["verify", "t0", contract, "--round", "1", "--attempt", "1", "--out", join(proj, `.shapeup/${slug}`), "--no-ratchet"]);
+  K(["verify", "t0", contract, "--round", "1", "--attempt", "1", "--out", join(proj, `.shapeup/${slug}`)]);
   put(`shapeup/${slug}/scopes/sc-a.json`, { schema_version: 1, scope_id: "sc-a", allowed_file_substrate: ["src/**"], e2e_verification_fixtures: ["node -e \"process.exit(0)\"", "node -e \"process.exit(1)\""] });
-  K(["verify", "t0", contract, "--round", "1", "--attempt", "2", "--out", join(proj, `.shapeup/${slug}`), "--no-ratchet"]);
+  K(["verify", "t0", contract, "--round", "1", "--attempt", "2", "--out", join(proj, `.shapeup/${slug}`)]);
   const trials = jl(`.shapeup/${slug}/t0/trials.jsonl`);
   check(trials.length === 2 && trials[1].status === "reverted", "the second attempt is worse and the ratchet reverts it");
 

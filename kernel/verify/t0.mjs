@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as core from "../core/t0.mjs";
 import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract } from "../shapeup/plan.mjs";
-import { SCOPE_CONTRACT } from "../shapeup/contracts.mjs";
 import { snapshot, restore, keptRef } from "../shapeup/ratchet.mjs";
 import { runIdFromRoot, localRoot, projectProfile } from "../shapeup/paths.mjs";
 import { selectRules, hasTable } from "../shapeup/kb.mjs";
@@ -15,8 +14,8 @@ import { runChecks } from "../shapeup/checks.mjs";
 /**
  * The feature slug a scope contract belongs to, from its path.
  *
- * Scope contracts live at `shapeup/<slug>/scopes/<id>.md`, so the slug is the segment two levels
- * above the file (or the one above `plan.md`, the lean run's single contract). Derived rather than flagged because every caller already names the contract, and
+ * A run's contract is its `plan.md`, so the slug is the folder above it; a standalone contract file
+ * lives one level deeper, two above the slug. Derived rather than flagged because every caller already names the contract, and
  * a second way to say the same thing is a second thing to get wrong.
  *
  * @param {string} contractPath - Path to the scope contract, absolute or relative.
@@ -46,7 +45,8 @@ function loadUnit(contractPath, args, readScopeContract) {
 }
 
 const PROFILE = {
-  spec: SCOPE_CONTRACT,
+  // A run's contracts are the slices of its plan; a standalone scope contract carries no tables of its own.
+  spec: { tables: {} },
   load: loadUnit,
   slugFromPath: slugFromContractPath,
   // WHERE THE VERDICT LANDS: the run trace (local tier), never beside the committed scope contract. The

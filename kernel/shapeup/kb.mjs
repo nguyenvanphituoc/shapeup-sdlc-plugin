@@ -44,7 +44,6 @@ export function whenKeys() {
     operation: d.Operation.enum,
     step: d.WorkOrderPayload.properties.step.enum,
     archetype: d.ProjectProfile.properties.archetype.enum,
-    topology_type: d.ScopeContract.properties.topology_type.enum,
     gate: GATE_IDS,
     signal: d.KbSignal?.enum ?? [],
   };

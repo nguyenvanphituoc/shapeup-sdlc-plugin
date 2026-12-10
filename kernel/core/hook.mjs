@@ -10,7 +10,7 @@
 //     safety-spine       exit=0   stdout_len=0
 //     verify envelope    exit=0   stdout_len=0
 //
-// exit 0 + silence = allow. But that is ALSO what "inspected the board and deferred" looks like,
+// exit 0 + silence = allow. But that is ALSO what "inspected the order and deferred" looks like,
 // and what "no rule matched" looks like, and what a thrown exception looks like, and what an inert
 // hook looks like — one whose entire body silently never ran. Four states, one signature. No test,
 // orchestrator or auditor can tell them apart, which is how a whole enforcement layer can sit

@@ -28,6 +28,7 @@ function nextDefectId(text) {
  * @returns {{ok: boolean, applied: object[], problems: string[]}} What was done, or why nothing was.
  */
 export function applyDelta({ cwd, slug, delta, date }) {
+  if (!Array.isArray(delta)) return { ok: false, applied: [], problems: ["the delta is a JSON list of operations, each with `op` and `from_candidate`"] };
   const { kept } = verifyCandidates(cwd, slug);
   const byId = new Map(kept.map((c) => [c.id, c]));
   const undo = []; const applied = []; const problems = [];
@@ -35,7 +36,7 @@ export function applyDelta({ cwd, slug, delta, date }) {
   const touch = (p) => { if (!before.has(p)) before.set(p, existsSync(p) ? readFileSync(p, "utf8") : null); };
   const day = date ?? new Date().toISOString().slice(0, 10);
   const find = (id) => loadRules(cwd).find((r) => r.meta.id === id && !r.errors.length);
-  for (const op of Array.isArray(delta) ? delta : []) {
+  for (const op of delta) {
     const c = byId.get(op?.from_candidate);
     if (!c) { problems.push(`${op?.op ?? "?"}: "${op?.from_candidate}" is not a candidate the kernel verified for this run`); continue; }
     if (op.op === "ADD") {

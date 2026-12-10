@@ -1,9 +1,8 @@
 # Glossary
 
-The ten terms you need to *use* the harness are in the
-[README's glossary table](../README.md#glossary). This page repeats those and adds the
-internals — the vocabulary you only need if you are extending the harness rather than running
-it.
+The terms you need to *use* the harness are in the
+[README's glossary table](../README.md#glossary). This page adds more of them and the internals — the
+vocabulary you only need if you are extending the harness rather than running it.
 
 ## Terms you meet while running it
 
@@ -51,9 +50,9 @@ mechanically true rather than aspirational.
 | **pure worker** | A skill containing craft only, with zero pipeline knowledge — it cannot know or care where it sits in a run. |
 | **zero-memory handoff** | Each build attempt is a fresh subagent that sees only what the order put in the envelope, never prior chat. |
 | **slice disjointness** | Two slices that do not depend on each other share no file — what makes parallel building safe. `plan check` refuses otherwise. |
-| **circuit breaker** | Two nested retry budgets — an outer one on rounds, an inner one on per-scope T0 attempts —  An exhausted scope queues a cut proposal rather than blocking the round; every other exhaustion routes to the ship gate so whatever is green still ships. |
-| **discovered task** | Anything found mid-run that is not in the current spec. It goes to the ledger, never silently into the build. |
-| **knowledge base** | Committed rule files, one rule per file under `shapeup/knowledge-base/rules/<reader>/`, written by `/retro` from your feedback (or by a run reflecting on itself, on probation until later runs show the rule worked) (or by `/retro --scan` from the project on disk, or `/retro --research <stack>` from the platform's official documentation, every rule confirmed by you), chosen by the kernel for each order and read by the three coachable workers (`task-executor`, `orient`, `qa-edge-hunter`), by the planning step at each plan step, and by the loop and the gate agent for the loop's own rules. Guidance only: it never decides a gate. |
+| **circuit breaker** | Two nested retry budgets — an outer one on rounds, an inner one on per-slice T0 attempts. An exhausted slice queues a cut proposal rather than blocking the round; every other exhaustion routes to the ship gate so whatever is green still ships. |
+| **discovered task** | Anything found mid-run that is not in the plan. It goes to the ledger, never silently into the build. |
+| **knowledge base** | Committed rule files, one rule per file under `shapeup/knowledge-base/rules/<reader>/`, written by `/retro` from your feedback (or by a run reflecting on itself, on probation until later runs show the rule worked) (or by `/retro --scan` from the project on disk, or `/retro --research <stack>` from the platform's official documentation, every rule confirmed by you), chosen by the kernel for each order and read by the two coachable workers (`task-executor`, `qa-edge-hunter`), by the planning step at each plan step, and by the loop and the gate agent for the loop's own rules. Guidance only: it never decides a gate. |
 
 ## Naming conventions
 

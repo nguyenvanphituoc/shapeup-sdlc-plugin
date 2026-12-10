@@ -24,8 +24,7 @@ ls -d skills/*/ | wc -l
 ls -d skills/*/ | sed 's|skills/||;s|/||'
 
 # Slash commands
-ls commands/*.md | wc -l
-ls commands/*.md | xargs -n1 basename | sed 's/\.md//'
+ls -d skills/{ship,retro,init}      # the commands are skills that take an argument list
 
 # Oracles (the probing grammar users' fixtures invoke)
 ls oracles/*.mjs | xargs -n1 basename

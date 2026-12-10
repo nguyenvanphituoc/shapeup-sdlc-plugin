@@ -1,8 +1,7 @@
 # Upgrading an existing install
 
-Updating an install **replaces code, and only code**: `migrate.sh` overwrites the installed skill
-files for each detected CLI. Skill files are stateless, so this is a straight overwrite and
-re-running it is free and always safe.
+Updating an install **replaces code, and only code**: `migrate.sh` re-runs the plugin install, which
+brings the current version. It touches none of your project's files, so re-running it is free and always safe.
 
 **Data migration has been removed.** Earlier versions carried a set of versioned migration scripts
 that rewrote a project's own harness artifacts in place and recorded each in a committed ledger.
@@ -12,6 +11,17 @@ still on, so the machinery is gone rather than left running over nothing — a r
 working. The consequence is stated here rather than left to be discovered: **an install old enough
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
+
+## After 7.0 — a run holds more of its own evidence
+
+- Verdict refuses `pass` unless the round's evaluation says PASS; a `--no-eval` run records `not-evaluated`.
+- `init run --force` moves the replaced run's orders, results and reports to `.shapeup/<slug>/archive/<run id>/`.
+- Opening a run no longer crosses Intake & Config: the gate agent's answer does.
+- A later `hold` at Ship Sign-off withdraws an earlier `ship`.
+- One of the plugin's worker agents started without `--order` is denied. Use the skill of the same name by hand.
+- New: `order abandon`, which answers an order whose worker never returned.
+- `--spec-folder` is accepted and ignored.
+- A knowledge-base rule conditioned on `topology_type` is now refused by `kb lint`; nothing ever matched it.
 
 ## To 7.0 — one workflow
 
@@ -111,7 +121,7 @@ curl -fsSL "https://raw.githubusercontent.com/nguyenvanphituoc/shapeup-sdlc-plug
 **Option B — local clone:**
 
 ```bash
-/path/to/shapeup-sdlc-plugin/scripts/migrate.sh --directory .    # replace installed skill files
+/path/to/shapeup-sdlc-plugin/scripts/migrate.sh --directory .    # reinstall the plugin
 ```
 
 ## What the update does not do for you
@@ -121,8 +131,8 @@ worth making before your next run rather than at a gate.
 
 ### The knowledge base is per-reader and committed
 
-`/retro` files each rule **by reader** under committed `shapeup/knowledge-base/<reader>.md`, read
-back by `task-executor` / `qa-edge-hunter` at the top of their next run, and by the loop's plan step (`plan.md`, plus the `ba-pitch-analyzer.md`, `scope-architect.md` and `solution-architect.md` files you already have). If
+`/retro` files each rule **by reader** under committed `shapeup/knowledge-base/rules/<reader>/`, and the
+kernel chooses which rules each order loads. If
 you still carry a single flat `.shapeup/knowledge-base.md`, it is gitignored, reaches no teammate
 and is read by nothing. Move its rules into `shapeup/knowledge-base/_INBOX.md` and run `/retro`
 to assign each one — the Retro Ownership gate asks which skill owns a rule, it never assumes — then commit
@@ -133,7 +143,7 @@ to assign each one — the Retro Ownership gate asks which skill owns a rule, it
 `scope-hammer`, `coach` and `translator` were folded into the `building` loop: the stop census, the retro and the
 language gate are now steps and sub-commands of `/ship`: `/ship stop`, `/ship retro`, `/ship intake`. `/retro` (with
 `--scan` and `--research <stack>`) keeps its own name too. A `shapeup/knowledge-base/scope-hammer.md`, `coach.md` or
-`translator.md` is read by nothing — re-file its rules with `/retro` under one of the five categories.
+`translator.md` is read by nothing — re-file its rules with `/retro` under one of the four readers.
 
 ### Metrics are sharded per machine, and local
 
@@ -142,30 +152,9 @@ the gitignored LOCAL root (a committed shard keyed on a hostname only grows and 
 machine name in the repo). If you still carry a committed `shapeup/metrics.jsonl` or
 `shapeup/metrics/`, stop tracking it; new rows land under `.shapeup/metrics/`.
 
-### The contract parsers were repaired; find what they now reject
-
-v1.6.0 fixes five defects in one family — *the committed contract format fails silent* — plus a
-schema tightening. Every one is a change to a **reader**, so the code arrives with the upgrade and
-the knowledge of which of *your* files those readers now treat differently does not. In two cases
-the change is from green to red, and you should meet that here rather than at a gate:
-
-- **a committed contract the parser could not see** used to read as one that declared *nothing*, so
-  every rule over it passed — `trace-lint` printing a green `0/0 engines reach` for a wiring map
-  holding six correct rows. It is RED from v1.6.0.
-- **list members split on their own commas** (HD-002) — already split in any contract written
-  through the old round trip. The data is gone and cannot be restored by guessing, so candidates are
-  named for a human to read.
-- **a stored `FAIL` with no `file:line` locator** is rejected before ingest from v1.6.0; that round
-  must be re-evaluated rather than resumed.
-
-**Nothing rewrites these for you.** Two of the three are unrecoverable by machine, and the third is
-a rewrite of a committed design document that a person should make and review. Worth checking at the
-same time: if your gitignored `.claude/settings.local.json` still names `haiku` in the model matrix,
-the shipped default has moved to `sonnet` — your machine's choice, but rarely the one you meant to
-keep.
-
 > Per-release upgrade notes are in [`CHANGELOG.md`](../CHANGELOG.md) under the release that shipped
-> each change.
+> each change. If your gitignored `.claude/settings.local.json` still names a model below the floor, change it:
+> a run refuses to open on it.
 
 ## Older changes that are still in force
 
@@ -184,7 +173,7 @@ keep.
 
 ## Why the entrypoints live where they do
 
-Source resolution, CLI selection, and skill replacement are factored into a shared
+Source resolution, CLI selection, and the plugin install are factored into a shared
 `scripts/shapeup-sdlc/lib/lib-harness.sh`, which both entry points source.
 
 The `install-harness.sh` / `migrate.sh` entrypoints stay at a stable `scripts/` path on

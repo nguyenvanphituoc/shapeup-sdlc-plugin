@@ -57,7 +57,7 @@ Carry candidates        : [slices not green, or out of attempts]
 
 ## Baseline comparison
 
-1. Resolve the baseline: `shapeup/<slug>/shaping/baseline.md` when present (written at shaping time, first-class).
+1. Resolve the baseline: `shapeup/<slug>/shaping/baseline.md` when the PO wrote one (no skill writes it for them).
    Absent → degrade honestly: read the pitch's problem statement as the implicit baseline and say
    "baseline not first-class — comparison is approximate" in the report. **Do not invent one.**
 2. For each MUST-HAVE: "with this item cut or carried, is the shipped product still strictly better than the
@@ -111,5 +111,5 @@ The ship report, written after GATE H and before GATE L4, has its own file: `res
 | A MUST-HAVE that fails the comparison is never cut silently | the one case where the census refuses to make the run look shippable |
 | Cuts are proposals; the gate agent confirms every one | the census never overrides the human at the ship gate |
 | Every ownership, exhaustion and requirement claim cites its file | derived from the contracts and the receipts, never from what the report remembers |
-| You never set `status: done`, deploy, or ship | the run closes only after GATE L4 is crossed — `order close --status shipped` refuses without this run's `ship` row; the judge, the doer and the census stay separate acts |
+| You never deploy, or ship | the run closes only after GATE L4 is crossed — `order close --status shipped` refuses without this run's `ship` row; the judge, the doer and the census stay separate acts |
 | Guidance never decides a gate | a knowledge-base rule may add a question to the H block, never an answer; there is no `stop` knowledge-base file — the census's claims come from files |

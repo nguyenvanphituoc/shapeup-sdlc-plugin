@@ -1,7 +1,7 @@
 // contract — read and write markdown contracts: frontmatter scalars, string arrays and tables.
 //
-// WHY. Contracts are *low-level design* — which files a slice may touch, which seam each use case
-// attaches to, where the app starts. A teammate should be able to read them in a pull request. As
+// WHY. Contracts are *low-level design* — which files a slice may touch, which commands prove it,
+// where the app starts. A teammate should be able to read them in a pull request. As
 // `.json` they were machine artifacts sitting in the tier meant for prose, and nobody read them.
 //
 // This is the parser: it knows the dialect and takes the per-type layout (`spec`) as an argument. The
@@ -9,26 +9,18 @@
 //
 // THE FORMAT, and why it is not YAML. Every script in this repo holds a zero-dependency rule, and
 // a real YAML parser is a dependency. But the shapes barely need one: `ProjectProfile` is four
-// scalars, and `ScopeContract`/`WiringMap` are scalars and string arrays plus exactly ONE
-// array-of-objects each. So:
+// scalars, and a contract is scalars and string arrays plus, at most, tables the caller's
+// layout declares. So:
 //
-//   • scalars and string arrays  → frontmatter, in the `key: value` / `key: [a, b]` dialect the
-//     repo already parses in `compile-order.frontmatter`;
-//   • arrays of objects          → markdown TABLES, which `requirements.parseRequirements` and
-//     `compile-order.ledgerDecisions` already demonstrate reading;
+//   • scalars and string arrays  → frontmatter, in the `key: value` / `key: [a, b]` dialect;
+//   • arrays of objects          → markdown TABLES;
 //   • everything else in the file is prose, and is preserved on round-trip.
 //
-// Both parsers existed before this file; what is new is putting them behind one contract so a
-// reader and a writer cannot disagree about the dialect.
+// One parser, so a reader and a writer cannot disagree about the dialect.
 //
 // THE BOUNDARY THAT MATTERS: **markdown is the on-disk format, JSON is what code reads.** Code that
 // needs a contract parses it here and sees the object the schema describes. A WorkOrder does not carry
 // that object: `payload.scope_contract` names the file, so no copy of it can go stale in an order.
-//
-// A CONSEQUENCE WORTH STATING: these files are now hand-editable, where they used to be
-// machine-written and schema-validated on every write. `spec-lint` re-validates every parsed
-// contract against its schema, so a hand-edit that breaks the shape fails loudly
-// instead of silently widening a sandbox.
 //
 // Zero dependencies, zero network.
 

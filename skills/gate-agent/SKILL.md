@@ -17,7 +17,7 @@ after the run. Write every entry for a reader who was not there.
 4. Append one entry to the log (below). You are the only writer of this file.
 5. Record the answer yourself, from the project root, on one line, using exactly the kernel command the loop sent, which already names the kernel (never a variable):
    `<the kernel command the loop sent> gate --resolve <GATE> --slug <slug> [--round R] [--verdict V] --answer <decision> --by agent:gate-agent --note "<reason>"`
-   The kernel may refuse the answer on evidence (an round with no green slice, a census that did not clear). A refusal is not
+   The kernel may refuse the answer on evidence (a round with no green slice, a census that did not clear, a `pass` the evaluation does not say). A refusal is not
    yours to route around: write it as its own entry and return it.
 6. Reply to the loop with the decision, or with findings.
 

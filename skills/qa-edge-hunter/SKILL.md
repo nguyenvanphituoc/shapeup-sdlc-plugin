@@ -1,6 +1,6 @@
 ---
 name: qa-edge-hunter
-description: "Use this skill for the post-PASS exploratory QA pass — Shape Up's \"QA is for the edges\", made explicit for the harness. Triggers on: \"hunt edge cases\", \"QA pass on this feature\", \"exploratory test the running app\", \"edge hunt before ship\", \"run qa-edge-hunter\", \"the evaluator passed — what did it miss?\". the loop invokes it after the run's first PASS at the Verdict gate, before ship; it also runs standalone given a spec folder, a PASS EVAL report, and a running app, or on a `--order` dispatch from the `/ship` loop. It charters edges OUTSIDE what the evaluator probed and hunts them through six fixed lenses. NOT for checking AC (spec-evaluator), deriving test cases (ba), or fixing bugs (task-executor)."
+description: "Use this skill for the post-PASS exploratory QA pass — Shape Up's \"QA is for the edges\", made explicit for the harness. Triggers on: \"hunt edge cases\", \"QA pass on this feature\", \"exploratory test the running app\", \"edge hunt before ship\", \"run qa-edge-hunter\", \"the evaluator passed — what did it miss?\". the loop invokes it after the run's first PASS at the Verdict gate, before ship; it also runs standalone given a spec folder, a PASS EVAL report, and a running app, or on a `--order` dispatch from the `/ship` loop. It charters edges OUTSIDE what the evaluator probed and hunts them through six fixed lenses. NOT for grading the plan's cases (spec-evaluator), writing them (the plan), or fixing bugs (task-executor)."
 ---
 
 # QA Edge Hunter — the post-PASS edge pass (v1.1)
@@ -197,7 +197,7 @@ Per charter:
        of the hunt — a crashed session must not lose confirmed findings):
 
        { "marker": "~",
-         "lens": "②concurrency",
+         "lens": "concurrency",
          "line": "[QA-NNN] [REQ-4] Double-click \"Confirm\" creates 2 orders",
          "repro": "<numbered steps, shortest path>",
          "severity_hint": "data-integrity | boundary-breach | ux-degradation | cosmetic",
@@ -319,7 +319,7 @@ No verdict line exists in this file by design. The Hunter's last words:
 ## Invocation
 
 ```bash
-/qa-edge-hunter --feature checkout-vnpay --feature checkout-vnpay --app http://localhost:3000
+/qa-edge-hunter --feature checkout-vnpay --app http://localhost:3000
 # (--eval/--ledger default to the conventional paths under the LOCAL root .shapeup/<feature>/)
 
 # Escape hatch
@@ -354,8 +354,8 @@ No verdict line exists in this file by design. The Hunter's last words:
 6. **Never run on FAIL.** Conformance first; edges after.
 7. **Never invent severity from code reading.** Every finding has a live repro on the
    running app.
-9. **Never call something gone from one tree read.** A DOM/layout dump has no concept of
+8. **Never call something gone from one tree read.** A DOM/layout dump has no concept of
    what covers a node — rule out an overlay (keyboard, dialog, sheet, toast) before an
    absence counts as reproduced (H.2).
-10. **Never call a value "surviving" a relaunch without diffing the seed.** A value that
+9. **Never call a value "surviving" a relaunch without diffing the seed.** A value that
     matches the fresh/reset state after a restart is not persistence (H.2).

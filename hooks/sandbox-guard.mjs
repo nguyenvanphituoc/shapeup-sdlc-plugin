@@ -113,10 +113,9 @@ function answered(resultPath, order) {
 /**
  * Operations whose order is a BUILD leg — one scope, one attempt, dispatched alongside its siblings.
  *
- * Everything else the compiler emits is a RUN-LEVEL phase dispatch, and only those retire at a phase
+ * Every other operation is a RUN-LEVEL phase dispatch, and only those retire at a phase
  * boundary (see the banner). The distinction is by operation rather than by "does it carry a scope",
- * because the single-task lane compiles an `execute` order with no scope contract on it and that leg
- * is still a build.
+ * because an `execute` order with no contract on it is still a build.
  */
 const BUILD_OPERATIONS = new Set(["execute", "fix"]);
 

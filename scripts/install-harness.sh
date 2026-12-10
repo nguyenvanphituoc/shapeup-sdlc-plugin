@@ -170,20 +170,13 @@ else
   echo "Created .gitignore and added ignore rules"
 fi
 
-# -- 5. Initialize telemetry and memory files ----------------------------------
-mkdir -p "$TARGET_DIR/shapeup/metrics"
+# -- 5. The local metrics folder ----------------------------------------------
+mkdir -p "$TARGET_DIR/.shapeup/metrics"
 
-METRICS_FILE="$TARGET_DIR/shapeup/metrics.jsonl"
-if [ ! -f "$METRICS_FILE" ] && [ -z "$(ls -A "$TARGET_DIR/shapeup/metrics" 2>/dev/null)" ]; then
-  echo "Initialized shapeup/metrics/ (sharded harvest — one file per machine, addendum §F.4-Δ3)"
-fi
-
-# -- 6. Tier C templates (design spec addendum §F.2) ---------------------------
-# Committed templates so a fresh clone knows exactly what per-member config to fill in;
-# GATE L0 validates the merged config against these key sets. Never overwrite a member's
-# real .env.shapeup.local / settings.local.json — only drop the *.example templates. The env
-# template is SHAPEUP_-namespaced (filename + keys) so it can never collide with, or be
-# mistaken for, this project's own .env / .env.local.
+# -- 6. Tier C templates -------------------------------------------------------
+# Committed templates so a fresh clone knows what per-member config exists. Never overwrite a member's
+# real .env.shapeup.local / settings.local.json — only drop the *.example templates. The env template
+# is SHAPEUP_-namespaced (filename + keys) so it cannot collide with this project's own .env.
 if [ -f "$SOURCE_DIR/.claude/settings.local.example.json" ]; then
   mkdir -p "$TARGET_DIR/.claude"
   cp "$SOURCE_DIR/.claude/settings.local.example.json" "$TARGET_DIR/.claude/settings.local.example.json"

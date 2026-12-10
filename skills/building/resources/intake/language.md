@@ -21,7 +21,7 @@ URLs): `English` → used as it is, no `.en.md` written (idempotent, so a re-run
 cheap); `non-English` → queue; `mixed` → queue, and leave the English spans exactly as written.
 
 **Glossary.** One English term per source term, across every document and every run — two spellings read as two
-concepts to the planner's domain pass. Load the feature's `shapeup/<slug>/shaping/glossary.md` when it exists as
+concepts to the planner. Load the feature's `shapeup/<slug>/shaping/glossary.md` when it exists as
 the base map; extract domain nouns, actor names, status/enum values, screen names and feature jargon with a
 proposed English term each; mark the do-not-translate tokens (proper nouns, brand and product names, code
 identifiers, API names, env vars, file paths), which pass through verbatim. **An ambiguous term (one source
@@ -38,7 +38,7 @@ before translating any file.
 **Verify, then sign off.** A residual-language scan of every `.en.md` outside code and do-not-translate tokens
 (any hit lists `file:line` and the file does not pass), a structural diff against the source (heading, table-row,
 list-item, wikilink and code-block counts must match — a mismatch is a requirement dropped or added), and a
-glossary with no unresolved term. A dirty scan stops the run in every lane: a half-translated intake makes the
+glossary with no unresolved term. A dirty scan stops the run: a half-translated intake makes the
 planner fail mid-run, which is worse than stopping here. Clean →
 
 ```

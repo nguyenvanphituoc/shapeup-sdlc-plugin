@@ -22,9 +22,8 @@ whoever is tidying the repository.
 | `migrate.sh` | Published `curl` entry point for an upgrade |
 | `shapeup-sdlc/lib/lib-harness.sh` | Sourced by both entry points |
 
-**The path is frozen; the behaviour behind it is not.** `migrate.sh` used to do two things —
-replace skill files, then apply versioned data migrations against the project's own artifacts. The
-second half has been removed along with the migrations it ran and their runner. What the freeze
+**The path is frozen; the behaviour behind it is not.** `migrate.sh` re-runs the plugin install; it once also
+migrated a project's data, and no longer does. What the freeze
 guarantees is that the URL keeps resolving and keeps doing the useful thing, not that its feature
 set never shrinks. Retired flags (`--data-only`, `--dry-run`) now **exit non-zero with an
 explanation** rather than being accepted and ignored, because a script that swallows a flag it no
