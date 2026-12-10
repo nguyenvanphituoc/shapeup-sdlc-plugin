@@ -39,14 +39,12 @@ does not permit. A run that left no receipt did not happen.
 runs over unfinished slices rather than denying it. The board is local to the machine running the
 harness.)
 
-**2. Progress is measured, not claimed.** A scope counts as built only when `verify t0` runs
-its fixtures and its DB probe and writes an artifact to disk — with each command's exit code,
+**2. Progress is measured, not claimed.** A slice counts as built only when `verify t0` runs
+its checks and writes an artifact to disk — with each command's exit code,
 its captured output, and whether it ran at all. The evaluator must cite that artifact, and a worker's own account of its progress counts for nothing.
-Two limits, stated here because the point of this section is that a claim without a mechanism
-behind it is the thing this harness exists to prevent: a citation is re-hashed from disk, checked
-against the scope, round and run the artifact records, and refused unless it names a file this
-run's own verifier wrote — what that does NOT prove is that a judge with a dishonest hand could
-not have arranged the artifact first, which is why the judge's own substrate freezes the verdicts
+One limit, stated here because the point of this section is that a claim without a mechanism
+behind it is the thing this harness exists to prevent: the evaluator is told to re-hash each artifact it cites, and
+no script checks that it did. What the runtime does hold is that the judge's own write fence freezes the verdicts
 directory. A T0 artifact is
 also evidence about the machine that produced it, and now says so: each verdict carries where it
 ran — the absolute path, the git tree, the resolved toolchain, lockfile digests, declared cache
@@ -145,7 +143,7 @@ rest of this README after this table and nothing will be a surprise.
 | Term | In plain English |
 |---|---|
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
-| **T0** | The smoke test a scope must pass before it counts as built: its fixtures and a DB probe. Writes an artifact to disk that the evaluator must cite. |
+| **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
 | **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
 | **plan** | The one committed planning file: requirements, the cases each answers at its edges, the flows a user touches, the slices, the risks. |

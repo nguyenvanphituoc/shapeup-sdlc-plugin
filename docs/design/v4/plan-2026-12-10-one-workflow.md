@@ -162,3 +162,9 @@ Còn nợ: S4, và các pitch còn lại của S5 (`stats`, `auth`, và một pi
 
 **Chưa được kiểm:** build song song. Với `notes`, plan chọn hai slice dùng chung `server.mjs` nên phải nối tiếp. Cần một pitch mà các slice thật sự không chung file. Cũng chưa có run nào đi qua round 2: evaluator chưa FAIL lần nào trong bốn run, nên đường `loop` và `plan trace` sau FAIL mới được kiểm bằng test.
 
+## 12. Audit trước PR và phép thử vòng lặp (2026-12-10)
+
+**Lỗi thật do audit tìm ra trên bản 7.0.0, đã sửa:** sau hai round đều FAIL kernel vẫn tự trả lời `ship`; round 2 qua Round Close khi chưa sửa gì; một slice hết attempt làm slice phụ thuộc chờ mãi; lần chạy T0 `--no-ratchet` của worker ghi một trial nên lần chạy lại bị tính hoà; bảng plan coi `''` và `null` là ô trống; `--auto` và `--unattended` làm `init run` từ chối; tín hiệu cho rule không đọc được order id theo slice.
+
+**Phép thử vòng lặp (576 s, sonnet, n = 1):** trạng thái round 1 được dựng bằng tay (hai slice độc lập, mỗi slice một bug mà test mỏng không bắt, verdict FAIL), rồi `/ship` chạy tiếp bằng agent thật. Hai order `fix` được dispatch song song, Round Close, evaluator round 2 PASS, QA, gate agent xem cut list, ship. Round 1 không phải do agent thật làm, nên run này chỉ chứng minh phần từ round 2 trở đi. Bản chụp plugin dùng cho run này có trước sửa lỗi `--no-ratchet`, và lỗi đó hiện ra đúng như mô tả (trial ghi hai lần).
+

@@ -10,7 +10,7 @@ it.
 | Term | In plain English |
 |---|---|
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
-| **T0** | The smoke test a scope must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
+| **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
 | **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
 | **plan** | The one committed planning file: requirements, cases, flows, slices, risks. |
