@@ -111,6 +111,26 @@ export async function run(ctx) {
     check(cmd().status === 1 && cmd().out?.problems?.some((p) => p.rule === "flow-affordance" && /U2/.test(p.detail)), "an affordance the plan drops is named");
   } finally { s.done(); }
 
+  section("plan — a verdict is read back through case, requirement and slice");
+  const v = scratch("trace", { git: true });
+  try {
+    put(v.dir, "shapeup/w/plan.md", GOOD);
+    const runnable = ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"];
+    const verdict = (rows, overall) => put(v.dir, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall, criteria: rows } });
+    const trace = () => kernel(ROOT, ["plan", "trace", "--slug", "w", "--round", "1", "--cwd", v.dir], { cwd: v.dir });
+    const row = (criterion, out = "PASS", traces_to) => ({ criterion, verdict: out, traces_to });
+    verdict([...runnable.filter((c) => c !== "REQ-1.3").map((c) => row(c)), row("REQ-1.3", "FAIL"), row("REQ-2.state", "FAIL", ["REQ-2"])], "FAIL");
+    const t = trace().out;
+    check(t?.failed?.[0]?.req === "REQ-1" && t.failed[0].slice === "S1", "a failed case lands on its requirement and its slice");
+    check(t?.failed?.[1]?.slice === "S2", "a dismissed case found to be real lands through its requirement");
+    verdict(runnable.slice(1).map((c) => row(c)), "PASS");
+    check(trace().status === 1 && trace().out?.ungraded?.join() === "REQ-1.1", "a case nobody graded is named, and the command says so");
+    const auto = () => kernel(ROOT, ["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "1", "--verdict", "pass", "--cwd", v.dir], { cwd: v.dir });
+    check(auto().status === 4 && /ungraded: REQ-1\.1/.test(auto().out?.reason ?? ""), "the kernel will not record a pass over an ungraded case");
+    verdict(runnable.map((c) => row(c)), "PASS");
+    check(auto().status === 0, "with every runnable case graded PASS it will");
+  } finally { v.done(); }
+
   section("plan — T0, the order and Round Close work one slice at a time");
   const w = scratch("slices", { git: true });
   try {

@@ -1,6 +1,6 @@
 # Probing (Phase A)
 
-How to collect evidence by criterion `probe` type and by task variant. Default to the
+How to collect evidence by criterion `probe` type. Default to the
 running app over reading source.
 
 ## Browser mode: prefer CLI over MCP
@@ -27,7 +27,7 @@ npx --no-install playwright --version || <missing>
 If the CLI or the chromium binary is missing, FAIL the probe (not the whole run) with an
 actionable message that names the criterion that needed it and the fix:
 
-> `[ui]` criterion <UC/AC id> requires a browser to verify. Run `npx playwright install chromium`,
+> `[ui]` criterion <case id> requires a browser to verify. Run `npx playwright install chromium`,
 > then re-run the eval. (For MCP mode, also `claude plugin install playwright@claude-plugins-official`.)
 
 Never auto-install a browser mid-eval, and never silently skip the criterion — a `[ui]` AC
@@ -36,7 +36,7 @@ without a probe is a FAIL with reason "unverifiable: no browser", not a PASS.
 ```
 The probe loop per [ui] criterion:
   1. navigate to the screen under test
-  2. snapshot the accessibility tree → save to evaluation/.evidence/<task>-<crit>.txt
+  2. snapshot the accessibility tree → save to evaluation/.evidence/<crit>.txt
   3. perform the action the criterion describes (click/type/submit)
   4. snapshot again; diff state; capture any console error
   5. record: element observed, state before/after, console output, and — if broken —
@@ -102,7 +102,7 @@ exist.
 **TDD-1 (suite green):** Run `pnpm --filter <pkg> test` and capture the full output.
 Most Jest/Vitest runs emit something like `Tests: 4 passed, 0 failed` on the last line.
 Non-zero exit = FAIL. Zero tests executed = FAIL (a suite that runs nothing is not a green
-suite). Save the raw output to `evaluation/.evidence/<task>-TDD-1.txt`.
+suite). Save the raw output to `evaluation/.evidence/TDD-1.txt`.
 
 **TDD-2 (companion files):** List files added by this task:
 ```bash
@@ -127,7 +127,7 @@ This is a static read; no running required. Record whether each key AC has a mat
 The commands below are shaped for a JS/TS monorepo because that is the most common case, not
 because the dimension assumes one. Resolve the real test pattern and runner from the scope
 contract's `e2e_verification_fixtures` and the project's own test scripts; the criteria in
-`dimensions/integration.md` state the invariant each probe is collecting evidence for.
+the plan's Slices and Flows say what each probe is collecting evidence for.
 
 **Finding integration test files:** look for a naming convention that separates integration
 from unit tests (e.g. `*.integration.spec.ts`, `*.e2e-spec.ts`, a top-level `test/`
@@ -146,11 +146,10 @@ acceptable. Mocking the database client, a repository class, or the persistence 
 defeats integration testing. Then run the integration target and capture exit code and test
 count.
 
-**INT-2 (access boundary):** first confirm from `usecases/` Error Cases, `contracts/`, or the
-Non-Go list that the spec documents a caller who must not reach this operation. If it
+**INT-2 (access boundary):** first confirm from the plan's Cases and Risks that the plan documents a caller who must not reach this operation. If it
 documents none, record N/A with that citation. Otherwise locate the test case exercising the
 unauthorized path and inspect its setup: it should present an unentitled caller (different
-tenant/user/org, lower-privilege role, or no credentials) and assert the outcome the spec
+tenant/user/org, lower-privilege role, or no credentials) and assert the outcome the plan
 documents. Capture the test body and the run output as evidence.
 
 **INT-3 (enforcement-path integrity):** identify the layer that actually enforces the
@@ -171,26 +170,3 @@ grep -rn "createTestingModule\|overrideGuard\|overrideProvider" <test-setup-file
 A setup that connects as an administrative or unscoped principal, omits the guard layer, or
 seeds state through a back door calls the system with privileges the real caller never has —
 every access assertion above it is a false positive. Report each distinct bypass separately.
-
-## By task variant
-- `.be` — no browser (`--browser none`). Start the API; send contract-shaped requests;
-  assert Response + Error tables; run the package test suite. Evidence = request/response
-  transcripts + test output.
-- `.shared` — usually `cmd` only: typecheck + unit tests on the shared package; verify
-  contract types compile and match the tables.
-- `.web` — Playwright CLI against the running web app for `SC-AC` and `SC-DONE-WHEN`.
-- `.mobile` — Playwright does not drive a native RN app. Options: probe via the platform's
-  e2e tool (Detox / Maestro) if present; otherwise mark the `[ui]` criteria `[manual]` at
-  GATE V1 and require an explicit user check (or `--strict` to FAIL them). Do not fake UI
-  evidence for native screens.
-- `.e2e` — run the existing end-to-end suite; green suite is the evidence for `SC-AC`.
-
-## App must be reachable before grading
-If the run command does not produce a reachable app, that is not "untestable" — it is a
-**FAIL** of every `[ui]`/`[data]` criterion under `NO EVIDENCE`, plus a critical bug:
-"app does not start with the stated run command." A build you cannot run does not pass.
-
-## Evidence storage
-Write raw evidence under `.shapeup/<slug>/evaluation/.evidence/` and reference it by path in the report.
-Keep the report itself readable; the evidence files are the audit trail the generator and
-the user can open.

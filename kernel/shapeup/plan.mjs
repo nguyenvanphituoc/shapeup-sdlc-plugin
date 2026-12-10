@@ -168,6 +168,31 @@ export function sliceContract(plan, id) {
   return { schema_version: 1, scope_id: id, allowed_file_substrate: list(slice.files), depends_on: sliceDeps(plan, id), e2e_verification_fixtures: [...new Set(checks)] };
 }
 
+/** The cases a judge must grade: every one whose check runs. */
+export const runnableCases = (plan) => list_(plan?.cases).filter((c) => !NA.test(text(c.check)) && !blankish(c.check)).map((c) => ({ case: text(c.case), req: text(c.req) }));
+
+/**
+ * A verdict read against the plan: which slice each failed criterion lands in, and which cases nobody graded.
+ * A criterion is a case id; `REQ-1.<kind>` (a dismissed case found to be real) still lands through its requirement.
+ * @param {object} plan - A parsed plan.
+ * @param {{criteria?: object[]}} verdict - The evaluator's verdict.
+ * @returns {{failed: Array<{criterion:string, req:(string|null), slice:(string|null)}>, ungraded: string[]}}
+ */
+export function traceVerdict(plan, verdict) {
+  const criteria = list_(verdict?.criteria);
+  const reqOf = new Map(runnableCases(plan).map((c) => [c.case, c.req]));
+  for (const c of list_(plan?.cases)) reqOf.set(text(c.case), text(c.req));
+  const reqs = list_(plan?.requirements).map((r) => text(r.req));
+  const sliceOf = (req) => text(list_(plan?.slices).find((s) => list(s.reqs).includes(req))?.slice) || null;
+  const failed = criteria.filter((c) => c.verdict === "FAIL").map((c) => {
+    const id = text(c.criterion);
+    const req = reqOf.get(id) ?? list(c.traces_to).find((r) => reqs.includes(r)) ?? reqs.find((r) => id === r || id.startsWith(`${r}.`)) ?? null;
+    return { criterion: id, req, slice: req ? sliceOf(req) : text(list_(plan?.slices).find((s) => text(s.slice) === id)?.slice) || null };
+  });
+  const graded = new Set(criteria.map((c) => text(c.criterion)));
+  return { failed, ungraded: runnableCases(plan).map((c) => c.case).filter((id) => !graded.has(id)) };
+}
+
 /**
  * Which slices are green: the tree on disk is the last attempt that was kept, so that attempt's score is the slice's state.
  * @param {object} plan - A parsed plan.

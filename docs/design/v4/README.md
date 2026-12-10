@@ -7,7 +7,7 @@ executions, reviews and research notes were retired once their changes shipped; 
 |---|---|
 | [`plan-2026-12-08-order-arming-and-scope-contract.md`](plan-2026-12-08-order-arming-and-scope-contract.md) | order arming and the scope contract; done in 6.1.2 |
 | [`plan-2026-12-09-lean-loop.md`](plan-2026-12-09-lean-loop.md) | the lean default run: plan, do, check, act, with every heavier step added on a measured signal. Stage L1 is built (the `lean` kernel verb, `plan.md`, mechanical gate answers); L2 to L4 are not |
-| [`plan-2026-12-10-one-workflow.md`](plan-2026-12-10-one-workflow.md) | approved; S0 to S2 built (one phase table, per-slice T0 and orders): one workflow and one `plan.md`, replacing the two routes of the lean plan |
+| [`plan-2026-12-10-one-workflow.md`](plan-2026-12-10-one-workflow.md) | approved; S0 to S3 built (one phase table, per-slice T0 and orders, the judge grades cases): one workflow and one `plan.md`, replacing the two routes of the lean plan |
 
 ## Rules
 

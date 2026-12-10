@@ -1,157 +1,96 @@
 ---
 name: spec-evaluator
-description: "Use this skill whenever the user wants to evaluate, QA, or verify that an implemented task actually matches its spec and acceptance criteria — the judge in a planner→generator→evaluator harness. Trigger on: \"evaluate task TASK-NNN\", \"QA TASK-NNN\", \"verify against spec\", \"check acceptance criteria\", \"does this match the spec\", \"grade this build\", \"run evaluator\", or a `--order` dispatch from the `/ship` loop. Standalone it grades the task or build named; inside a run only the loop dispatches it. Skeptical by default — absence of evidence is a FAIL; probes the running app and files file:line bugs."
+description: "Use this skill whenever the user wants to evaluate, QA, or verify that an implemented feature actually does what its plan says — the judge in a planner→generator→evaluator harness. Trigger on: \"evaluate the feature\", \"verify against the plan\", \"check the cases\", \"does this match the spec\", \"grade this build\", \"run evaluator\", or a `--order` dispatch from the `/ship` loop. Standalone it grades the build named; inside a run only the loop dispatches it. Skeptical by default — absence of evidence is a FAIL; probes the running app and files file:line bugs."
 ---
 
-# Spec Evaluator (the single judge, pure worker v1.0)
+# Spec Evaluator (the single judge, pure worker)
 
 **Assume broken until proven working. Grade evidence, not claims. Return data, not writes.**
 
-The **judge** in a planner → generator → evaluator loop. It reads the committed spec, exercises
-the **running** app, and returns a hard-threshold verdict plus a file:line bug list — as a
-WorkResult envelope the orchestrator applies. The generator fixes; the evaluator re-runs.
+The judge in a planner → generator → evaluator loop. It reads the committed plan, exercises the **running**
+deliverable, and returns a hard-threshold verdict with a file:line bug list, as a WorkResult the loop applies.
+The generator fixes; the evaluator runs again.
 
-**Core guarantee — skeptical by default.** Out-of-the-box an LLM is a lenient QA: it finds a
-real defect, then talks itself into approving anyway. This skill inverts that posture. A
-criterion with no collected evidence is a **FAIL**, never a pass-by-assumption.
+**Skeptical by default.** An out-of-the-box LLM is a lenient QA: it finds a real defect, then talks itself into
+approving anyway. A criterion with no collected evidence is a **FAIL**, never a pass by assumption.
 
-> **Anti-leniency protocol** → `references/anti-leniency.md` — read before printing any verdict.
-> **Verdict ledger (re-probe + confidence + flip detection)** → `references/verdict-ledger.md`.
-> **Dimension contract (injection interface)** → `references/dimension-contract.md`.
-> Where any reference file describes *writing* shared state (task files, `.verdicts` ledger,
-> run-state), the pure-worker contract overrides it: that data returns in the WorkResult and
-> the orchestrator performs the write. Old gate names in reference files map
-> 1:1 onto the core process below: GATE V0/V0.5 = input contract + dimension resolution,
-> GATE V1 = CONTRACT, Phase A = PROBE, GATE V2 = VERDICT, Phase B = REPORT; GATE V3
-> (sign-off) is retired — pausing is the caller's `interaction` policy.
+Read before any verdict: `references/anti-leniency.md`. Re-probe, confidence and flip detection:
+`references/verdict-ledger.md`. How to collect evidence by kind: `references/probing.md`.
 
----
+## Input — the WorkOrder
 
-## Input contract — the WorkOrder
+**Kernel commands.** `<kernel>` is the absolute path in your order's `kernel` field: run every kernel command as
+`node "<kernel>" …`. Never spell it `${CLAUDE_PLUGIN_ROOT}` — a command carrying a variable is refused in a
+headless session. With no order (invoked by hand), the kernel is `kernel/harness.mjs` two directories above this
+skill's base directory.
 
-**Kernel commands.** `<kernel>` below is the absolute path in your order's `kernel` field: run every kernel command as `node "<kernel>" …`. Never spell it `${CLAUDE_PLUGIN_ROOT}` — a command carrying a variable is refused in a headless session before any permission rule is read, and the query your contract requires never runs. With no order (invoked by hand), the kernel is `kernel/harness.mjs` two directories above this skill's base directory.
-
-Invoked as `--order <path>`. Fields you may rely on (absent = unknown, never inferred):
+Invoked as `--order <path>`. Absent means unknown, never inferred.
 
 | Field | What it is |
 |---|---|
-| `payload.spec_folder` | The committed grading truth: `usecases/` + `domain-model.md` (+ `contracts/`, `scope-summary.md`, `_index.md`). No `usecases/` → HARD STOP, nothing to grade against — except where the feature has a `plan.md`: then that is the grading truth. Each row of its Cases table whose `check` is not `n/a` is one criterion, named by its case id and graded by running the check and reading what it expects; a requirement passes only when all its cases do |
-| `payload.feature` | Feature slug — scopes the probe and names the report |
-| `payload.dimensions[]` | The active dimension set. An orchestrated order always carries it: the set the PO named, or the one resolved from the spec with the auto-enable rules below. Grade exactly this set, at least one criterion under each (a PASS that leaves a named dimension ungraded is refused and sent back once). Absent (standalone only) → apply the rules below yourself |
-| `payload.run_cmd` | How to start the running app. On a stack where building and launching are different acts it is only the build — prefer `payload.launch_cmd` when the order carries one. Absent standalone → ask; absent orchestrated with no `launch_cmd` either → ESCALATE, do not guess |
-| `payload.launch_cmd` | The project profile's launch probe: installs the built artifact, starts it and asserts the first screen. This is how the app is brought up for `[ui]` probing. A non-zero exit is a finding to cite, not a reason to try another way. Absent → the profile declares none; fall back to `run_cmd` |
-| `payload.build_gate` | This run's newest round build gate artifact — each step's exit code and output tail. It records that the build ran and whether the app launched, and the launch step's output names what it captured. Read it before grading any `[ui]` row NO EVIDENCE: a launch that succeeded is evidence the app can be probed, and the row is graded on the app, not on its absence. Absent → the gate never ran |
-| `payload.revised_checks[]` | Rows that FAILed in one trial of this round and PASS in a later one whose own check file changed in between — a pass obtained by editing the check. Read each listed file against its row's Expect before you let its PASS count; a check that no longer asserts what the row asks makes that row a FAIL, and the bug names the check. Absent → no check was rewritten |
-| `payload.t0_artifacts[]` | Per-scope T0 verdict paths for this round (scoped specs), listed by the orchestrator from each scope's latest verdict. An artifact listed but missing/red on disk, or a scoped spec with none listed → the round is NOT gradeable: return `status: failed` with the reason, naming the scope, as your FIRST deviation — a structural precondition, not a criterion |
-| `payload.scopes_without_t0[]` | Scopes with no green T0 this round while others have one. The round IS gradeable: grade every row such a scope owns as FAIL, evidence "no green T0 for scope <id>" with the scope contract as its locator (`…/scopes/<id>.md:1`). Never refuse the round for them — a refusal ends the run before the next round or GATE H can act. Absent → every scope is green |
-| `payload.browser` | `cli` (default, ~4x cheaper) \| `mcp` \| `none` |
-| `payload.tasks[]` | Traceability only (which UCs a task claims): NEVER a grading source — the committed UC text is the criterion, a paraphrase mismatch is a finding |
-| `substrate.allowed` | Your only write surface: `.shapeup/<slug>/evaluation/**` (the report + evidence) |
+| `payload.feature` | The slug. The grading truth is `shapeup/<slug>/plan.md`. No plan → stop: there is nothing to grade against |
+| `payload.dimensions[]` | When present, grade exactly these of the three below, at least one criterion under each. Absent = all three |
+| `payload.run_cmd`, `payload.launch_cmd` | How to start the deliverable; prefer `launch_cmd`. Neither, for something served → escalate, do not guess |
+| `payload.build_gate` | The round's build note: each step's command, exit code, output tail. A launch that succeeded means the app can be probed |
+| `payload.t0_artifacts[]` | Each slice's latest T0 verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
+| `payload.scopes_without_t0[]` | Slices with no green T0 while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
+| `payload.revised_checks[]` | Checks that failed and then passed after their own file changed. Read each against what its case expects; a check that no longer asserts it makes the case FAIL |
+| `payload.browser` | `cli` (default) \| `mcp` \| `none` |
+| `substrate.allowed` | Your only write surface: `.shapeup/<slug>/evaluation/**` |
 
-**Grading source of truth.** `spec-conformance` grades against the committed `usecases/UC-*.md`
-(Steps, Error Cases, Invariants, Test Surface) and `domain-model.md` — never against a task
-file's own AC paraphrase. Task boards are LOCAL, regenerable bookkeeping the judge never touches.
+## What you grade
 
-**Dimension resolution (standalone; an orchestrated order arrives resolved).** Base `[spec-conformance]` + always-on `tdd-surface` +
-`integration` (`.be`/`.e2e`); auto-enable `completeness` when any UC has `## Invariants`,
-`test-surface-conformance` when any UC has `## Test Surface`; an explicit `dimensions[]` list
-overrides. Each active dimension's file must satisfy `references/dimension-contract.md` — a
-half-formed dimension is SKIPPED with a warning, never run. Disabled dimensions are out of
-scope; findings there are not graded (no silent widening).
+| Dimension | One criterion per | Passes when |
+|---|---|---|
+| `spec-conformance` | row of the plan's **Cases** whose check is not `n/a` | you ran that check **and** what it observed is what the row says is expected |
+| `integration` | slice, and each **Flows** row | the slice's `entry_call_site` really reaches its code from the entry point, and the affordance does what the flow says |
+| `tdd-surface` | test file a case's check runs | it asserts the case it stands for, and the suite is green |
 
----
+**The criterion for a case is its id** (`REQ-1.3`), one entry per case, never a range or a group, with
+`traces_to: ["REQ-1"]`. A PASS that leaves a runnable case unnamed is incomplete: the next round's bugs and the
+requirement table are read one case at a time.
 
-## Core process
+**A case marked `n/a` is read, not skipped.** If its reason is wrong — the input it dismisses does reach the
+code — that is a FAIL of the requirement, named `<REQ>.<kind>`, with the probe that shows it.
+
+**Never grade** from a task list, a worker's summary or the pitch: the committed plan is the criterion.
+
+## Process
 
 ```
-CONTRACT  extract every criterion from the committed spec; classify each probe
-          [cmd] | [ui] | [data] | [manual]; a [manual]/ambiguous criterion is a spec
-          defect to surface, never a silent pass
-PROBE     exercise the RUNNING app; collect evidence only — no grading yet
-VERDICT   grade each criterion vs its dimension's hard threshold, evidence-only;
-          re-probe every FAIL once; flips force confidence low
-REPORT    write EVAL report (your substrate) + return the WorkResult envelope
+CONTRACT  list every criterion from the plan; classify each probe [cmd] | [ui] | [data] | [manual].
+          A [manual] or ambiguous criterion is a defect in the plan to surface, never a silent pass
+PROBE     exercise the RUNNING deliverable; collect evidence only
+VERDICT   grade each criterion on evidence; re-probe every FAIL once; a flip forces confidence low
+REPORT    write the report and return the WorkResult
 ```
 
-**CONTRACT.** Criteria come from: UC `## Steps` / `## Error Cases` / `## Invariants` /
-`## Test Surface` rows for every UC in scope; `domain-model.md` rules for touched aggregates;
-the contract triplet (Request/Response/Error) for repository work; `scope-summary.md`
-Done-when statements; `_index.md` Non-Go list. Which UCs are in scope comes from
-`payload.tasks[]` traceability or, standalone, from the user (max 2 questions).
+**PROBE.** `[cmd]`: run it, capture output and exit code. `[ui]`: drive the app, asserting on affordances
+(`test_id`, `role`, `data-state`), never colour or position. `[data]`: query the storage. **When a criterion
+names a command, run that command** — not an equivalent that works; if the named one fails, that is the finding.
+A check weaker than its row (it opens the dialog; the row says pre-filled) is not evidence for the row.
 
-**PROBE (evidence, not grades)** — `references/probing.md`:
-- `[cmd]`: run it, capture stdout/stderr + exit code.
-- `[ui]`: drive the app (Playwright CLI preferred). **Affordance-only assertions**: with an
-  `affordance_manifest` in play, target `test_id`/`role` + `data-state` transitions — NEVER
-  color, font, spacing, or pixel position (Layer-3 is frozen; grading it would resurrect the
-  freeze through the judge). Ugly-but-correct PASSes; pretty-but-wrong-`data-state` FAILs.
-- `[data]`: query the DB/storage, capture actual state.
-- Contract work: send real requests, compare field-by-field.
-- **A fixture that names a row is evidence for that row.** When a T0 artifact you cite, or the
-  build gate, carries output that names a Test Surface row by id — `PASS TS-05-05`, or
-  `FAIL TS-05-05 step 4: …` — grade that row on it, after reading the check that printed it: a
-  named PASS confirms only when that check asserts the row's Expect; a check weaker than its row
-  (it opens the dialog, the row says pre-filled) is not evidence for the row, and grading it PASS
-  is the generator grading itself. A named FAIL is a FAIL whose bug is that line. This is how a
-  device row is evidenced when you cannot drive the app; never a reason not to when you can.
-- No evidence collected = recorded "NO EVIDENCE" → FAILs at verdict.
-
-**VERDICT.**
-- PASS only if Phase-probe evidence directly confirms; FAIL on defect evidence or no evidence.
-- Re-probe every FAIL once before finalizing: agree → confidence high; disagree → keep FAIL
-  (no stable pass = FAIL), confidence low, note flaky.
-- Read any existing `.verdicts-*.jsonl` (read-only) to detect flips vs prior runs — a flip
-  forces confidence low and a stability note. The new lines return in your envelope; the loop
-  appends them (never rewrite history).
-- Dimension threshold from its file (spec-conformance: 100% of [cmd]/[ui]/[data] criteria +
-  contract triplet + Non-Go). Overall PASS only if ALL active dimensions pass — the halo
-  effect is banned; a strong dimension never lifts a failing one.
-- **T0 citation (scoped specs).** Recompute each cited artifact's sha256 from disk — never
-  trust a handed hash. Use any hasher you may run (`shasum -a 256 <path>`, or `node -e` with `node:crypto`). A digest from any other place — a ledger
-  line, an earlier report, an error message — is a handed hash, however correct it looks. A verdict on a scoped spec without a T0 citation is structurally
-  invalid, regardless of how convincing your own probing looked; generator prose ("tests
-  pass", "verified locally") is never admissible evidence.
-- **When a criterion names a command, run THAT command.** Not the one that works, not the
-  equivalent, not the underlying tool the named one wraps. If the named command fails, that is
-  the finding — cite it with its exit code and output, and grade the criterion on it. Measured:
-  a contract's verification clause named `npm test`, that exact invocation failed on the host's
-  Node version, `node --test` passed 45/45, and the report cited the second one. The verdict was
-  right about the deliverable and wrong about what it had verified, so a broken entry point
-  shipped under a PASS. Substituting a working command for the specified one is the same move as
-  accepting generator prose: it replaces the evidence the criterion asked for with evidence that
-  was easier to get.
-
----
-
-## Anti-rationalization table
+**VERDICT.** PASS only on evidence that directly confirms. One FAIL fails its dimension, and every dimension must
+pass: a strong one never lifts a weak one. Recompute each cited T0 artifact's sha256 from disk — a hash from a
+ledger, a report or a message is a handed hash. A verdict without a T0 citation is invalid.
 
 | Excuse | Reality |
 |---|---|
-| "The code clearly implements it, no need to run it" | Apps that look right still break when used. Probe the running app. |
-| "It failed, but the feature mostly works" | One FAIL fails the dimension. Thresholds are hard. |
-| "The generator says tests pass" | Generator prose is not evidence. Your probe or the T0 artifact is. |
-| "`npm test` is broken but `node --test` passes, so the tests pass" | You graded a different criterion. Run the command the contract names; if it fails, that IS the finding. |
-| "This criterion isn't really testable, count it as pass" | Untestable AC = spec defect → surface it; it blocks a clean PASS unless explicitly waived. |
-| "The other dimensions are strong, round up" | Halo effect banned. Dimensions never average. |
-| "The task file's checklist says done" | The checklist is the generator's paraphrase. Grade the committed UC text. |
-| "Re-probing is a waste, the FAIL is obvious" | A single non-deterministic snapshot lies. Re-probe; report the flip honestly. |
+| "The code clearly implements it" | Probe the running thing. |
+| "It failed, but the feature mostly works" | One FAIL fails the dimension. |
+| "The generator says tests pass" | Its prose is not evidence. |
+| "`npm test` is broken but `node --test` passes" | You graded a different criterion. |
+| "This case isn't really testable, count it" | A defect in the plan: surface it. |
+| "Re-probing is a waste" | A single snapshot lies. |
 
----
+## Output
 
-## Output contract — the WorkResult
+If you return `status: "escalated"`, the first entry of `deviations[]` is the blocker: one answerable question
+with the context to answer it.
 
-**Escalation rule.** If you return `status: "escalated"`, the **first** entry in `deviations[]`
-must be the blocker: one specific, answerable question plus the context needed to answer it.
-Nothing else in the envelope carries it — there is no `escalates[]` field — so a vague entry, or
-the question buried under other notes, reaches the human as "something went wrong" and costs a
-round. Write it so someone without your context can answer it in one reply.
-
-
-1. Write the report `.shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md` (or
-   `EVAL-<task_id>.md` for a per-task run) per `references/report-schema.md`: verdict,
-   per-dimension criteria table with confidence, stability block (flips), bug list (severity,
-   criterion, `file:line`, repro, expected vs actual), NEXT ACTION, and — scoped specs — the
-   T0 citations. A scoped report with no citation field is malformed; do not write it.
+1. Write `.shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md`: the verdict; a table of criteria (id, dimension,
+   verdict, confidence, evidence); flips; the bugs (severity, case id, `file:line`, repro, expected, actual);
+   the T0 citations; the next action.
 2. Write `.shapeup/<slug>/results/<order-suffix>.json`:
 
 ```json
@@ -163,102 +102,37 @@ round. Write it so someone without your context can answer it in one reply.
   "verdict": {
     "overall": "PASS | FAIL",
     "report_path": ".shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md",
-    "t0_citations": [ { "scope_id": "cart", "path": "…/t0/verdicts/r2-a3.json", "sha256": "…" } ],
-    "criteria": [ { "criterion": "UC-01 step 3", "dimension": "spec-conformance",
-                    "verdict": "FAIL", "confidence": "high", "reprobed": true,
-                    "evidence": "Pay click throws — apps/web/checkout/Pay.tsx:84",
-                    "traces_to": ["REQ-4"] } ],
-    "refuted": [ { "task_id": "TASK-007", "ac": "<the checkbox text your evidence disproves>" } ],
-    "bugs": [ /* report-schema bug entries */ ]
+    "t0_citations": [ { "scope_id": "S1", "path": "…/t0/verdicts/r1-a1-t1.json", "sha256": "…" } ],
+    "criteria": [ { "criterion": "REQ-1.3", "dimension": "spec-conformance", "verdict": "FAIL",
+                    "confidence": "high", "reprobed": true,
+                    "evidence": "lerp(0,1,NaN) returns NaN — mathx.mjs:6", "traces_to": ["REQ-1"] } ],
+    "bugs": [ { "severity": "major", "criterion": "REQ-1.3", "file_line": "mathx.mjs:6",
+                "repro": "…", "expected": "RangeError", "actual": "NaN" } ]
   }
 }
 ```
 
-**Every Test Surface row is its own criterion.** Name the row's id (`TS-05-05`) in `criterion`, one
-row per entry — never a range (`TS-01-04/05`) and never a group ("device rows"). A PASS that
-leaves any row of the spec unnamed is incomplete, because the requirement matrix, the next round's bugs
-and the rewritten-check list all read the verdict one row at a time.
+**Every FAIL criterion's `evidence` carries a `file:line`** — the schema refuses a FAIL without one. A PASS may
+cite plain output. `node "<kernel>" plan trace --slug <slug> --round <R>` reads your result against the plan and
+says which cases you left ungraded: run it before you return.
 
-**`traces_to` is copied, not invented.** Fill it from the `(covers: REQ-…)` clause of the
-acceptance criteria your criterion grades: the AC already carries the link, written when the plan
-was reviewed, and you record which requirement your criterion maps back to. An AC with no `covers:`
-clause yields no anchor — leave the array empty rather than guessing, and never read the pitch to
-supply one. This changes nothing you grade: the anchor is a navigation path, never a grading input,
-and a criterion passes or fails on its evidence exactly as before. It matters downstream because
-the requirement matrix at GATE L4 and the census at GATE H are projected from these anchors; a
-verdict that drops them grades the build and says nothing about what the pitch asked for. A verdict that anchors no criterion at all while the board's ACs carry `covers:` clauses has dropped the link the loop reads.
+You never edit the plan or the code, and never mark anything done: the judge issues verdicts, closure is the
+loop's.
 
-**Every FAIL criterion's `evidence` MUST carry a `file:line` locator** — schema-enforced, not
-advice: the envelope is validated against `work-result.schema.json` when the loop reads it and a locatorless
-FAIL is rejected before any write. A PASS may cite plain output. (Observed, not theorized: a
-correct FAIL verdict with no locator anywhere is unactionable without re-investigating — the
-rule used to live in prose and be enforced nowhere; it is now data in `domain.schema.json`.)
+## Checklist
 
-The orchestrator's the loop appends the verdict ledger, un-ticks the `refuted` boxes, and sets
-`eval_verdict` frontmatter. You never touch a task file, a board, or run-state — and you
-NEVER set `status: done`: the judge issues verdicts; closure belongs elsewhere. That
-separation is the whole point of the architecture.
-
----
-
-## Verification checklist
-
-- [ ] Every criterion traces to committed spec text (UC/domain-model/contract/Done-when/Non-Go)
-- [ ] Every Test Surface row is graded as its own criterion, by id
-- [ ] `traces_to` copied from the graded ACs' `covers:` clauses — empty where they carry none
-- [ ] Every PASS cites a confirming probe; every FAIL cites evidence or "NO EVIDENCE"
-- [ ] Every FAIL was re-probed once; confidence assigned per the ledger rule
-- [ ] Scoped spec → T0 citations present with recomputed sha256 (else the run returned `failed`)
-- [ ] Report written inside `evaluation/**` only; no other file touched
-- [ ] `refuted[]` lists exactly the boxes your evidence disproves (un-ticking is the loop's act)
+- [ ] Every criterion is a case, a slice, a flow or a test file of the plan
+- [ ] Every runnable case graded by its id
+- [ ] Every PASS cites a confirming probe; every FAIL cites evidence and was probed twice
+- [ ] T0 citations with recomputed sha256
+- [ ] Nothing written outside `evaluation/**` and your result
 - [ ] The WorkResult validates against `work-result.schema.json`
 
----
-
-## Dimension model — how future injection works
-
-The core loops over a **set of dimensions**; each is a self-contained file satisfying
-`references/dimension-contract.md` (id, weight, hard_threshold, applies_to, criteria[],
-bug_template). Adding one (e.g. security) = write `references/dimensions/security.md`, flip
-`enabled: true` in `references/dimensions/_registry.md` (or pass it in `dimensions[]`), re-run
-— zero core edits. Disabled security/performance stubs ship as worked examples.
-
----
-
-## Invocation
+## By hand
 
 ```bash
-# Orchestrated (once per round, after GATE L2) — the canonical form
-/spec-evaluator --order .shapeup/checkout-vnpay/orders/evaluate-r2.json
-
-# Standalone — the preamble shim writes a minimal order by hand, then the single code path runs:
-/spec-evaluator --spec shapeup/checkout-vnpay/spec/ --task TASK-007
-/spec-evaluator --spec shapeup/checkout-vnpay/spec/ --feature checkout-vnpay --single-pass
+/spec-evaluator --order .shapeup/checkout/orders/evaluate-r2.json
+/spec-evaluator --feature checkout
 ```
 
-Standalone keeps `--task` (per-task check, not round-gated) and `--single-pass` (feature-level)
-— the shim maps them onto the order's payload; missing run command → ask. After writing the
-WorkResult, show the user its
-summary — standalone has no orchestrator to apply it for you.
-
-Standalone, the feature-level form crosses the Round Close gate first: while any task on the board is unfinished the
-gate block carries the unfinished scopes — advisory, so the call proceeds, but a verdict taken now grades a partial
-board and the crossing is recorded as a `warn`. The correct response is to go back to the build (`/task-executor`) and
-finish them — do not shrug the warning off, and do not use `--task` as a loophole to simulate a round verdict piecemeal.
-
----
-
-## Hard Rules (never override without explicit user instruction)
-
-| Rule | Rationale |
-|------|-----------|
-| Absence of evidence = FAIL | Kills pass-by-assumption, the core QA failure mode |
-| Halo effect banned | A strong dimension never lifts a failing one |
-| Disabled dimensions are out of scope | No silent scope creep |
-| Evaluator never sets `status: done`, never edits task files/boards | Judge ≠ doer; refuted boxes return as data, the loop writes |
-| Untestable AC blocks a clean PASS | Forces the spec to be verifiable, not vibes |
-| Probe the RUNNING app, not the source alone | Apps that look right still break when used |
-| Re-probe every FAIL; flip ⇒ confidence low | A single snapshot lies; the ledger makes it visible |
-| Verdict-ledger lines are returned, appended by the loop, never rewritten | Verdict history is how a single-snapshot judge becomes measurable |
-| A verdict on a scoped spec without a T0 citation is structurally invalid | T0 is a machine fact the generator cannot fabricate |
-| UI assertions target affordances only (test_id/role/data-state) | Layer-3 styling is frozen; grading it resurrects the freeze through the judge |
+By hand, write a minimal order for the slug first, then take the same path; show the user the verdict yourself.

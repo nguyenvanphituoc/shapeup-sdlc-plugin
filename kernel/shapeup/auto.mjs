@@ -6,7 +6,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { sharedRoot, runArgsPath, readRunId, trials as trialsPath, resultsDir, hammerCensus } from "./paths.mjs";
-import { parsePlan, planProblems, openRisks, hasSlices, sliceStates } from "./plan.mjs";
+import { parsePlan, planProblems, openRisks, hasSlices, sliceStates, traceVerdict } from "./plan.mjs";
 import { readTrials } from "../core/t0.mjs";
 import { readBreadboard } from "../plan.mjs";
 
@@ -45,7 +45,15 @@ const ANSWERS = {
   L3: (cwd, slug, { round, verdict }) => {
     const v = String(verdict ?? "").toLowerCase();
     if (!["pass", "fail"].includes(v)) return { needs: "the verdict must be pass or fail" };
-    if (!existsSync(join(resultsDir(cwd, slug), `evaluate-r${round}.json`))) return { needs: `no results/evaluate-r${round}.json` };
+    const result = join(resultsDir(cwd, slug), `evaluate-r${round}.json`);
+    if (!existsSync(result)) return { needs: `no results/evaluate-r${round}.json` };
+    // A PASS is only the kernel's to record when it covers the plan: every runnable case graded, none failed.
+    const md = planText(cwd, slug);
+    if (v === "pass" && md !== null) {
+      const traced = traceVerdict(parsePlan(md), readJson(result)?.verdict);
+      if (traced.ungraded.length) return { needs: `the verdict says pass and leaves cases ungraded: ${traced.ungraded.join(", ")}` };
+      if (traced.failed.length) return { needs: `the verdict says pass and grades FAIL: ${traced.failed.map((f) => f.criterion).join(", ")}` };
+    }
     const max = readJson(runArgsPath(cwd, slug))?.budgets?.maxRounds ?? 1;
     const decision = v === "pass" ? "pass" : round < max ? "loop" : "stop";
     return { decision, verdict: v, note: `evaluator verdict ${v}, round ${round} of ${max}` };

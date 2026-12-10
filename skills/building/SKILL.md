@@ -73,7 +73,7 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | 2 | a slice is not green and not out of attempts, in round R (R starts at 1) | **build** it (below) |
 | 3 | every slice green or out of attempts, GATE L2 not crossed for R | GATE L2 (Round Close, round R) |
 | 4 | no `results/evaluate-rR.json` (skipped under `noEval`) | **dispatch** `spec-evaluator` |
-| 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). On `loop`, round R+1 repeats 2 to 5 for the slices the verdict's bugs name; on `pass` go on; on `stop` go to 8 |
+| 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). On `loop`, round R+1 repeats 2 to 5 for the slices `K plan trace --slug <slug> --round R` lands the failures on; on `pass` go on; on `stop` go to 8 |
 | 6 | GATE QA not crossed | GATE QA (QA Edge Hunt) |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |
 | 8 | no census file, or GATE H not crossed | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review) |

@@ -57,7 +57,7 @@ export const ROUTES = {
   },
   gate: "./gate.mjs",
   run: "./run.mjs",
-  plan: { check: "./plan.mjs" },
+  plan: "./plan.mjs",
   init: { run: "./init/run.mjs" },
   order: "./order.mjs",
   attest: { skill: "./attest.mjs" },

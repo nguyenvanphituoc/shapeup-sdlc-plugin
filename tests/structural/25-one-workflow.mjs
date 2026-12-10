@@ -68,7 +68,7 @@ export async function run(ctx) {
     check(K(["verify", "t0", "shapeup/w/plan.md", "--slice", "S1", "--round", "1", "--attempt", "1"]).status === 0, "the slice is witnessed");
     check(auto("L2").status === 0, "every slice green: proceed");
     check(auto("L3", ["--verdict", "pass"]).status === 4, "a verdict with no evaluation result on disk is not recorded");
-    put(cwd, ".shapeup/w/results/evaluate-r1.json", "{}");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "PASS", criteria: [{ criterion: "1", verdict: "PASS" }] } });
     check(auto("L3", ["--verdict", "pass"]).out?.decision === "pass", "a passing round is recorded as pass");
     check(auto("L3", ["--verdict", "fail"]).out?.decision === "loop", "a failed round with budget left loops");
     check(K(["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "9", "--verdict", "fail"]).status === 4, "and a round with no result is the gate agent's");
