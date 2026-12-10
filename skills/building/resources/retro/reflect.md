@@ -2,7 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `15` |
+| Phase | `10` |
 | Order | `learn` |
 | Gate | `COACH-1` |
 | Done when | `<run>/learning/candidates.json` exists, GATE COACH-1 has a row for this run, and, when it says `file` or `K kb review` reports a change, the matching `K kb apply` / `K kb review --apply` has answered `ok` (or the log says why not) |

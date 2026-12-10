@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import { scratch, put, fire, kernel } from "./fixture.mjs";
 
-const ORDER = { schema_version: 1, order_id: "demo/orient", worker: "orient", mode: "orchestrated", operation: "orient", payload: { feature: "demo" } };
+const ORDER = { schema_version: 1, order_id: "demo/build", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: { feature: "demo" } };
 
 export function captureRefusals(ROOT) {
   const out = {};
@@ -18,16 +18,16 @@ export function captureRefusals(ROOT) {
     const gate = (id, extra = []) => k(["gate", "--resolve", id, "--slug", "w", "--round", "1", ...extra]);
 
     k(["init", "run", "--slug", "w", "--intake-text", "Add a widgets page", "--auto-level", "unattended"]);
-    rec("gate/no-answer", gate("L1a"));
-    rec("gate/ask", gate("L1a", ["--answer", "ask"]));
+    rec("gate/no-answer", gate("L1"));
+    rec("gate/ask", gate("L1", ["--answer", "ask"]));
     rec("gate/unknown-gate", gate("NOPE", ["--answer", "proceed"]));
-    rec("gate/abort", gate("L1a", ["--answer", "abort"]));
+    rec("gate/abort", gate("L1", ["--answer", "abort"]));
     rec("gate/L2-empty-board", gate("L2", ["--answer", "proceed", "--by", "agent:gate-agent"]));
     rec("gate/L4-no-census", gate("L4", ["--answer", "ship", "--by", "agent:gate-agent"]));
     put(cwd, ".shapeup/w/reports/hammer-census.json", { schema_version: 1, verdict: "cannot-ship", cut_list: [], ship_blocking: ["x"], breaker: null, baseline: null });
     rec("gate/L4-cannot-ship", gate("L4", ["--answer", "ship", "--by", "agent:gate-agent"]));
     rec("gate/L3-bad-answer", gate("L3", ["--answer", "ship", "--by", "agent:gate-agent"]));
-    rec("gate/nested-trace", kernel(ROOT, ["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }));
+    rec("gate/nested-trace", kernel(ROOT, ["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }));
 
     // fence
     const order = put(cwd, ".shapeup/w/orders/b1.json", {
@@ -58,7 +58,7 @@ export function captureRefusals(ROOT) {
     rec("envelope/retired-operation", env({ prompt: `--order "${retired}"` }));
     rec("envelope/absent-order", env({ prompt: `--order "${join(cwd, "nope.json")}"` }));
     const rs = join(ROOT, "kernel/schemas/work-result.schema.json");
-    rec("envelope/result-bad-status", kernel(ROOT, ["verify", "envelope", put(cwd, "bad.json", { schema_version: 1, order_id: "x", worker: "orient", status: "finished" }), rs], { cwd }));
+    rec("envelope/result-bad-status", kernel(ROOT, ["verify", "envelope", put(cwd, "bad.json", { schema_version: 1, order_id: "x", worker: "task-executor", status: "finished" }), rs], { cwd }));
     rec("envelope/result-absent", kernel(ROOT, ["verify", "envelope", join(cwd, "absent.json"), rs], { cwd }));
   } finally { s.done(); }
   return out;

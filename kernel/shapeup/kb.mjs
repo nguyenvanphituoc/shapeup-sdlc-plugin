@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSy
 import { join, relative, dirname } from "node:path";
 import { parseRule, normalizeText, revOf, idOf, slugOf, canonicalWhen, whenMatches, specificity, tokensOf, sha } from "../core/rules.mjs";
 import { SCHEMAS_DIR } from "../verify/envelope.mjs";
-import { GATE_IDS } from "./gate-ids.mjs";
+import { GATE_IDS, RETIRED_GATES } from "./gate-ids.mjs";
 import { knowledgeBaseDir, knowledgeRulesDir, kbCompiledDir, projectProfile } from "./paths.mjs";
 import { checkNames, paramProblems } from "./checks.mjs";
 import { signalsFor } from "./signals.mjs";
@@ -20,9 +20,8 @@ import { signalsFor } from "./signals.mjs";
 /** reader → its short code and the file names a consumer may still have it under. */
 export const READERS = {
   "task-executor": { code: "te", legacy: ["task-executor"] },
-  "orient": { code: "or", legacy: ["orient"] },
   "qa-edge-hunter": { code: "qa", legacy: ["qa-edge-hunter"] },
-  "plan": { code: "pl", legacy: ["plan", "ba-pitch-analyzer", "scope-architect", "solution-architect"] },
+  "plan": { code: "pl", legacy: ["plan", "orient", "ba-pitch-analyzer", "scope-architect", "solution-architect"] },
   "building": { code: "bu", legacy: ["building", "tech-lead"] },
 };
 export const KINDS = ["guide", "check", "ask"];
@@ -72,14 +71,25 @@ const walk = (dir, acc = []) => {
   return acc;
 };
 
+/** The reconnaissance worker became part of planning: a rule filed for it is the plan's. */
+const renamedReader = (r) => (r === "orient" ? "plan" : r);
+
 /** Every rule file under the rule table, parsed. A file that does not parse is returned with its errors, never skipped. */
 export function loadRules(cwd) {
   const root = knowledgeRulesDir(cwd);
   return walk(root).map((file) => {
     const rel = relative(root, file).split("\\").join("/");
     const { meta, body, errors } = parseRule(readFileSync(file, "utf8"));
-    const readers = [].concat(meta.reader ?? []).map((r) => String(r).trim()).filter(Boolean);
-    return { file, rel, dir: rel.split("/")[0], meta, body, errors, readers, rev: errors.length ? null : revOf({ reader: readers, kind: meta.kind ?? "guide", when: meta.when ?? {}, body }) };
+    if (meta?.when?.gate !== undefined) {
+      const gate = meta.when.gate;
+      meta.when.gate = Array.isArray(gate) ? [...new Set(gate.map((g) => RETIRED_GATES[g] ?? g))] : RETIRED_GATES[gate] ?? gate;
+    }
+    // The planning substeps became one: a rule filed for any of them applies to the plan.
+    const planStep = (v) => (["requirements", "spec", "wire", "scopes", "lean"].includes(v) ? "plan" : v);
+    if (meta?.when?.operation !== undefined) meta.when.operation = Array.isArray(meta.when.operation) ? [...new Set(meta.when.operation.map((o) => (o === "orient" ? "plan" : o)))] : meta.when.operation === "orient" ? "plan" : meta.when.operation;
+    if (meta?.when?.step !== undefined) meta.when.step = Array.isArray(meta.when.step) ? [...new Set(meta.when.step.map(planStep))] : planStep(meta.when.step);
+    const readers = [].concat(meta.reader ?? []).map((r) => String(r).trim()).filter(Boolean).map(renamedReader);
+    return { file, rel, dir: renamedReader(rel.split("/")[0]), meta, body, errors, readers, rev: errors.length ? null : revOf({ reader: readers, kind: meta.kind ?? "guide", when: meta.when ?? {}, body }) };
   });
 }
 

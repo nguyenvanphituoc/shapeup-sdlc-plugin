@@ -73,7 +73,7 @@
 import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { isMain } from "../kernel/core/argv.mjs";
-import { dispatchReceipts } from "../kernel/lib/paths.mjs";
+import { dispatchReceipts, LOCAL } from "../kernel/lib/paths.mjs";
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
 import { hostFrom, hostMismatch, effectiveHost, normalizePayload, isCodexSpawn } from "../kernel/core/host.mjs";
 
@@ -98,8 +98,8 @@ export function orderPathFrom(toolInput) {
 /**
  * Which skill actually ran, from the tool result.
  *
- * The host reports it NAMESPACED (`shapeup-sdlc-plugin:orient`) while a WorkOrder's `worker` field
- * carries the bare skill name (`orient`), so the comparison the ingest gate performs is only
+ * The host reports it NAMESPACED (`shapeup-sdlc-plugin:task-executor`) while a WorkOrder's `worker` field
+ * carries the bare skill name (`task-executor`), so the comparison the ingest gate performs is only
  * meaningful against the segment after the last `:`.
  *
  * @param {object} toolResponse - The `tool_response` block from the hook payload.
@@ -140,7 +140,7 @@ export function backgroundLaunch(toolResponse, toolInput) {
  * Which worker an `Agent` dispatch ran, from the tool result — or, for a background launch, from the
  * name the accepted call carried.
  *
- * The host reports the agent NAMESPACED (`shapeup-sdlc-plugin:orient`); the bare name is compared
+ * The host reports the agent NAMESPACED (`shapeup-sdlc-plugin:task-executor`); the bare name is compared
  * against the WorkOrder's `worker`, so a general-purpose agent that merely had `--order` in its prompt
  * attests as `general-purpose` and the ingest gate refuses it.
  *
@@ -406,6 +406,23 @@ export async function main() {
       const mm = hostMismatch(p, hostFrom(process.argv.slice(2)));
       if (mm) defer(mm, "host-mismatch");
       defer(`${p.tool_name ?? "no tool_name"} is not a dispatch tool — out of scope`, "not-a-dispatch");
+    }
+    // The gate agent takes no order, so it leaves no worker receipt; what the host measured for it is still the only
+    // record of how long a run spends deciding. It goes in a file of its own: nothing that reads worker receipts
+    // (the model floor, the attempt count) should meet it.
+    if (p.tool_name === "Agent" && agentWorkerFrom(p.tool_response, p.tool_input) === "gate-agent") {
+      const root = projectRoot(p.cwd || process.cwd());
+      // `defer` ends the hook by throwing, so it is called outside the try: caught here, a timed dispatch would be
+      // ledgered as one with no run to time it against.
+      let missed = null;
+      try {
+        const slug = JSON.parse(readFileSync(join(root, LOCAL, "active-scope"), "utf8")).slug;
+        const file = join(dirname(dispatchReceipts(root, slug)), "gate-agent.jsonl");
+        mkdirSync(dirname(file), { recursive: true });
+        appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), usage: usageFrom(p.tool_response) }) + "\n");
+      } catch (e) { missed = e.code ?? e.message; }
+      if (missed) defer(`gate agent ran with no open run to time it against: ${missed}`, "no-order");
+      defer("gate agent timed — it takes no order and is not attested as a worker", "gate-timed");
     }
     const cited = orderPathFrom(p.tool_input);
     if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");

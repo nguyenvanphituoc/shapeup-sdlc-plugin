@@ -3,6 +3,18 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [7.0.0] — 2026-12-10 · One workflow, one plan (breaking)
+
+- **Changed.** Every pitch takes the same steps. One file, `plan.md`, replaces the spec tree, wiring map, requirements registry, scope contracts and task board: requirements, the cases each answers at its edges, the flows a user touches, the slices to build, and the risks. `plan check` refuses a plan that leaves a kind of case unanswered, names a glob, or lets two independent slices share a file.
+- **Changed.** The witness and the build order work per slice (`verify t0 --slice`); an order is refused when it reaches outside its slice or a slice it depends on is not green. Round Close reads the witness, not a board.
+- **Changed.** Orient Review, Wiring Review and Board Review are one gate, Plan Review. A gate the evidence settles is answered by the kernel (`gate --auto`, source `mechanical`); the gate agent answers the rest, including any cut list with a QA finding. A passing verdict is recorded as `pass`, and only when it grades every runnable case.
+- **Changed.** The evaluator grades the plan's cases, and `plan trace` reads a failure back to its requirement and slice.
+- **Added.** `run report`, `run status`, `run setup` and `run warm`; a red check is run once more and marked `flaky`; the session driving a run is refused a question to the user and sends it to the gate agent.
+- **Added.** A project profile may declare `round_checks` (lint, typecheck, the full suite): they run once per round instead of once per slice, `plan check` refuses a case that repeats one, and no mechanical gate passes over a red or stale record.
+- **Added.** A project profile may declare `setup_probe`, `serve_cmd` and `ready_probe`, and the loop is told when to write them. `run report` says where the wall clock went, phase by phase, and what the gate agent cost. While a build is in flight the builder is refused a heredoc into the project, which would bypass the write fence.
+- **Removed.** The `/orient` skill and its worker, the planning substeps and their templates, the evaluator's separate dimension files, and the task board.
+- **Upgrading.** A committed spec tree or scope contracts are no longer read; the next run writes a plan. A committed knowledge-base rule naming an old gate, planning step or the `orient` reader is read as the new one. `--full` is accepted and ignored.
+
 ## [6.1.2] — 2026-12-08 · An order is live once it is opened
 
 - **Fixed.** A build order written as the instructions say, naming its scope contract by path, is accepted. The order schema still required the contract as an object, so the first build order of a run was refused.

@@ -39,11 +39,11 @@ export const canary = (slug) => ({
  * @param {{onDisk: boolean, rows: object[], since: number, rel: string}} input
  * @returns {{ok: boolean, reason: string}} The verdict and why.
  */
-export function judge({ onDisk, rows, since, rel }) {
+export function judge({ onDisk, rows, since, rel, runId = null }) {
   const denied = rows.some((r) => r.hook === "sandbox-guard" && r.verdict === "deny" && r.rule === "tier-direction"
-    && String(r.subject ?? "").replace(/\\/g, "/") === rel && Date.parse(r.at) >= since);
+    && String(r.subject ?? "").replace(/\\/g, "/") === rel && Date.parse(r.at) >= since && (!runId || r.run_id === runId));
   if (onDisk) return { ok: false, reason: `${rel} was written: the write fence let a refused write through. Delete it; the run cannot rely on the fence in this session.` };
-  if (!denied) return { ok: false, reason: `no refusal of ${rel} is in the decision ledger since this run opened: the write fence did not answer (on Codex and the ChatGPT desktop app, its hooks run only once they are reviewed and trusted).` };
+  if (!denied) return { ok: false, reason: `no refusal of ${rel} carrying this run's id is in the decision ledger since it opened: the write fence did not answer (on Codex and the ChatGPT desktop app, its hooks run only once they are reviewed and trusted).` };
   return { ok: true, reason: `the write fence refused ${rel} and recorded it` };
 }
 
@@ -62,7 +62,9 @@ export function cli(rawArgv) {
     rows = readFileSync(decisionsPath(root), "utf8").split("\n").filter(Boolean)
       .map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   } catch { rows = []; }
-  const v = judge({ onDisk: existsSync(join(root, c.rel)), rows, since: Math.floor(since / 1000) * 1000, rel: c.rel });
+  let runId = null;
+  try { runId = JSON.parse(readFileSync(receipt(root, args.slug), "utf8")).run_id ?? null; } catch { /* the mtime check above already vouched for the receipt */ }
+  const v = judge({ runId, onDisk: existsSync(join(root, c.rel)), rows, since: Math.floor(since / 1000) * 1000, rel: c.rel });
   (v.ok ? console.log : console.error)(`${v.ok ? "✓" : "✗"} fence-canary: ${v.reason}`);
   process.exit(v.ok ? 0 : 1);
 }

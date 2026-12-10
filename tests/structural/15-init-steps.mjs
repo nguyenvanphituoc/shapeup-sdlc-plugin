@@ -96,7 +96,7 @@ export async function run(ctx) {
   } else {
     // The harness block and the settings template are content, not installer logic: give the old installer
     // today's copies so the comparison is about what the installer does with them.
-    for (const f of ["AGENTS.md", ".claude/settings.local.example.json"]) writeFileSync(join(old, f), readFileSync(join(ROOT, f)));
+    for (const f of ["AGENTS.md", ".claude/settings.local.example.json", ".env.shapeup.example", ".gitignore"]) writeFileSync(join(old, f), readFileSync(join(ROOT, f)));
     // The one deliberate divergence: the old installer registers the marketplace at the repository that
     // stopped carrying marketplace.json in 6.0.2. Point it at today's marketplace so every other byte is
     // still compared.

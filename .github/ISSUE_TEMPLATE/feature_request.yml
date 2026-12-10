@@ -30,9 +30,9 @@ body:
     attributes:
       label: Which part of the harness?
       options:
-        - A skill (shaping, orient, build, evaluate, QA, ...)
+        - A skill (shaping, planning, build, evaluate, QA, ...)
         - A hook / gate
-        - The orchestrator (tech-lead)
+        - The orchestrator (building)
         - Install, upgrade, or multi-CLI distribution
         - Docs
         - Something new

@@ -18,36 +18,37 @@ export async function run(ctx) {
     const k = (args) => kernel(ROOT, [...args, "--cwd", cwd], { cwd });
     // What a gate agent would answer at each gate on a clean run. A gate is answered with `--answer`,
     // by name; the evidence checks below narrow the answer exactly as they narrowed a preset's.
-    const AGENT_ANSWER = { L0: "proceed", L1a: "proceed", "L1a.5": "proceed", L1b: "proceed", L2: "proceed", L3: "loop", QA: "run", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
+    const AGENT_ANSWER = { L0: "proceed", L1: "proceed", L2: "proceed", L3: "loop", QA: "run", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
     const gate = (id, _unused, extra = []) => k(["gate", "--resolve", id, "--slug", "w", ...(extra.includes("--answer") ? [] : ["--answer", AGENT_ANSWER[id] ?? "proceed", "--by", "agent:gate-agent"]), "--round", "1", ...extra]);
     const rows = () => slurp(join(cwd, ".shapeup/w/gates.jsonl")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
     section("gate — a run opens with its L0 row, and an answer is ledgered under its source");
     const open = k(["init", "run", "--slug", "w", "--intake-text", "Add a widgets page", "--auto-level", "unattended"]);
     check(open.status === 0 && rows()[0]?.gate === "L0" && rows()[0].decision === "proceed", "opening a run ledgers GATE L0 as proceed");
-    let r = gate("L1a", "ci");
-    check(r.status === 0 && r.out?.decision === "proceed", "an answer of proceed crosses L1a (exit 0)");
+    let r = gate("L1", "ci");
+    check(r.status === 0 && r.out?.decision === "proceed", "an answer of proceed crosses L1 (exit 0)");
     check(rows().at(-1)?.source === "agent:gate-agent", "the ledger names who answered as the source of the decision");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w"]);
     check(r.status === 2, "a gate with no --answer is a usage error: nothing answers it by default");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w", "--answer", "ask"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w", "--answer", "ask"]);
     check(r.status === 2, "ask is not an answer any gate takes");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed", "--preset", "ci"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed", "--preset", "ci"]);
     check(r.status === 0 && /retired and ignored/.test(r.err), "a retired flag is accepted, ignored, and one line says so");
-    r = gate("L1a", "ci", ["--answer", "abort"]);
+    r = gate("L1", "ci", ["--answer", "abort"]);
     check(r.status === 5 && rows().at(-1)?.source === "PO (live)", "a live answer of abort exits 5 and is ledgered with the source PO (live)");
-    r = gate("L1a", "ci", ["--answer", "proceed", "--by", "agent:gate-agent", "--note", "map covers the pitch"]);
+    r = gate("L1", "ci", ["--answer", "proceed", "--by", "agent:gate-agent", "--note", "map covers the pitch"]);
     check(r.status === 0 && rows().at(-1)?.source === "agent:gate-agent" && rows().at(-1)?.note === "map covers the pitch", "--by and --note put the agent's name and reason in the row instead of PO (live)");
-    check(kernel(ROOT, ["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }).status === 2, "a gate resolved from inside a run trace is refused rather than ledgered in a nested one");
+    check(kernel(ROOT, ["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }).status === 2, "a gate resolved from inside a run trace is refused rather than ledgered in a nested one");
     r = gate("NOPE", "ci");
     check(r.status === 2, "an unknown gate id is a usage error (exit 2)");
 
-    section("gate — L2 will not proceed over a board with no tasks");
+    section("gate — L2 will not proceed with no green slice");
     r = gate("L2", "ci");
-    check(r.status === 4 && r.out?.refused === "proceed", "100% of nothing: an answer of proceed is refused over an empty board");
-    put(cwd, ".shapeup/w/tasks/TASK-001-parse.md", "---\nid: TASK-001\nstatus: done\n---\nbody\n");
+    check(r.status === 4 && r.out?.refused === "proceed", "100% of nothing: an answer of proceed is refused while nothing is green");
+    put(cwd, "shapeup/w/plan.md", "## Slices\n| slice | reqs | files |\n|---|---|---|\n| S1 | [REQ-1] | [a.mjs] |\n");
+    put(cwd, ".shapeup/w/t0/trials.jsonl", `${JSON.stringify({ scope_id: "S1", status: "kept", score: { fixtures_passed: 1, fixtures_total: 1, db_probe: null } })}\n`);
     r = gate("L2", "ci");
-    check(r.status === 0 && r.out?.decision === "proceed", "with one task on the board the same answer proceeds");
+    check(r.status === 0 && r.out?.decision === "proceed", "with a green slice the same answer proceeds");
 
     section("gate — L4 will not ship without a census that cleared the run");
     r = gate("L4", "ci");
@@ -103,7 +104,7 @@ export async function run(ctx) {
     });
     const receipts = (...rows) => put(cwd, ".shapeup/w/receipts/dispatch.jsonl", rows.join("\n") + "\n");
     check(json(join(cwd, ".shapeup/w/run-args.json")).models.exec === "sonnet", "the launch record of this run asked for sonnet");
-    receipts(receipt("orient", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"),
+    receipts(receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"),
       receipt("task-executor", null), receipt("spec-evaluator", "claude-sonnet-5-5"));
     r = gate("L4", "ci");
     const row = rows().at(-1);
@@ -115,7 +116,7 @@ export async function run(ctx) {
       "the ledger row carries the difference in its note and as data, so a cost read later is read against the model that ran");
     put(cwd, ".shapeup/w/orders/build-r1.json", { order_id: "w/build-r1", run_id: runId, worker: "task-executor", mode: "orchestrated" });
     put(cwd, ".shapeup/w/orders/plan-spec.json", { order_id: "w/plan-spec", run_id: runId, worker: "building", mode: "standalone" });
-    receipts(receipt("orient", "claude-sonnet-5-5"));
+    receipts(receipt("task-executor", "claude-sonnet-5-5"));
     r = gate("L4", "ci");
     check(r.status === 0 && r.out?.decision === "ship" && JSON.stringify(r.out?.models?.unattested) === '["w/build-r1"]'
       && /no dispatch receipt for 1 dispatched order/.test(rows().at(-1)?.note || "") && rows().at(-1)?.models?.unattested?.length === 1,

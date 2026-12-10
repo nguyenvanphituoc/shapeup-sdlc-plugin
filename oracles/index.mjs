@@ -33,4 +33,3 @@ export async function runOracle(oracle, args) {
 }
 
 // The full set the evaluator understands, including the in-skill `ui` path.
-export const ORACLE_NAMES = [...Object.keys(ORACLES), "ui"];

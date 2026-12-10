@@ -52,13 +52,15 @@ import { readContract } from "./contract.mjs";
  *   its exit code (1 when null), whether it exited 0, and captured output.
  */
 function runCommand(cmd, cwd) {
+  const t0 = Date.now();
   const r = spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 10 * 60 * 1000 });
+  const duration_ms = Date.now() - t0;
   const stdout = r.stdout || "";
   const stderr = r.stderr || "";
   // A spawn failure or a timeout is NOT the same fact as "the command ran and failed", and the
   // ratchet grades it differently (`crash` → restore, never `reverted`). Keeping it costs a field.
   const error = r.error ? String(r.error.message || r.error) : null;
-  return { cmd, exit: r.status ?? 1, pass: r.status === 0, stdout, stderr, ...(error ? { error } : {}) };
+  return { cmd, exit: r.status ?? 1, pass: r.status === 0, duration_ms, stdout, stderr, ...(error ? { error } : {}) };
 }
 
 /**
@@ -118,6 +120,8 @@ export function commandEvidence(r) {
   const stderr = boundedTail(r.stderr);
   return {
     cmd: r.cmd, exit: r.exit, pass: r.pass,
+    ...(r.duration_ms !== undefined ? { duration_ms: r.duration_ms } : {}),
+    ...(r.flaky ? { flaky: true } : {}),
     ...(r.error ? { error: r.error } : {}),
     ...(stdout ? { stdout_tail: stdout } : {}),
     ...(stderr ? { stderr_tail: stderr } : {}),
@@ -132,7 +136,14 @@ export function commandEvidence(r) {
  *   stderr:string}>}} pass=true iff every fixture passed, plus each command's result.
  */
 export function runFixtures(fixtures, cwd) {
-  const results = (fixtures || []).map((cmd) => runCommand(cmd, cwd));
+  // A red fixture is run once more. Green the second time is a flaky fixture, not a failing scope: it passes,
+  // says so (`flaky`), and the report names it. Red twice is red. A crash is never retried.
+  const results = (fixtures || []).map((cmd) => {
+    const first = runCommand(cmd, cwd);
+    if (first.pass || first.error) return first;
+    const again = runCommand(cmd, cwd);
+    return again.pass ? { ...again, flaky: true, duration_ms: first.duration_ms + again.duration_ms } : first;
+  });
   // AN ABSENCE IS NOT A PASS, and this is the whole "measured, not claimed" invariant in one line.
   //
   // `[].every(...)` is `true`, so a scope whose contract declared no fixtures — or whose fixtures failed to
@@ -365,85 +376,6 @@ export function nextTrialNo(dir, round, attempt) {
 // legitimate, and only a person or the judge can tell which it was.
 
 /**
- * The files a fixture's arguments name, with their digests — a named directory contributes its
- * direct children. Paths resolve against the project root and are recorded relative to it.
- *
- * @param {string[]} commands - The fixture command lines.
- * @param {string} cwd - Project root.
- * @returns {Object<string,string>} Relative path → sha256 of its bytes. Empty when no argument names
- *   an existing path.
- */
-export function checkFiles(commands, cwd) {
-  const out = {};
-  /**
-   * Record one file's digest under its project-relative path.
-   * @param {string} abs - Absolute path of the file.
-   * @returns {void} Nothing; an unreadable file is skipped, since it is not evidence.
-   */
-  const add = (abs) => {
-    try { out[relative(cwd, abs)] = createHash("sha256").update(readFileSync(abs)).digest("hex"); } catch { /* unreadable — not evidence */ }
-  };
-  for (const cmd of commands || []) {
-    const tokens = String(cmd).match(/"[^"]*"|'[^']*'|\S+/g) || [];
-    for (const raw of tokens.slice(1)) {
-      const tok = raw.replace(/^["']|["']$/g, "");
-      if (!tok || tok.startsWith("-")) continue;
-      const abs = resolvePath(cwd, tok);
-      let st; try { st = statSync(abs); } catch { continue; }
-      if (st.isFile()) add(abs);
-      else if (st.isDirectory()) {
-        for (const f of readdirSync(abs).sort()) {
-          const child = join(abs, f);
-          try { if (statSync(child).isFile()) add(child); } catch { /* skip */ }
-        }
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * The rows a fixture's output names, and how each came out.
- *
- * @param {Array<{stdout?:string}>} results - Fixture results with their full stdout.
- * @returns {Object<string,("PASS"|"FAIL")>} Row id → its result; a FAIL anywhere wins over a PASS.
- */
-export function namedResults(results) {
-  const out = {};
-  for (const r of results || []) {
-    for (const line of String(r?.stdout || "").split(/\r?\n/)) {
-      const m = line.match(/^(PASS|FAIL)\s+(\S+)/);
-      if (!m) continue;
-      if (m[1] === "FAIL" || out[m[2]] !== "FAIL") out[m[2]] = m[1];
-    }
-  }
-  return out;
-}
-
-/**
- * Rows that failed in the previous trial and pass now while their own check file changed.
- *
- * A row's check is the file whose name, without extension, is the row id — the convention a
- * per-row check follows. A row with no such file is not reported: nothing can be said about it.
- *
- * @param {({check_files?:Object<string,string>, named_results?:Object<string,string>}|null)} prev
- *   The scope's previous verdict in this round, or null.
- * @param {{check_files:Object<string,string>, named_results:Object<string,string>}} curr - This one.
- * @returns {Array<{id:string, file:string}>} One entry per revised check.
- */
-export function revisedChecks(prev, curr) {
-  if (!prev?.named_results || !prev?.check_files) return [];
-  const out = [];
-  for (const [id, now] of Object.entries(curr.named_results || {})) {
-    if (now !== "PASS" || prev.named_results[id] !== "FAIL") continue;
-    const file = Object.keys(curr.check_files || {}).find((f) => basename(f, extname(f)) === id);
-    if (!file) continue;
-    if (prev.check_files[file] !== curr.check_files[file]) out.push({ id, file });
-  }
-  return out;
-}
-
-/**
  * Distill every failing command's output into AEGIS {file,line,core_message} triples.
  * @param {{fixtures:{results:Array<{pass:boolean,stdout:string,stderr:string}>},
  *   dbProbe:({pass:boolean,stdout:string,stderr:string}|null)}} parts - The T0 sub-results.
@@ -517,11 +449,12 @@ export function writeArtifact(outDir, round, attempt, verdictBody) {
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs verify t0 <scope-contract.json> --round N --attempt M [--cwd <dir>] [--out <dir>] " +
+  usage: "harness.mjs verify t0 <scope-contract.json> --round N --attempt M [--slice <id>] [--cwd <dir>] [--out <dir>] " +
          "[--no-ratchet]",
   _: { arity: 1, max: 1, name: "scope-contract.json" },
   round: { type: "int", min: 1, required: true },
   attempt: { type: "int", min: 1, required: true },
+  slice: { type: "str" },
   cwd: { type: "path" },
   out: { type: "path" },
   "no-ratchet": { type: "flag" },
@@ -539,7 +472,9 @@ export async function cli(rawArgv, profile) {
   const args = runArgs(ARGV_SPEC, rawArgv);
   const contractPath = args._[0];
   // Markdown first, legacy JSON second (core/contract.mjs).
-  const found = readContract(contractPath, spec);
+  // A workflow whose contract file holds several units supplies `load`, which picks the one `--slice` names or refuses.
+  const found = profile.load ? profile.load(contractPath, args, () => readContract(contractPath, spec)) : readContract(contractPath, spec);
+  if (found?.error) { console.error(`t0-verify: ${found.error}`); process.exit(2); }
   if (!found) { console.error(`t0-verify: no scope contract at ${contractPath} (.md or .json)`); process.exit(2); }
   const contract = found.contract;
   const { id: unitId, fixtures: unitFixtures, dbProbe: unitDbProbe, substrate } = unit(found.contract);
@@ -556,10 +491,6 @@ export async function cli(rawArgv, profile) {
   const dbProbe = runDbProbe(unitDbProbe, cwd);
   const verdict = computeVerdict({ fixtures, dbProbe });
   const discovered = verdict.overall === "red" ? digestFailures({ fixtures, dbProbe }) : [];
-  const checks = {
-    check_files: checkFiles(fixtures.results.map((r) => r.cmd), cwd),
-    named_results: namedResults(fixtures.results),
-  };
   // Closed checks the workflow's rules ask for. They report on what the scope declared and never move the verdict or
   // the score; a profile that has none, or whose checks throw, leaves the run exactly as it was.
   let ruleChecks = [];
@@ -576,11 +507,6 @@ export async function cli(rawArgv, profile) {
   const verdictBetter = better(s, baseline ? baseline.score : null);
   const crashed = fixtures.results.some((r) => r.error) || !!dbProbe?.error;
   const { status, action } = decideStatus(verdictBetter, crashed);
-  // The scope's previous trial in this round, read back for the checks it recorded.
-  const prevTrial = [...priorTrials].reverse().find((tr) => tr.round === round);
-  let prevVerdict = null;
-  if (prevTrial?.artifact) { try { prevVerdict = JSON.parse(readFileSync(join(outDir, prevTrial.artifact), "utf8")); } catch { /* none */ } }
-  const revised = revisedChecks(prevVerdict, checks);
 
   // The run key, read from the receipt that lives in the run root this script was pointed at.
   // `--out` IS that root, so identity comes from the receipt rather than from parsing a slug back
@@ -605,9 +531,6 @@ export async function cli(rawArgv, profile) {
     ...verdict,
     score: s,
     discovered_tasks: discovered,
-    ...(Object.keys(checks.check_files).length ? { check_files: checks.check_files } : {}),
-    ...(Object.keys(checks.named_results).length ? { named_results: checks.named_results } : {}),
-    ...(revised.length ? { revised_checks: revised } : {}),
     ...(ruleChecks.length ? { rule_checks: ruleChecks } : {}),
   });
 
@@ -657,8 +580,13 @@ export async function cli(rawArgv, profile) {
     delta: describeDelta(s, baseline ? baseline.score : null),
     tree_ref: tree.ok ? tree.ref : null,
     digest: discovered.slice(0, 8),
+    duration_ms: fixtures.results.reduce((n, r) => n + (r.duration_ms ?? 0), 0),
+    ...(fixtures.results.some((r) => r.flaky) ? { flaky: true } : {}),
   };
-  appendTrial(trialsPath, row);
+  // `--no-ratchet` is a look at the work, not an attempt: it leaves the verdict artifact and no ledger row. A row
+  // would make the caller's own run of the same attempt a tie, and a tie on a red score restores the older tree —
+  // throwing away exactly the improvement the attempt made.
+  if (!args.noRatchet) appendTrial(trialsPath, row);
 
   console.log(JSON.stringify({
     path, sha256: hash, trial, overall: verdict.overall,

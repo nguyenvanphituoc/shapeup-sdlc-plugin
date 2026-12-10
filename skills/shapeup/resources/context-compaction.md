@@ -174,7 +174,7 @@ Everything keys off the feature `<slug>`. Two roots, split by **who needs it**:
 |---|---|---|---|
 | `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
 | `shapeup/[slug]/spec/` | domain model · UC · contracts · tasks | **durable deliverable** | commit, shared |
-| `.shapeup/[slug]/` | run-state · round ledger · gate log · **digest.md** · orient/ · evaluation/ · qa/ · discovery/ledger.md · harness-run.md | **ephemeral / derived** | **gitignore (hidden)** |
+| `.shapeup/[slug]/` | gate log · **digest.md** · evaluation/ · qa/ · discovery/ledger.md · harness-run.md | **ephemeral / derived** | **gitignore (hidden)** |
 
 - The **shared** root `shapeup/[slug]/` holds what the team contributes
   to and reviews — source (shaping) + deliverable (spec). One feature folder, two
@@ -192,7 +192,7 @@ Everything keys off the feature `<slug>`. Two roots, split by **who needs it**:
 ### Private ≠ hidden report
 
 Gitignoring the run workspace must NOT swallow the **report surface**. Shape Up
-mandates *status without asking* — hill position, verdict, ship sign-off, and
+mandates *status without asking* — slice state, verdict, ship sign-off, and
 surprise count are signals, not noise. Split inside the workspace:
 - **live scratch** (raw ledger, gate transition log, digest) → ephemeral, hidden;
 - **report surface** (hill / surprise / verdict / sign-off) → harvested at ship

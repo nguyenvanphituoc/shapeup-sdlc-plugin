@@ -1,65 +1,27 @@
-# 02 — High-Level Design
+# 2. High-level design
 
-[← Back to index](README.md)
+> Part of the [design document](README.md).
 
 ## The three-phase loop
 
-Shape Up runs Shaping → Betting → Building. The harness automates only the last phase; the
-first two stay deliberately human, because scope authority is a Product Owner decision the
-harness is built to respect, not absorb.
+Shaping produces a pitch. Betting is the PO's: nothing here makes that decision. Building is `/ship`, one workflow for
+every pitch.
 
 ```mermaid
-graph LR
-    A(["Raw idea"]) --> S["Shaping\n/shapeup"]
-    S --> P["Pitch"]
-    P --> BET{"Betting\n(PO, no skill)"}
-    BET --> KO["Kick-off + Orient\n/orient"]
-    KO --> PLAN["Plan\n/ship plan\nrequirements → spec → wire → scopes"]
-    PLAN --> BUILD["Build Vertically\n/task-executor"]
-    BUILD --> EVAL["Evaluate\n/spec-evaluator"]
-    EVAL -- FAIL --> BUILD
-    EVAL -- PASS --> QA["Edge Hunt\n/qa-edge-hunter"]
-    QA --> SHIP["Triage + Ship\n/ship stop (the census)"]
-    TL["/ship\nthe building loop drives the shaded steps"] -.-> KO
-
-    classDef plan fill:#f4e2cd,stroke:#c4711f,color:#14202b;
-    classDef build fill:#dcefe9,stroke:#1a6d60,color:#14202b;
-    classDef qa fill:#f6dfdb,stroke:#a8382c,color:#14202b;
-    class S,WIRE,MAP plan;
-    class KO,BUILD build;
-    class QA,EVAL qa;
+flowchart TD
+    Pitch --> Intake["Intake & Config"] --> Plan["Plan Review: one plan.md"] --> Build["Build, slice by slice"]
+    Build --> Close["Round Close"] --> Verdict
+    Verdict -- FAIL --> Build
+    Verdict -- PASS --> QA["QA Edge Hunt"] --> Cut["Cut-List Review"] --> Ship["Ship Sign-off"] --> Retro["Retro Ownership"]
 ```
 
-### Phase 1 — Shaping (PO-led, `/shapeup`)
+## Roles
 
-Set boundaries, find the elements (breadboarding), spike risks, write the pitch — the classic
-Shape Up shaping sub-steps. Output: `pitch.md` with an appetite (1 / 2 / 6 weeks) in its
-frontmatter, which later gates read back to right-size scope.
-
-### Phase 2 — Betting (PO governance, no skill)
-
-The Product Owner decides at the betting table. A rejected pitch loops back to a raw idea. The
-harness intentionally has no automation here — betting is a human call about what the team's
-time is worth, not something a skill should touch.
-
-### Phase 3 — Building (driven by `/ship`, the `building` loop)
-
-| Step | Gate | Action |
+| Role | Does | Never does |
 |---|---|---|
-| Kick-off | **Intake & Config** | Language check (the loop translates a non-English pitch itself), workspace roots, model/budget matrix |
-| Orient | **Orient Review** | delegate → `/orient` (Scout reads real code before any board exists) |
-| Plan | **Wiring Review** (after the wiring map) · **Board Review** (after the scopes) | done by the loop in its own context — `/building`'s `plan` activity, no sub-agent, under a fence-only `plan` order per substep: requirements registry → spec tree + board → `wiring-map.md` (per-UC engine → seam → entry-point call site → affordance against `project-profile.md`, front-loading the integration seam so no engine ships orphaned) → scope contracts |
-| Build Vertically | **Round Close** — board 100% + T0-green | per dispatch: write the order → `/task-executor` → check and apply the result, sandboxed per scope |
-| Eval (once/round) | **Verdict** | delegate → `/spec-evaluator`; refuted boxes applied by the loop |
-| Fix round r+1 | — | bugs + full Test Surface of the touched use case, never the whole board |
-| Ship | **Ship Sign-off** | the loop's `stop` step (census, cut list, ship verdict) |
-
-The Plan step is traceability-spine work — active only when the spine artifacts exist
-(`wiring-map.md`, `requirements.md`, `project-profile.md`); non-regression on older specs.
-
-> **Load-bearing rule.** The evaluator runs exactly once per build round, only after every task
-> is done — never per task. This one timing rule is the entire reason the orchestrator
-> exists: no sub-skill can see the whole board, so none of them can enforce it alone.
-
----
-[← Objective & Product Value](01-objective-and-product-value.md) · [Back to index](README.md) · [Next: System Design →](03-system-design.md)
+| The loop (`building`) | drives the run, writes the plan, applies results | answers a gate, grades the build |
+| `task-executor` | builds one slice inside its files | plans, grades, writes outside the slice |
+| `spec-evaluator` | grades the plan's cases once per round | fixes |
+| `qa-edge-hunter` | hunts past what was graded | gives a verdict |
+| Gate agent | decides what the kernel cannot | edits the plan or the code |
+| Kernel and hooks | refuse, measure, record | judge quality |

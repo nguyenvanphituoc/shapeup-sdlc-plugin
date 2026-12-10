@@ -200,6 +200,8 @@ export const ARGV_SPEC = {
   "intake-stdin": { type: "flag" },
   slug: { type: "str" },
   "auto-level": { type: "str" },
+  auto: { type: "flag" },
+  unattended: { type: "flag" },
   "max-rounds": { type: "int", min: 1 },
   attempts: { type: "int", min: 1 },
   "spec-folder": { type: "path" },
@@ -209,6 +211,7 @@ export const ARGV_SPEC = {
   "qa-model": { type: "str" },
   "no-eval": { type: "flag" },
   "no-qa": { type: "flag" },
+  full: { type: "flag" },
   "parallel-scopes": { type: "int", min: 1 },
   host: { type: "str" },
   "accept-unranked-models": { type: "flag" },
@@ -292,8 +295,9 @@ export function cli(rawArgv) {
   }
 
   const slug = (args.slug ?? null) || slugify(intake.split("\n").find((l) => l.trim()) || "run");
-  const retired = [args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
+  const retired = [args.auto && "--auto", args.unattended && "--unattended", args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
   if (retired.length) console.error(`init run: ${retired.join(" and ")} retired and ignored: every run is unattended, and the gate agent answers each gate.`);
+  if (args.full) console.error("init run: --full retired and ignored: there is one workflow, and every pitch takes all of it.");
   const intakeSource = args.intakeStdin || intakeFile === "-" ? "stdin" : intakeFile ? repoRel(cwd, resolve(cwd, intakeFile)) : "text";
 
   const config = {
@@ -386,6 +390,6 @@ export function cli(rawArgv) {
     config,
     launch_record: globLocal(slug, "run-args.json"),
     launch,
-    next: "GATE L0 — put the run config to the gate agent, then orient.",
+    next: "GATE L0 — put the run config to the gate agent, then write the plan.",
   }, null, 2));
 }

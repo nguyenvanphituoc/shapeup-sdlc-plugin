@@ -170,6 +170,10 @@ export async function runHook(name, fn, trace) {
     verdict: d.verdict ?? "allow",
     reason: d.reason ?? null,
     rule: d.rule ?? null,
+    // Who and which order, when the hook knows: the key a per-step value table joins on.
+    ...(d.agent ? { agent: d.agent } : {}),
+    ...(d.order_id ? { order_id: d.order_id } : {}),
+    ...(d.scope_id ? { scope_id: d.scope_id } : {}),
   }, d.cwd, trace);
   // Deny/block/warn payloads are emitted by definition. `emit: true` covers the hooks whose whole
   // job is to SAY something on an allow — an injected context hint, for instance — so

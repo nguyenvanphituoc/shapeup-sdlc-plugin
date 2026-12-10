@@ -1,4 +1,4 @@
-// gates — Shape Up's ten gates, the answers each allows, and the evidence rules that narrow an answer.
+// gates — Shape Up's eight gates, the answers each allows, and the evidence rules that narrow an answer.
 //
 // This is the data and the file reads the core resolver (`../core/gate.mjs`) is handed: the gate table, the
 // census, the QA record and the models on the dispatch receipts. THE GATE RESOLVER records one answer,
@@ -8,10 +8,12 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
+import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
+import { runTrials } from "./state.mjs";
 
 export { GATE_IDS };
 
@@ -19,11 +21,9 @@ export { GATE_IDS };
 // author did not know what L4 asks, so it is rejected rather than coerced.
 export const VALID_BY_GATE = {
   "L0": ["proceed", "abort"],
-  "L1a": ["proceed", "abort"],
-  "L1a.5": ["proceed", "abort"],
-  "L1b": ["proceed", "abort"],
+  "L1": ["proceed", "abort"],
   "L2": ["proceed", "abort"],
-  "L3": ["loop", "stop"],
+  "L3": ["pass", "loop", "stop"],
   "QA": ["run", "skip"],
   "H": ["accept-cut-list", "ship-all"],
   "L4": ["ship", "hold"],
@@ -47,9 +47,7 @@ export const HAMMER_VERDICTS = ["ship-now", "ship-after-fixes", "cannot-ship"];
  */
 export function censusVerdict(cwd, slug) {
   if (!slug) return null;
-  // The census artifact — written by the stop step. The WorkResult fallback below is kept for a lane
-  // that wrote one the old way; a WorkResult may not carry a verdict under the schema, so in practice
-  // the artifact is the only source.
+  // The census artifact — written by the stop step, and the only source.
   try {
     const c = hammerCensus(cwd, slug);
     if (existsSync(c)) {
@@ -58,13 +56,7 @@ export function censusVerdict(cwd, slug) {
       if (HAMMER_VERDICTS.includes(v)) return v;
     }
   } catch { /* unreadable census proves nothing — fall through */ }
-  try {
-    const p = join(resultsDir(cwd, slug), "hammer.json");
-    if (!existsSync(p)) return null;
-    const r = JSON.parse(readFileSync(p, "utf8"));
-    const v = r?.payload?.verdict ?? r?.verdict ?? null;
-    return HAMMER_VERDICTS.includes(v) ? v : null;
-  } catch { return null; }
+  return null;
 }
 
 /**
@@ -127,7 +119,7 @@ export function qaProblem(cwd, slug) {
 }
 
 /** The launch-record role each worker runs under; `qa` is never held to the floor. */
-export const WORKER_ROLE = { orient: "exec", "task-executor": "exec", "spec-evaluator": "eval", "qa-edge-hunter": "qa" };
+export const WORKER_ROLE = { "task-executor": "exec", "spec-evaluator": "eval", "qa-edge-hunter": "qa" };
 
 /**
  * Whether a launch record's model names the model a receipt says ran.
@@ -222,24 +214,19 @@ export function modelEvidence(cwd, slug) {
 const ask = (r, extra) => ({ gate: r.gate, status: "ask", source: r.source, decision: "ask", note: r.note, ...extra });
 
 /**
- * Round Close will not proceed over a board with no tasks.
- *
- * The question is "is the board done", and a preset used to answer it over a board with zero tasks —
- * 100% of nothing. Measured on a consumer: a committed spec fast-forwarded ANALYZE, the per-machine board
- * was never regenerated, the gate crossed `proceed` and the frozen report printed `Board 0/0 tasks done`.
+ * Round Close reads the T0 witness: the slices are the work and a kept green trial is what "done" means. Nothing
+ * green is refused — a hundred percent of nothing proves nothing; some still red is crossed and says which.
  */
-export function emptyBoard(r, { cwd, slug }) {
+export function roundClose(r, { cwd, slug }) {
   if (r?.gate !== "L2" || r?.status !== "ok" || r?.decision !== "proceed" || !slug) return undefined;
-  let tasks = 0;
-  try { tasks = readdirSync(tasksDir(cwd, slug)).filter((f) => /^TASK-[\w.-]+\.md$/i.test(f)).length; } catch { tasks = 0; }
-  if (tasks > 0) return r;
-  return ask(r, {
-    refused: "proceed", board_tasks: 0,
-    reason: `GATE L2 cannot be answered "proceed": the board has no tasks, so "board 100%" is a ` +
-            `hundred percent of nothing. A committed spec with no per-machine board needs the board ` +
-            `regenerated (operation \`board\`) before this gate means anything. Put the block to ` +
-            `the PO, or regenerate the board first.`,
-  });
+  let plan = null;
+  try { plan = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")); } catch { /* no plan */ }
+  const { green, red } = plan && hasSlices(plan) ? sliceStates(plan, runTrials(cwd, slug)) : { green: [], red: [] };
+  if (!green.length) {
+    return ask(r, { refused: "proceed", unfinished_slices: red,
+      reason: `GATE L2 cannot be answered "proceed": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });
+  }
+  return red.length ? { ...r, unfinished_slices: red } : r;
 }
 
 const shipping = (r) => r?.gate === "L4" && r?.status === "ok" && r?.decision === "ship";
@@ -311,12 +298,12 @@ export function retroRule(r, { cwd, slug }) {
   return { ...r, candidates: kept.map((c) => c.id), dropped_candidates: dropped };
 }
 
-export const RULES = [emptyBoard, censusRule, qaRule, modelRule, retroRule];
+export const RULES = [roundClose, censusRule, qaRule, modelRule, retroRule];
 
 /** Narrow a resolved gate answer to what the run's own evidence supports. */
 export const narrowToEvidence = (r, cwd, slug) => narrow(r, RULES, { cwd, slug });
 
-/** One gate's answer as a result, checked against the ten gates. */
+/** One gate's answer as a result, checked against the gate table. */
 export const resolve = (gate, decision, source, note) => resolveGate({ ids: GATE_IDS, valid: VALID_BY_GATE }, gate, decision, source, note);
 
 /**
@@ -342,35 +329,6 @@ export function appendGateLedger(cwd, slug, row) {
 }
 
 /**
- * This run's earlier ship sign-off, if it already has one.
- *
- * A launched run crosses L4 itself and then closes, and the orchestrator's own closing step resolved
- * it again afterwards — a second `ship` row, after the close, for a decision already taken. Once the
- * run is closed, its decided L4 row is returned instead of resolving again. An open run still
- * re-resolves (the census it reads may have changed), a reopened run has no close, and a paused or
- * aborted row is not a sign-off.
- *
- * @param {string} cwd - Project root.
- * @param {string} slug - Feature slug.
- * @param {string|null} runId - The run the resolve belongs to.
- * @returns {(object|null)} The earlier L4 row, or null.
- */
-export function priorSignOff(cwd, slug, runId) {
-  if (!runId) return null;
-  let ledger = "";
-  try { ledger = readFileSync(harnessRun(cwd, slug), "utf8"); } catch { return null; }
-  if (!/^closed_status:[ \t]*[^\s~]/m.test(ledger)) return null;
-  let text = "";
-  try { text = readFileSync(gatesPath(cwd, slug), "utf8"); } catch { return null; }
-  for (const line of text.split("\n")) {
-    let row; try { row = JSON.parse(line); } catch { continue; }
-    if (row?.gate === "L4" && row.run_id === runId && row.status === "ok") return row;
-  }
-  return null;
-}
-
-
-/**
  * The note a gate row carries — the answer's own, unless the verdict it was crossed over makes that
  * note false.
  *
@@ -384,12 +342,13 @@ export function priorSignOff(cwd, slug, runId) {
  */
 export function gateNote(r, verdict) {
   const own = r.note ?? r.reason ?? null;
-  if (r.gate === "L3" && verdict === "pass") {
+  if (r.gate === "L3" && verdict === "pass" && r.decision !== "pass") {
     return `verdict PASS — the "${r.decision}" answer applies only to a failed round; the run goes on to QA and GATE H`;
   }
   // A ship over workers that ran on a model other than the launch record's says so in the row itself,
   // where whoever reads the ledger for a cost or a verdict will see it.
   const notes = [];
+  if (r.gate === "L2" && r.unfinished_slices?.length) notes.push(`warn: crossed over slices that are not green: ${r.unfinished_slices.join(", ")}`);
   if (r.gate === "L4" && r.decision === "ship" && r.models?.mismatch?.length) {
     notes.push(`model differs from the launch record: ${r.models.mismatch.join("; ")}`);
   }

@@ -3,6 +3,19 @@
 The phase table in `SKILL.md` is the procedure; this file is the rationale behind the shape of a round, so a PO question
 about one can be answered from it. If a file on disk disagrees with it, report the disagreement and stop.
 
+## Cheap checks
+
+The check is the part with value, so it must be cheap. Before the first order, `K run setup --slug <slug>` runs the profile's `setup_probe`
+once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd`, run `K run warm --slug <slug>`
+once per round (it returns when `ready_probe` exits 0) and `K run warm --stop --slug <slug>` after the evaluation; the executor, T0 and the evaluator
+share that one app. An executor checks what it is changing with the narrowest command, then runs `verify t0 <plan> --slice <id> --round <R> --attempt <A> --no-ratchet` once before it returns;
+it never polls with `until … sleep`. T0 runs a red fixture a second time: green on the rerun is `flaky` (it passes, and the ship report names it).
+
+**Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
+runs them after the slices are built and before Round Close. A slice's own checks stay narrow. Red is treated like a
+red build: skip the evaluation, put the Verdict gate to the gate agent, and the next round's `fix` orders carry the
+failing output as `payload.bugs`. No mechanical gate passes over a red or stale record.
+
 ## A round
 
 A round is one build phase followed by exactly one evaluation. The feature is done when an evaluation returns
@@ -10,21 +23,17 @@ PASS.
 
 | | round 1 | round r > 1 |
 |---|---|---|
-| Input | every scope contract | the bugs the last verdict filed, plus every criterion it graded FAIL |
-| Builds | every scope, released as its dependencies settle | only the scopes those bugs and criteria are addressed to |
+| Input | every slice of the plan | the bugs the last verdict filed, plus every criterion it graded FAIL |
+| Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |
 
 **Evaluation fires once per round.** It is never called per task, inside the build, or over a partly built board. Before you
-dispatch it, build and launch the feature yourself with the project profile's run command: a feature that does not build or
+dispatch it, build and launch the feature yourself with the run command collected at intake: a feature that does not build or
 launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
 round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
 
-**Regression rule (r > 1).** A fix changes code, and a fix can break what passed. So a fix round's evaluation
-is the fixed bugs' criteria, plus a full re-run of the Test Surface rows of every use case a re-opened scope
-touches, plus a cheap static completeness re-check. Untouched use cases are not re-run: re-probing everything
-every round would turn a cheap end-of-round check into a full-suite tax. A spec with no Test Surface anywhere
-degrades to bug-criteria-only, and the verdict says `regression coverage: none (no test surface)` — honest
-reporting over a silent coverage claim.
+**Regression rule (r > 1).** A fix changes code, and a fix can break what passed, so the evaluator grades every runnable
+case again each round; only the failed slices are rebuilt.
 
 **QA** runs once, after the first PASS and never after a FAIL: a build that has not passed conformance is not
 worth edge-hunting. It discovers; it has no verdict and no score. Its findings stay `~` and carry over as raw
@@ -66,7 +75,7 @@ works. Same budget, different ending.
 
 Nesting is deliberate: a struggling scope must not freeze the others, so only running out of *rounds* stops the
 whole run. A scope that trips its inner breaker is still judged at GATE H like any cut candidate — never silently dropped,
-never allowed to block scopes that are working. An attempt counts only when the dispatch receipt attests it, and the receipt
+never allowed to block scopes that are working. A dispatch is real only when its receipt attests it, and the receipt
 is in `<run>/receipts/dispatch.jsonl`: a compiled order and a T0 verdict are both writable by the scope being judged.
 
 ## What a worker cannot do
@@ -74,5 +83,5 @@ is in `<run>/receipts/dispatch.jsonl`: a compiled order and a T0 verdict are bot
 A worker has no port for "I cannot decide this": a WorkResult carries no escalation field. A phase that cannot finish leaves
 no artifact, and you stop the run at that phase, naming it. A worker that left its artifacts and no WorkResult is dispatched
 again once, told its artifacts stand, and a result that fails the envelope check goes back once with the reason. Read the
-phase's result to find what it could not complete and resolve it yourself — amend the spec, widen the scope contract, put
+phase's result to find what it could not complete and resolve it yourself — amend the plan, widen the slice, put
 the ambiguity to the gate agent as a question — then dispatch again; only the unfinished work is dispatched.

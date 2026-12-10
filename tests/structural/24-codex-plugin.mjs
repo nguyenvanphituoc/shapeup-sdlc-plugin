@@ -109,9 +109,9 @@ export async function run(ctx) {
   };
   try {
     mkdirSync(join(d, ".shapeup/demo/orders"), { recursive: true });
-    const order = { schema_version: 1, order_id: "demo/exec-1", run_id: "demo-20261204T100000Z-0123abcd", worker: "task-executor", mode: "orchestrated", operation: "orient", payload: { feature: "demo" } };
+    const order = { schema_version: 1, order_id: "demo/exec-1", run_id: "demo-20261204T100000Z-0123abcd", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: { feature: "demo" } };
     const good = join(d, ".shapeup/demo/orders/exec-1.json");
-    writeFileSync(good, JSON.stringify({ ...order, worker: "orient" }));
+    writeFileSync(good, JSON.stringify({ ...order, worker: "task-executor" }));
     const bad = join(d, ".shapeup/demo/orders/bad.json");
     writeFileSync(bad, JSON.stringify({ ...order, mode: "freestyle" }));
     spawnSync("node", [join(ROOT, "kernel/harness.mjs"), "order", "open", "--slug", "demo", "--order", good], { cwd: d, env: env2 });
@@ -143,10 +143,10 @@ export async function run(ctx) {
     const v2pre = fx("spawn-agent-v2-pre.json", d, bad);
     check(fire(env, v2pre).out?.hookSpecificOutput?.permissionDecision === "deny", "a collaborationspawn_agent naming a malformed order is denied");
     check(fire(env, fx("spawn-agent-v2-pre.json", d, good)).out === null, "a collaborationspawn_agent naming a valid order is let through");
-    writeFileSync(good, JSON.stringify({ ...order, order_id: "demo/exec-2", worker: "orient" }));
+    writeFileSync(good, JSON.stringify({ ...order, order_id: "demo/exec-2", worker: "task-executor" }));
     fire(rec, fx("spawn-agent-v2-post.json", d, good));
     const transcript = join(d, "child.jsonl");
-    writeFileSync(transcript, JSON.stringify({ type: "message", role: "user", content: `Load the orient skill. --order "${good}"` }) + "\n");
+    writeFileSync(transcript, JSON.stringify({ type: "message", role: "user", content: `Load the task-executor skill. --order "${good}"` }) + "\n");
     fire(rec, { ...fx("subagent-stop.json", d), agent_id: "th_v2", model: "gpt-6.2-sol", agent_transcript_path: transcript });
     const v2 = readFileSync(ledger, "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.order_id === "demo/exec-2");
     check(v2.length === 2 && v2[0].stage === "start" && v2[0].task_name === "/root/exec-2" && v2[0].agent_id === null && v2[1].stage === "stop" && v2[1].agent_id === "th_v2" && v2[1].usage?.model === "gpt-6.2-sol",

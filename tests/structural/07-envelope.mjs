@@ -8,10 +8,10 @@ import { join } from "node:path";
 import { scratch, put, kernel } from "../lib/fixture.mjs";
 
 const ORDER = {
-  schema_version: 1, order_id: "demo/orient", worker: "orient", mode: "orchestrated",
-  operation: "orient", payload: { feature: "demo" },
+  schema_version: 1, order_id: "demo/build", worker: "task-executor", mode: "orchestrated",
+  operation: "execute", payload: { feature: "demo" },
 };
-const RESULT = { schema_version: 1, order_id: "demo/orient", worker: "orient", status: "done" };
+const RESULT = { schema_version: 1, order_id: "demo/build", worker: "task-executor", status: "done" };
 
 export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
@@ -28,7 +28,7 @@ export async function run(ctx) {
       env: { SHAPEUP_DECISIONS_PATH: join(cwd, "decisions.jsonl") },
     });
     const denies = (r) => r.out?.hookSpecificOutput?.permissionDecision === "deny";
-    const good = put(cwd, ".shapeup/demo/orders/orient.json", ORDER);
+    const good = put(cwd, ".shapeup/demo/orders/build.json", ORDER);
     const unopened = gate({ prompt: `--order "${good}"` });
     check(denies(unopened) && unopened.out.hookSpecificOutput.permissionDecisionReason.includes("order open"), "a valid order that was never opened denies the dispatch and says how to open it");
     kernel(ROOT, ["order", "open", "--slug", "demo", "--order", good], { cwd });
@@ -45,12 +45,11 @@ export async function run(ctx) {
 
     section("envelope — an order written the way the shipped instructions say is accepted");
     const documented = {
-      orient: ["orient", { pitch: "p.md", feature: "demo", spec_folder: "shapeup/demo/spec/" }],
       execute: ["task-executor", { scope_contract: "shapeup/demo/spec/scopes/a.md", tasks: [{ id: "TASK-001", body_path: "t.md" }], verify: { test_cmd: "node --test" }, round: 1 }],
       fix: ["task-executor", { scope_contract: "shapeup/demo/spec/scopes/a.md", tasks: [], verify: { test_cmd: "node --test" }, round: 2, bugs: [], digested_errors: [], trial_history: [] }],
       evaluate: ["spec-evaluator", { spec_folder: "s/", feature: "demo", dimensions: ["spec-conformance"], run_cmd: "npm start", t0_artifacts: [], build_gate: "b.md", round: 1 }],
       hunt: ["qa-edge-hunter", { feature: "demo", spec_folder: "s/", eval_report: "e.md", app_url: null, round: 1 }],
-      plan: ["building", { step: "spec", feature: "demo", spec_folder: "s/" }],
+      plan: ["building", { step: "plan", feature: "demo", spec_folder: "s/" }],
       learn: ["building", { feature: "demo" }],
     };
     for (const [operation, [worker, payload]] of Object.entries(documented)) {

@@ -15,9 +15,9 @@ after the run. Write every entry for a reader who was not there.
 2. Read that gate's input (the paths the loop sent you, and the table below). Read artifacts, not the loop's summary of them.
 3. Decide. Choose only among the answers the gate allows. Never answer `ask`.
 4. Append one entry to the log (below). You are the only writer of this file.
-5. Record the answer yourself, from the project root, on one line, using exactly the absolute kernel path the loop sent (never a variable):
-   `node "<the absolute kernel path the loop sent>/kernel/harness.mjs" gate --resolve <GATE> --slug <slug> [--round R] [--verdict V] --answer <decision> --by agent:gate-agent --note "<reason>"`
-   The kernel may refuse the answer on evidence (an empty board, a census that did not clear). A refusal is not
+5. Record the answer yourself, from the project root, on one line, using exactly the kernel command the loop sent, which already names the kernel (never a variable):
+   `<the kernel command the loop sent> gate --resolve <GATE> --slug <slug> [--round R] [--verdict V] --answer <decision> --by agent:gate-agent --note "<reason>"`
+   The kernel may refuse the answer on evidence (an round with no green slice, a census that did not clear). A refusal is not
    yours to route around: write it as its own entry and return it.
 6. Reply to the loop with the decision, or with findings.
 
@@ -29,18 +29,16 @@ code. The loop never types a gate answer and never writes in the log.
 | Gate (id) | Goal | Read | Answers |
 |---|---|---|---|
 | Intake & Config (`L0`) | settings fit the pitch's appetite and the project | launch record, pitch, project profile | `proceed`, `abort` |
-| Orient Review (`L1a`) | the riskiest area was the one spiked; no unknown blocks mapping | `.shapeup/<slug>/orient/` (code-surface map, `hill-signal.md`, spike result) | `proceed`, `abort` |
-| Wiring Review (`L1a.5`) | every use case has one engine, seam, entry point and affordance | `wiring-map.md`, use-case index | `proceed`, `abort` |
-| Board Review (`L1b`) | the plan covers the pitch: substrates disjoint, every scope anchored to a use case, every requirement graded by a criterion or claimed by a scope, every breadboard Place a screen | pitch, breadboard, requirements, `scopes/*.md`, use-case index | `proceed`, `abort` |
-| Round Close (`L2`) | the round's work is fit to evaluate | the block's board facts, T0 verdicts, build and launch result | `proceed`, `abort` |
-| Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `loop`, `stop` |
-| QA Edge Hunt (`QA`) | whether a hunt past the evaluation is worth its cost | the verdict's coverage, the Test Surface | `run`, `skip` |
+| Plan Review (`L1`) | the plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice is a call chain a user can use, and every risk has an answer or a cut you accept | pitch, breadboard, `plan.md`, the plan check's output | `proceed`, `abort` |
+| Round Close (`L2`) | the round's work is fit to evaluate | the plan, what `plan next` still lists, T0 verdicts, the build note | `proceed`, `abort` |
+| Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `pass` (the round passed), `loop` (a failed round goes again), `stop` |
+| QA Edge Hunt (`QA`) | a hunt is owed on every run; `skip` only with a reason the record can carry | the verdict's coverage, the plan's cases | `run`, `skip` |
 | Cut-List Review (`H`) | the census's list is what should ship, against the baseline and never the ideal | the census file, the discovery ledger | `accept-cut-list`, `ship-all` |
 | Ship Sign-off (`L4`) | go or no-go on the whole run | census, QA record, the ship report, your own log | `ship`, `hold` (`hold` is recorded as an `escalated` ending) |
 | Retro Ownership (`COACH-1`) | whether what the run taught is worth filing, and which reader owns each lesson | the reflector's candidate file (`.shapeup/<slug>/learning/candidates.json`), the decision log | `file`, `skip` |
 
 **Retro Ownership.** Read each candidate the reflector proposed and choose its owner: one of the readers that
-read rules (`task-executor`, `orient`, `qa-edge-hunter`, `plan`, `building`), or `harness-defect` — a failure
+read rules (`task-executor`, `qa-edge-hunter`, `plan`, `building`), or `harness-defect` — a failure
 the harness should fix rather than a rule a worker could follow. **When you are unsure, choose `harness-defect`:** a wrong rule steers
 every later run, a wrong defect entry costs a line in a queue. Answer `file` only when at least one candidate
 stands; the kernel re-reads the run's own ledgers and narrows `file` to `skip` when no candidate's citations
@@ -49,8 +47,8 @@ to a gate. Put your baseline — what you would have filed without the reflector
 
 A run that is waiting for nobody ends on a record: `hold` and `abort` end it, with your reason in the log.
 
-**Sent back.** When you find a problem the loop can repair (a requirement nothing grades, two scopes on one
-file, a use case with no seam) answer nothing: return the findings, each naming a file. The loop repairs them
+**Sent back.** When you find a problem the loop can repair (a requirement nothing grades, two slices on one
+file, a slice with no way in from the entry point) answer nothing: return the findings, each naming a file. The loop repairs them
 in the activity that produced them and starts you again. A second return at the same gate ends the run.
 
 **You do not cut.** A requirement the plan cannot cover is a finding; the repair is to cover it. What cannot be
@@ -61,7 +59,7 @@ built in the budget reaches the census, which cuts on evidence.
 Appended to the log, one per gate and one per question:
 
 ```markdown
-## 4 · Board Review · proceed
+## 4 · Plan Review · proceed
 - **Reason:** one or two sentences.
 - **Rejected:** each other answer the gate allows, and why not.
 - **Read:** the files you opened for this entry.

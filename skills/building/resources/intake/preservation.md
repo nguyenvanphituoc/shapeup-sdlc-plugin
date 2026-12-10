@@ -47,7 +47,7 @@ most dangerous failure mode of a translation step.
 
 A `glossary.md` is the contract that keeps one source term mapped to one English term across
 every doc and every run. Without it, "phiếu giảm giá" becomes "voucher" in one file and
-"discount coupon" in another, and the planner's DDD pass sees two aggregates.
+"discount coupon" in another, and the planner's plan sees two aggregates.
 
 **Format** (`glossary.md`):
 
@@ -65,7 +65,7 @@ every doc and every run. Without it, "phiếu giảm giá" becomes "voucher" in 
 **Rules:**
 - Reuse an existing glossary (`--glossary <path>`) as the base — extend, don't replace.
 - One source term → exactly one English term. If the source uses a term two ways, that is
-  an **ambiguity** → resolve at GATE T1, then record both senses as distinct rows with notes.
+  an **ambiguity** → resolve at the language check, then record both senses as distinct rows with notes.
 - `do-not-translate` rows pin proper nouns / identifiers that must pass through verbatim.
 - No `⏳ TBD` may remain at sign-off — every extracted term is resolved (Phase 3.3).
 
@@ -73,7 +73,7 @@ every doc and every run. Without it, "phiếu giảm giá" becomes "voucher" in 
 
 ## 4. Verification scan (Phase 3)
 
-Three checks, all must pass before GATE T2 sign-off:
+Three checks, all must pass before the language check sign-off:
 
 1. **Residual-non-English scan.** Scan each `.en.md` for source-language characters or words
    *outside* code blocks and do-not-translate tokens. For Vietnamese: diacritic ranges

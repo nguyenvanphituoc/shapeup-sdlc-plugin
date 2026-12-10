@@ -17,7 +17,7 @@ const DOMAIN_LITERALS = {
   "shapeup-name": /shapeup/i,
   "refs-namespace": /refs\//,
   "registry-schema": /domain\.schema/,
-  "gate-id": /["'`](?:L0|L1a|L1a\.5|L1b|L2|L3|L4|QA|H|COACH-1)["'`]/,
+  "gate-id": /["'`](?:L0|L1|L1a|L1a\.5|L1b|L2|L3|L4|QA|H|COACH-1)["'`]/,
 };
 
 const walkMjs = (root, rel, acc = []) => {

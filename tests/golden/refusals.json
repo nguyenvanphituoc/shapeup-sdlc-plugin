@@ -2,27 +2,27 @@
   "gate/no-answer": {
     "status": 2,
     "out": null,
-    "err": "gate L1a needs --answer <decision> — valid: proceed, abort\\n"
+    "err": "gate L1 needs --answer <decision> — valid: proceed, abort\\n"
   },
   "gate/ask": {
     "status": 2,
     "out": null,
-    "err": "\\\"ask\\\" is not a decision GATE L1a takes — valid: proceed, abort\\n"
+    "err": "\\\"ask\\\" is not a decision GATE L1 takes — valid: proceed, abort\\n"
   },
   "gate/unknown-gate": {
     "status": 2,
     "out": null,
-    "err": "unknown gate \\\"NOPE\\\" — known: L0, L1a, L1a.5, L1b, L2, L3, QA, H, L4, COACH-1\\n"
+    "err": "unknown gate \\\"NOPE\\\" — known: L0, L1, L2, L3, QA, H, L4, COACH-1\\n"
   },
   "gate/abort": {
     "status": 5,
     "out": {
-      "gate": "L1a",
+      "gate": "L1",
       "status": "abort",
       "source": "PO (live)",
       "decision": "abort",
       "note": "answered live by the PO",
-      "reason": "GATE L1a is answered \"abort\".",
+      "reason": "GATE L1 is answered \"abort\".",
       "ok": false
     },
     "err": ""
@@ -36,8 +36,8 @@
       "decision": "ask",
       "note": "answered by agent:gate-agent",
       "refused": "proceed",
-      "board_tasks": 0,
-      "reason": "GATE L2 cannot be answered \"proceed\": the board has no tasks, so \"board 100%\" is a hundred percent of nothing. A committed spec with no per-machine board needs the board regenerated (operation `board`) before this gate means anything. Put the block to the PO, or regenerate the board first.",
+      "unfinished_slices": [],
+      "reason": "GATE L2 cannot be answered \"proceed\": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.",
       "ok": false
     },
     "err": ""
@@ -75,7 +75,7 @@
   "gate/L3-bad-answer": {
     "status": 2,
     "out": null,
-    "err": "\\\"ship\\\" is not a decision GATE L3 takes — valid: loop, stop\\n"
+    "err": "\\\"ship\\\" is not a decision GATE L3 takes — valid: pass, loop, stop\\n"
   },
   "gate/nested-trace": {
     "status": 2,
@@ -102,7 +102,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nlib/outside.js is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nlib/outside.js is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -114,7 +114,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nsrc/frozen/x.js is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nsrc/frozen/x.js is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -126,7 +126,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\n.shapeup/w/orders/other.json is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\n.shapeup/w/orders/other.json is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -195,7 +195,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, orient, hunt, plan, learn]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
+        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, hunt, plan, learn]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
       }
     },
     "err": ""

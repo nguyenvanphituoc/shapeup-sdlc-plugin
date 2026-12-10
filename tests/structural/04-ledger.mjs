@@ -79,28 +79,28 @@ export async function run(ctx) {
     }
 
     section("ledger — the dispatch receipt names the agent the host says ran");
-    put(root, `.shapeup/${SLUG}/orders/orient.json`, {
-      schema_version: 1, order_id: `${SLUG}/orient`, run_id: "demo-run", worker: "orient", mode: "orchestrated",
-      operation: "orient", payload: {},
+    put(root, `.shapeup/${SLUG}/orders/build.json`, {
+      schema_version: 1, order_id: `${SLUG}/build`, run_id: "demo-run", worker: "task-executor", mode: "orchestrated",
+      operation: "execute", payload: {},
     });
     const receipts = join(root, `.shapeup/${SLUG}/receipts/dispatch.jsonl`);
     const rows = () => (existsSync(receipts) ? slurp(receipts).split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
-    const prompt = `--order ".shapeup/${SLUG}/orders/orient.json"`;
+    const prompt = `--order ".shapeup/${SLUG}/orders/build.json"`;
     const dispatch = (toolInput, toolResponse, extra = {}) =>
       fire(ROOT, "hooks/dispatch-receipt.mjs", { tool_name: "Agent", tool_input: toolInput, tool_response: toolResponse, cwd: root, ...extra });
 
-    let r = dispatch({ subagent_type: "shapeup-sdlc-plugin:orient", prompt }, {
-      status: "completed", agentType: "shapeup-sdlc-plugin:orient", agentId: "a1",
+    let r = dispatch({ subagent_type: "shapeup-sdlc-plugin:task-executor", prompt }, {
+      status: "completed", agentType: "shapeup-sdlc-plugin:task-executor", agentId: "a1",
       totalTokens: 1200, totalDurationMs: 4500, resolvedModel: "claude-sonnet-5-5",
     });
     let row = rows().at(-1);
-    check(r.rows.at(-1)?.rule === "receipt-written" && row?.skill_invoked === "orient" && row.worker_declared === "orient" && row.dispatch_ok === true,
+    check(r.rows.at(-1)?.rule === "receipt-written" && row?.skill_invoked === "task-executor" && row.worker_declared === "task-executor" && row.dispatch_ok === true,
       "a foreground dispatch leaves a receipt naming the worker that ran");
     check(row?.usage?.tokens_total === 1200 && row.usage.duration_ms === 4500 && row.usage.model === "claude-sonnet-5-5",
       "the receipt carries the tokens, duration and model the host measured");
     check(row?.model_requested === null, "a call that carried no model is recorded as inherited (null), never guessed from what ran");
-    r = dispatch({ subagent_type: "shapeup-sdlc-plugin:orient", prompt, model: "sonnet" }, {
-      status: "completed", agentType: "shapeup-sdlc-plugin:orient", agentId: "a1b", totalTokens: 10, totalDurationMs: 20, resolvedModel: "claude-opus-5-5",
+    r = dispatch({ subagent_type: "shapeup-sdlc-plugin:task-executor", prompt, model: "sonnet" }, {
+      status: "completed", agentType: "shapeup-sdlc-plugin:task-executor", agentId: "a1b", totalTokens: 10, totalDurationMs: 20, resolvedModel: "claude-opus-5-5",
     });
     row = rows().at(-1);
     check(row?.model_requested === "sonnet" && row.usage.model === "claude-opus-5-5",
@@ -127,11 +127,11 @@ export async function run(ctx) {
 
     r = dispatch({ subagent_type: "general-purpose", prompt }, { status: "completed", agentType: "general-purpose" });
     row = rows().at(-1);
-    check(row.skill_invoked === "general-purpose" && row.worker_declared === "orient",
+    check(row.skill_invoked === "general-purpose" && row.worker_declared === "task-executor",
       "a general-purpose agent that merely carried --order attests as itself, so the mismatch is visible");
 
     const n = rows().length;
-    r = dispatch({ subagent_type: "shapeup-sdlc-plugin:orient", prompt: "no order threaded" }, { status: "completed", agentType: "shapeup-sdlc-plugin:orient" });
+    r = dispatch({ subagent_type: "shapeup-sdlc-plugin:task-executor", prompt: "no order threaded" }, { status: "completed", agentType: "shapeup-sdlc-plugin:task-executor" });
     check(rows().length === n && r.rows.at(-1)?.rule === "no-order", "a dispatch with no --order leaves no receipt");
     r = dispatch({ subagent_type: "x", prompt, run_in_background: true }, "launch failed, nothing started");
     check(rows().length === n && r.rows.at(-1)?.rule === "no-skill-named", "a failed launch names no agent, so nothing is attested");

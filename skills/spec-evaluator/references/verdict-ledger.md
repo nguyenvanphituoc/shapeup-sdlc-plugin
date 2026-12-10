@@ -1,6 +1,6 @@
 # Verdict Ledger — re-probe, confidence, and flip detection
 
-Read this at GATE V2 (alongside `anti-leniency.md`) and act on it at Phase B. It exists because
+Read this at VERDICT (alongside `anti-leniency.md`) and act on it at REPORT. It exists because
 the judge is the harness's least verifiable component: a single non-deterministic snapshot per
 criterion, no second opinion, no record of whether last round's PASS would still pass. This turns
 that blind oracle into a **measurable** one — without adding a second judge (the single-judge
@@ -9,14 +9,14 @@ an append-only **verdict ledger** that flags when a criterion's verdict flips ac
 
 Pure-worker note (v1.0): you READ the JSONL ledger with your normal file tools to detect flips,
 but you never append it yourself — the new lines return in your WorkResult's
-`verdict.criteria[]` and the orchestrator's ingest script performs the append. Wherever this
-file says "write/append the ledger" or "annotate the task file", read it as "return the data".
+`verdict.criteria[]` and the loop appends them. Wherever this
+file says "write/append the ledger" or "annotate the report", read it as "return the data".
 
 ---
 
 ## 1. Re-probe on FAIL (within a run)
 
-Before you finalize a `FAIL` at GATE V2, run that criterion's probe **once more** (same probe,
+Before you finalize a `FAIL` at VERDICT, run that criterion's probe **once more** (same probe,
 fresh invocation). This costs one extra probe per failing criterion and catches the two ways a
 single snapshot lies:
 
@@ -46,11 +46,11 @@ tells the PO and the generator *how much to trust this row* and where re-running
 
 ## 3. The verdict ledger (across runs)
 
-**File:** `.shapeup/<slug>/evaluation/.verdicts-<task_id>.jsonl` — append-only, one JSON
+**File:** `.shapeup/<slug>/evaluation/.verdicts-<slug>.jsonl` — append-only, one JSON
 object per criterion per run. Never rewrite prior lines; the history is the point.
 
 ```json
-{"run":1,"task":"TASK-007","dimension":"spec-conformance","criterion":"AC4","verdict":"FAIL","confidence":"high","reprobed":true,"flip":false,"evidence":"Pay click throws — Pay.tsx:84","at":"2026-06-27T10:00:00Z"}
+{"run":1,"task":"REQ-1.3","dimension":"spec-conformance","criterion":"REQ-1.3","verdict":"FAIL","confidence":"high","reprobed":true,"flip":false,"evidence":"Pay click throws — Pay.tsx:84","at":"2026-06-27T10:00:00Z"}
 ```
 
 Required keys: `run` (1-based, increment per evaluator invocation on this task), `task`,
@@ -73,11 +73,11 @@ non-deterministic on that row and the PO should not trust a single verdict there
 
 ## 4. Reporting
 
-Add to the EVAL report (see `report-schema.md`), after the per-dimension tables:
+Add to the EVAL report (see `the report`), after the per-dimension tables:
 
 ```
 ## Verdict stability (run 3)
-- ⚠ AC4 — FLIP PASS→FAIL vs run 2, no code change to checkout → judge non-deterministic here; confidence low. Re-run before trusting.
+- ⚠ REQ-1.3 — FLIP PASS→FAIL vs run 2, no code change to checkout → judge non-deterministic here; confidence low. Re-run before trusting.
 - AC2 — stable FAIL across runs 1–3 (confidence high).
 - Stability: 6/7 criteria stable this round.
 ```

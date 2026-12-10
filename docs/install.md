@@ -67,17 +67,15 @@ which pins this plugin to a released tag and commit. Update with
 > writes the double-quoted spelling of the prefix, which is the form the skills' own invocation
 > lines use.
 
-## The Playwright dependency
+## A browser, for UI work
 
-The plugin depends on the official **Playwright** plugin
-(`playwright@claude-plugins-official`) — the QA and evaluation skills drive the running app
-to verify `[ui]` acceptance criteria. On a normal `/plugin install`, Claude Code resolves
-the dependency automatically (adding the `claude-plugins-official` marketplace if needed).
+The QA and evaluation skills drive a running app in a browser to verify `[ui]` criteria, through **Playwright**.
+The plugin does not install it for you.
 
 Those skills drive the browser through the Playwright **CLI** by default (it is far more
 token-efficient than the MCP server).
 
-**The browser is a lazy dependency.** A run whose spec contains no `[ui]` acceptance criterion
+**The browser is a lazy dependency.** A run whose plan has no `[ui]` case
 completes on a machine with no browser installed. The eval skill checks for the browser at the
 moment it reaches the first `[ui]` criterion, and if it is missing, fails *that probe* with the
 fix spelled out:
@@ -136,7 +134,7 @@ npx shapeup-sdlc init --target codex --check   # reports what is missing or stal
 npx shapeup-sdlc init --target codex --dry-run # writes nothing
 ```
 
-The runtime is copied to `~/.shapeup-sdlc/<version>/`, the two guard hooks are merged into
+The runtime is copied to `~/.shapeup-sdlc/<version>/`, the the plugin's hooks are merged into
 `~/.codex/hooks.json`, the workers become `~/.codex/agents/*.toml`, and the skills (with `ship` and `retro`
 rewritten as skills) go under `~/.agents/skills/`. Your project receives only the harness block in `AGENTS.md`
 and the ignore rules — no path of your machine is written into it. Pass `--home <dir>` to install somewhere else.

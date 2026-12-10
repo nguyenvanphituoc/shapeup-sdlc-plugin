@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Write|Edit|MultiEdit",
+        "matcher": "Bash|Read|Write|Edit|MultiEdit|AskUserQuestion",
         "hooks": [
           {
             "type": "command",

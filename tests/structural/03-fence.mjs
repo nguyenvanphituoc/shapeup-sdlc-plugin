@@ -54,6 +54,7 @@ export async function run(ctx) {
 
     r = write("src/a.js");
     check(!denied(r), "a write inside the substrate is allowed");
+    check(r.rows.at(-1)?.order_id === `${SLUG}/build-r1-a1`, "the decision row names the live order it was judged against");
     r = write("lib/outside.js");
     check(denied(r) && rule(r) === "outside-substrate", `a write outside the substrate is denied, rule "${rule(r)}"`);
     r = write("src/frozen/x.js");

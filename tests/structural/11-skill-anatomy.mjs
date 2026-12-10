@@ -87,7 +87,7 @@ export async function run(ctx) {
   };
 
   section("skill anatomy — the loop's index, phase table and contract headers agree");
-  check(phaseRows.length >= 10 && activities.length >= 10, `the scan found ${phaseRows.length} phase rows and ${activities.length} activity files on the index (a scan that finds none proves nothing)`);
+  check(phaseRows.length >= 10 && activities.length >= 7, `the scan found ${phaseRows.length} phase rows and ${activities.length} activity files on the index (a scan that finds none proves nothing)`);
 
   // C3 — every phase row, and step 0, is on exactly one index line.
   const misplaced = [...phaseRows.map((r) => [r, `row ${r}`]), ["step 0", "step 0"]]

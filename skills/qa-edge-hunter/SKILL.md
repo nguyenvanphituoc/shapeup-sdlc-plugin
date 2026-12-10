@@ -13,7 +13,7 @@ case* is invisible to it. The Hunter covers exactly that blind spot: behavior th
 never wrote down.
 
 ```
-the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ──► SHIP S.0 triage → L4
+the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ──► the Cut-List Review triage → L4
                                                   charters · hunts · ~ findings → ledger
             GATE L3 FAIL → fix round (never reaches you — conformance first, edges after)
 ```
@@ -22,7 +22,7 @@ the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ─
 
 | Tier | Owner | When |
 |---|---|---|
-| Derivable tests (boundaries, error codes, no-go breaches the spec implies) | the plan step's `## Test Surface` + evaluator `test-surface-conformance` | spec time / every EVAL |
+| Derivable tests (boundaries, error codes, no-go breaches the spec implies) | the plan's **Cases** + the evaluator's `spec-conformance` | planning / every EVAL |
 | **Exploratory edges (this skill)** | `/qa-edge-hunter` | once, post-first-PASS |
 
 ---
@@ -32,18 +32,19 @@ the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ─
 | Does | Does NOT |
 |------|----------|
 | Read EVAL-*.md to map covered territory — then hunt OUTSIDE it | Re-probe anything the evaluator already graded |
-| Charter edges via six fixed lenses, minus covered territory | Author or extend `## Test Surface` (that is the planner's `retrofit-surface` spec mode) |
+| Charter edges via six fixed lenses, minus covered territory | Add or change a case row (that is the planner's) |
 | Execute charters against the **running deliverable** (session-based exploratory) | Read-only speculate from code ("this looks racy") — every finding needs a live repro |
-| Return each finding in the WorkResult's `discoveries[]`, **always `~`** | Promote `~` → must-have (PO/TL at SHIP S.0; severity-hint is advice, not a decision) |
+| Return each finding in the WorkResult's `discoveries[]`, **always `~`** | Promote `~` → must-have (PO/TL at the Cut-List Review; severity-hint is advice, not a decision) |
 | Emit `qa/hunt-report.md` — charters run/cut, findings by lens | Render a verdict, score, or PASS/FAIL of any kind |
 
+The plan (`shapeup/<slug>/plan.md`) is what was promised: read its requirements, cases, flows and risks first.
+
 Pure worker (harness rule: stateless workers, one stateful orchestrator). Its WorkOrder
-carries `payload.feature`, `payload.spec_folder`, `payload.eval_report`, `payload.app_url`,
+carries `payload.feature`, `payload.eval_report`, `payload.app_url`,
 `payload.launch_cmd`, `payload.build_gate`, `payload.kb_rules_path`, and `payload.ledger` (the discovery ledger, READ-ONLY — covered-territory
 context so a hunt does not re-report what is already known). **`app_url` is null when the
 deliverable is not served over HTTP** — a CLI, a library, a batch job, a mobile app. That is a normal
-order, not a malformed one: drive the built entry point instead, exactly as the Test Surface's process
-rows do. When the order carries `launch_cmd`, that is how the app is brought up — run it, and treat a
+order, not a malformed one: drive the built entry point instead, exactly as the plan's checks do. When the order carries `launch_cmd`, that is how the app is brought up — run it, and treat a
 zero exit as the deliverable reached; `build_gate` records that the round's gate already launched it.
 Drive it with the tools the project's knowledge base names, by the path it gives.
 Do not refuse the hunt, and do not invent a URL. Its write surface is
@@ -55,11 +56,12 @@ mechanically.
 
 ## Workflow
 
+**Inside a run (`interaction.pause_gates: false`) nobody is there to ask.** Both gates below are yours to decide and to write down: skip the standing question (payments, real mail and production data are out of bounds), cut the charter list to your own time box, and record both choices in the hunt report. The pauses are for a hunt a person started by hand.
+
 ```
 ⏸ GATE Q0 │ Preflight ────► hard: deliverable reachable (one real request at `app_url`, or one
           │                 real invocation of the entry point when it is null)? EVAL PASS? ledger?
-          │                 soft: Test Surface present? absent → DEGRADED MODE offer
-Phase Q1  │ Charter Map ──► 6 lenses × UC tree − covered territory (EVAL-probed rows/AC)
+Phase Q1  │ Charter Map ──► 6 lenses × requirements − covered territory (graded cases)
 ⏸ GATE Q1 │ Charter Review► PO/TL hammer the charter list (QA's own appetite is fixed too)
 Phase Q2  │ Hunt ─────────► session per charter on the running app; findings → ledger LIVE
 Phase Q3  │ Report ───────► qa/hunt-report.md — no score, no verdict
@@ -79,18 +81,9 @@ HARD (any miss → STOP, report which):
      and its exit. A hunt that reached nothing returns `status: failed`, never `done`. A hunt that
      reached the app runs at least one charter: the loop sends back a `done` whose report says
      `charters: 0/…` while the order carried `launch_cmd` or `app_url`.
-  ✅ EVAL-FEATURE-<slug>.md exists with verdict: PASS
+  ✅ EVAL-FEATURE-<slug>.md exists with verdict: PASS — or the order says the run was not evaluated
   ✅ if discovery/ledger.md exists: ledger.feature == <feature> (read-only context check —
      a missing ledger is fine; the loop creates it when your findings land)
-SOFT:
-  ⚠️ any usecases/UC-*.md has `## Test Surface`?
-     NO → DEGRADED MODE:
-       "Test Surface absent — derivable cases (boundaries, error codes, no-go breaches)
-        were never systematically probed. Lenses ① and ⑤ will widen to compensate
-        (charters tagged [derivable-fallback]). Better: run
-        a plan spec step in `retrofit-surface` mode + one evaluator pass first, then hunt
-        with a narrower charter. Continue degraded? [y/n]"
-     Degraded is first-class, not an error — for old specs, a degraded hunt beats no hunt.
 Questions: max 2. The standing one: "Any areas OUT OF BOUNDS for exploratory testing?
 (e.g. real payments, real emails, production data)" — out-of-bounds areas are excluded
 from charters and listed in the report, never silently skipped.
@@ -104,7 +97,6 @@ If there is no PASS verdict yet, say so and stop — QA before PASS is the evalu
 App       : [url] ✅ reachable
 EVAL      : EVAL-FEATURE-[slug].md — PASS (dims: [...])
 Ledger    : [✅ feature match | absent — the loop will create it]
-Surface   : [present | ABSENT → degraded mode]
 Out-of-bounds? (max 2 questions) …
 ```
 
@@ -114,14 +106,14 @@ Out-of-bounds? (max 2 questions) …
 
 A **charter** is a hunting ground + a mission — NOT a test case (test cases are the
 derivable tier; writing them here would re-do the plan step's job badly). Generate charters by
-crossing the UC tree with the **six fixed lenses**, then subtract covered territory.
+crossing the plan's requirements and flows with the **six fixed lenses**, then subtract covered territory.
 
 | Lens | Mission | Typical prey |
 |---|---|---|
 | ① Boundary overflow | Inputs the contract never bounded | very long strings, unicode/emoji, 0/negative where unstated, paste-bombs, huge files |
 | ② Concurrency | Same action, twice, at once | double-submit, two tabs editing one aggregate, rapid re-click on mutation CTAs |
 | ③ State interruption | Break the flow mid-stride | refresh mid-wizard, back button after submit, session expiry mid-form, network drop on save |
-| ④ Cross-UC journey | Chain UCs end-to-end | create→edit→delete→recreate same entity; output of UC-A as adversarial input to UC-B |
+| ④ Cross-requirement journey | Chain flows end-to-end | create→edit→delete→recreate same entity; output of one flow as adversarial input to the next |
 | ⑤ No-go probing | Is the excluded path truly absent? | direct URLs, API calls bypassing the UI, role escalation to no-go'd features |
 | ⑥ Data residue | What survives that shouldn't? | deleted data via old links/exports, prior-session state bleeding, cache after logout |
 
@@ -136,9 +128,9 @@ Tag every finding with its lens by name — `boundary`, `concurrency`, `interrup
 - Good: "What happens to the order record if the user refreshes the page after clicking
   Confirm but before the server responds?" → one specific risk, concrete mission,
   achievable in one session, requires a running app to test.
-- Too broad: "Test the checkout flow" → maps 1:1 with a UC; that is the evaluator's job.
+- Too broad: "Test the checkout flow" → maps 1:1 with a requirement; that is the evaluator's job.
 - Too narrow: "Verify the Confirm button is disabled after click" → this is a derivable
-  test case; it belongs in `## Test Surface`, not a charter.
+  test case; it belongs in the plan's Cases, not a charter.
 A charter is a license to deviate within a hunting ground; a test case is a script.
 
 ```
@@ -147,18 +139,14 @@ Q1.0  Read team guidelines: the file at `payload.kb_rules_path` (if present; abs
       mid-form keeps surfacing"). Steering, never spec and never a verdict: use them to
       PRIORITIZE charters within the six fixed lenses — never to add a seventh lens, skip
       covered-territory subtraction, or promote a finding on their say-so. Absent = none recorded.
-Q1.1  Parse EVAL-*.md → covered set: every TS row probed (test-surface-conformance
-      section) + every AC/Done-when graded (spec-conformance section).
-Q1.2  Per UC × lens: draft a charter ONLY where the covered set leaves territory.
-      Lens ⑤ vs Test Surface D4: TS-NOGO rows probe the no-go AS SPECIFIED; the charter
-      hunts UNSPECIFIED breach routes (other URLs, API bypass, role tricks) — overlap
-      with a probed row = drop the charter.
-Q1.3  Degraded mode: add [derivable-fallback] charters for the uncovered derivable tier
-      (lens ① boundary basics; lens ⑤ no-go-as-specified) — tagged so GATE Q1 sees
-      exactly which bulk is owed to the missing surface.
-Q1.4  Drop charters touching Q0 out-of-bounds areas; list them in the report as
+Q1.1  Parse EVAL-*.md and the plan → covered set: every case the evaluator graded, and every
+      case the plan marks n/a with its reason (a reason you can break is a charter).
+Q1.2  Per requirement × lens: draft a charter ONLY where the covered set leaves territory.
+      Lens ⑤: the plan's cases probe a no-go AS SPECIFIED; the charter hunts UNSPECIFIED breach
+      routes (other URLs, API bypass, role tricks) — overlap with a graded case = drop the charter.
+Q1.3  Drop charters touching Q0 out-of-bounds areas; list them in the report as
       "excluded (out of bounds)".
-Q1.5  Time-box each charter (default 1 session unit ≈ one focused pass; a charter that
+Q1.4  Time-box each charter (default 1 session unit ≈ one focused pass; a charter that
       wants more must say why).
 ```
 
@@ -170,11 +158,11 @@ The scope hammer applied to QA itself — the Hunter's appetite is as fixed as e
 else's.
 
 ```
-⏸ GATE Q1 — Charter Review               [DEGRADED MODE]   ← shown only when degraded
-Charters: [N] ([D] derivable-fallback) · est: [N] session units
-  C-01 [①boundary]  UC-04 amount field beyond contract silence …
-  C-02 [②concurr]   UC-04 double-submit Confirm …
-  C-03 [⑤no-go]     export via unauthenticated direct URL …      [derivable-fallback]
+⏸ GATE Q1 — Charter Review
+Charters: [N] · est: [N] session units
+  C-01 [①boundary]  REQ-4 amount field beyond contract silence …
+  C-02 [②concurr]   REQ-4 double-submit Confirm …
+  C-03 [⑤no-go]     export via unauthenticated direct URL …
   …
 Excluded (out of bounds): [list from Q0]
 Question (max 1): "Cut or add any charters? (ids / add <desc> / none)"
@@ -210,14 +198,14 @@ Per charter:
 
        { "marker": "~",
          "lens": "②concurrency",
-         "line": "[QA-NNN] [UC-04] Double-click \"Confirm\" creates 2 orders",
+         "line": "[QA-NNN] [REQ-4] Double-click \"Confirm\" creates 2 orders",
          "repro": "<numbered steps, shortest path>",
          "severity_hint": "data-integrity | boundary-breach | ux-degradation | cosmetic",
          "test_gap": "unit | integration | exploratory-only" }
 
        Always `~` — the loop appends these to the discovery ledger verbatim; you never open
        the ledger file. severity_hint is the Hunter's advice to triage — the promotion
-       decision is PO/TL's at SHIP S.0, never made here.
+       decision is PO/TL's at the Cut-List Review, never made here.
        test_gap is advisory for reconciliation: unit = a targeted unit test would have
        caught this; integration = a cross-layer test would; exploratory-only = only
        discoverable through live session dynamics.
@@ -264,12 +252,12 @@ in ways a spec author wouldn't think to write down.
   Cookies → Delete) then attempt to submit — graceful redirect or silent failure?
 - Tab sleep: leave the tab idle for 10–15 minutes, return, and try a mutation
 
-**④ Cross-UC journey** — chain UCs end-to-end
+**④ Cross-requirement journey** — chain flows end-to-end
 - Create → Edit → Delete → Re-create the same entity with the same name/ID — does
   the second Create fail with an ID collision, ghost the deleted record, or succeed?
-- Use the output of UC-A as adversarial input to UC-B: if UC-A allows a 500-char name,
-  does UC-B's display truncate, wrap, or break layout?
-- Partial completion of UC-A → switch to UC-B → return to UC-A — is the partial state
+- Use the output of flow A as adversarial input to flow B: if flow A allows a 500-char name,
+  does flow B's display truncate, wrap, or break layout?
+- Partial completion of flow A → switch to flow B → return to flow A — is the partial state
   saved, cleared, or corrupted?
 
 **⑤ No-go probing** — is the excluded path truly absent?
@@ -317,22 +305,21 @@ hammered out at GATE Q1 (not hunted): […]
 
 ## Shaping-quality signal (advisory, for the PO — next cycle's input)
 - lens ⑤ findings ≈ No-gos written loosely (breach routes left open)
-- lens ④ findings ≈ UC decomposition cut too disjointly (journeys fall in the seams)
-- lens ① in degraded mode ≈ owed to the missing Test Surface, not to shaping
+- lens ④ findings ≈ requirements cut too disjointly (journeys fall in the seams)
 
 ## Session notes
 [per charter: what was tried, unconfirmed observations, open scents]
 ```
 
 No verdict line exists in this file by design. The Hunter's last words:
-`✅ hunt complete — [N] findings (all ~) → ledger · triage at SHIP S.0 / GATE L4.`
+`✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4.`
 
 ---
 
 ## Invocation
 
 ```bash
-/qa-edge-hunter --feature checkout-vnpay --spec shapeup/checkout-vnpay/spec/ --app http://localhost:3000
+/qa-edge-hunter --feature checkout-vnpay --feature checkout-vnpay --app http://localhost:3000
 # (--eval/--ledger default to the conventional paths under the LOCAL root .shapeup/<feature>/)
 
 # Escape hatch
@@ -349,7 +336,7 @@ No verdict line exists in this file by design. The Hunter's last words:
 ▶ Phase Q1  Charter Map        ⏸ GATE Q1 Charter Review
 ▶ Phase Q2  Hunt — C-01 ✅ C-02 🔍 …   (findings stream to ledger live)
 ▶ Phase Q3  Report
-✅ hunt complete — [N] findings (all ~) → ledger · triage at SHIP S.0 / GATE L4
+✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4
 ```
 
 ---
@@ -367,7 +354,6 @@ No verdict line exists in this file by design. The Hunter's last words:
 6. **Never run on FAIL.** Conformance first; edges after.
 7. **Never invent severity from code reading.** Every finding has a live repro on the
    running app.
-8. **Never gate on Test Surface.** Its absence degrades the hunt; it never blocks it.
 9. **Never call something gone from one tree read.** A DOM/layout dump has no concept of
    what covers a node — rule out an overlay (keyboard, dialog, sheet, toast) before an
    absence counts as reproduced (H.2).

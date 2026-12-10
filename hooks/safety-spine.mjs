@@ -30,7 +30,7 @@
 // Contract: PreToolUse stdin JSON { tool_name, tool_input:{ command | file_path | edits[] }, cwd }.
 // Deny via { hookSpecificOutput: { hookEventName, permissionDecision:"deny", permissionDecisionReason } }.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
 import { logPathology as logPathologyRow } from "./sandbox-guard.mjs";
 import { globToRegExp } from "../kernel/core/fence.mjs";
@@ -257,9 +257,38 @@ export function classifyCommand(command, overrides) {
   return { deny: false };
 }
 
+/**
+ * The files a command writes through a heredoc (`cat > f <<EOF`, `tee f <<EOF`) that land inside the project and
+ * outside the run trace. Heredoc bodies are skipped, so a script that merely contains `<<` or `>` is not read as one.
+ * @returns {string[]} The offending targets; [] when there is none, or none can be resolved.
+ */
+export function heredocWrites(command, cwd, root) {
+  const lines = String(command ?? "").split("\n"), hits = [];
+  for (let i = 0; i < lines.length; i++) {
+    const open = lines[i].match(/(?<!<)<<(?!<)-?\s*(["']?)([A-Za-z_]\w*)\1/);
+    if (!open) continue;
+    const targets = [
+      ...lines[i].matchAll(/(?<![0-9&<>])>{1,2}(?!&)\s*(["']?)([^\s"'<>|;&()]+)\1/g),
+      ...lines[i].matchAll(/\btee\s+(?:-\w+\s+)*(["']?)([^\s"'<>|;&()-][^\s"'<>|;&()]*)\1/g),
+    ].map((m) => m[2]);
+    for (const t of targets) {
+      if (t.includes("$") || t.startsWith("/dev/")) continue;
+      const abs = resolve(cwd, t);
+      if (abs.startsWith(`${root}/`) && !abs.startsWith(`${join(root, LOCAL)}/`)) hits.push(t);
+    }
+    while (i + 1 < lines.length && lines[i + 1].trim() !== open[2]) i++;
+    i++;
+  }
+  return hits;
+}
+
+/** A kernel command only the session driving a run issues; looking at a run (`run status`, `plan check`) is not one. */
+const DRIVES_A_RUN = /kernel\/harness\.mjs["']?\s+(init\s+run|order\s+open|gate\s|plan\s+next)/;
+const driverFile = (root) => join(root, LOCAL, "run-session");
+
 // --- hook entry ------------------------------------------------------------------
 
-const HOOK_TOOLS = new Set(["Bash", "Read", "Write", "Edit", "MultiEdit"]);
+const HOOK_TOOLS = new Set(["Bash", "Read", "Write", "Edit", "MultiEdit", "AskUserQuestion"]);
 
 function extractPaths(toolInput) {
   const paths = [];
@@ -316,6 +345,28 @@ async function main() {
       payload: denyPayload("PreToolUse", `Safety spine (${category}) — ${reason}`, host),
     });
   };
+
+  // The write fence reads the edit tools. A builder that writes its files through a heredoc goes round it, so while a
+  // build is in flight the builder is sent back to the tools the fence can see. Only the builder, only then.
+  if (p.tool_name === "Bash" && /(^|:)task-executor$/.test(p.agent_type ?? "") && existsSync(join(root, LOCAL, "active-order"))) {
+    const hits = heredocWrites(p.tool_input?.command, cwd, root);
+    if (hits.length) deny("heredoc-write", `write ${hits.join(", ")} with the Write or Edit tool: the write fence sees those, and a heredoc goes round it.`, { path: hits[0] });
+  }
+
+  // Remember which session drives the run, from the commands only that session issues.
+  if (p.tool_name === "Bash" && p.session_id && DRIVES_A_RUN.test(p.tool_input?.command ?? "")) {
+    try { mkdirSync(join(root, LOCAL), { recursive: true }); writeFileSync(driverFile(root), String(p.session_id)); } catch { /* the question rule then fails open */ }
+  }
+
+  // A run is unattended and never waits for a person: its own session's questions go to the gate agent. Refused only
+  // when both facts are on disk — a run is open AND this session is the one driving it — so a pointer a dead run left
+  // behind never stops another session from asking.
+  if (p.tool_name === "AskUserQuestion") {
+    let driver = null;
+    try { driver = readFileSync(driverFile(root), "utf8").trim(); } catch { /* nobody has driven a run here */ }
+    if (!existsSync(join(root, LOCAL, "active-scope")) || !p.session_id || driver !== String(p.session_id)) defer("this session drives no open run — a question to the user is permitted", "ask-open");
+    deny("no-ask", "a run is open and never waits for a person: put the question to the gate agent (`shapeup-sdlc-plugin:gate-agent`), or close the run `escalated` if it cannot go on.", {});
+  }
 
   if (p.tool_name === "Bash") {
     const command = p.tool_input?.command || "";

@@ -30,7 +30,7 @@ const lensOf = (tag) => {
  */
 export function signalsFor(cwd, slug, order) {
   const out = new Set();
-  const m = /\/r(\d+)-a(\d+)$/.exec(order?.order_id ?? "") ?? /\/[a-z]+-r(\d+)/.exec(order?.order_id ?? "");
+  const m = /[/-]r(\d+)-a(\d+)$/.exec(order?.order_id ?? "") ?? /\/[a-z]+-r(\d+)/.exec(order?.order_id ?? "");
   const round = Number(order?.payload?.round ?? m?.[1] ?? 0); const attempt = Number(m?.[2] ?? 0);
   if (round >= 2) out.add("round.ge2");
   if (attempt >= 2) out.add("attempt.ge2");
@@ -39,7 +39,7 @@ export function signalsFor(cwd, slug, order) {
   if (order?.operation !== "fix" && round < 2) return [...out].sort();
 
   const sc = order?.payload?.scope_contract;
-  const scope = (typeof sc === "string" ? basename(sc, ".md") : sc?.scope_id) || null;
+  const scope = order?.payload?.slice || (typeof sc === "string" ? basename(sc, ".md") : sc?.scope_id) || null;
   const t = rows(trialsPath(cwd, slug)).filter((r) => !scope || r.scope_id === scope);
   const last = t.at(-1);
   if (last && last.status !== "kept") {

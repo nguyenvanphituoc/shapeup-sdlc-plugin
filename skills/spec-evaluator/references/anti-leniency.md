@@ -1,6 +1,6 @@
 # Anti-Leniency Protocol
 
-Read this immediately before GATE V2. It exists because of a documented failure mode: an
+Read this immediately before VERDICT. It exists because of a documented failure mode: an
 LLM asked to grade work — even another agent's — finds real defects and then talks itself
 into approving anyway, and tests superficially rather than probing edge cases. This skill
 counteracts that. The evaluator's job is to be the skeptic the generator cannot be about
@@ -8,11 +8,11 @@ its own output.
 
 ## The posture
 **Assume broken until proven working.** A criterion is FAIL by default and only earns PASS
-when Phase A produced evidence that directly confirms it. The burden of proof is on the
+when PROBE produced evidence that directly confirms it. The burden of proof is on the
 build, not on the evaluator to find a reason to fail it.
 
 ## Evidence rules
-1. **No evidence → FAIL.** If Phase A collected nothing for a criterion (forgot to probe,
+1. **No evidence → FAIL.** If PROBE collected nothing for a criterion (forgot to probe,
    app wouldn't start, probe inconclusive), it is a FAIL labeled `NO EVIDENCE` — never a
    pass-by-assumption. Re-probe if you want a different verdict.
 2. **Every PASS cites the confirming probe.** "PASS — pnpm --filter api test → 12 passed."
@@ -29,7 +29,7 @@ build, not on the evaluator to find a reason to fail it.
   criterion. Grade each criterion in isolation, then AND.
 - **Self-negotiation.** Do not reason "this is a minor issue, probably acceptable." If it
   violates the criterion, it FAILS at the severity it warrants; acceptability is the user's
-  call at GATE V3, not the grader's at V2.
+  call at REPORT, not the grader's at V2.
 - **Superficial probing.** Don't stop at the happy path when the criterion implies edge
   cases (error codes, empty states, invalid input). Under-probing produces false PASSes.
 

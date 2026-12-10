@@ -45,10 +45,10 @@ Workers never write boards, ledgers, or run-state. Everything a worker used to w
 
 | Field | Purpose |
 |---|---|
-| `worker` | One of the 4 enumerated worker skills — the order names its own destination — or `building`, the loop itself, on a fence-only `plan` order no sub-agent answers |
+| `worker` | One of the 3 enumerated worker skills — the order names its own destination — or `building`, the loop itself, on a fence-only `plan` order no sub-agent answers |
 | `operation` | The caller knows the pipeline position, the worker never re-derives it |
 | `substrate` | The write contract for this order — data the fence enforces, not prose asking the worker to behave |
-| `payload` | Worker-specific inputs, as paths where a path will do: scope contract, tasks, prior decisions, digested errors, KB rules path |
+| `payload` | Worker-specific inputs, as paths where a path will do: the slice and its plan, prior decisions, digested errors, KB rules path |
 
 ### WorkResult (out) — key fields
 
@@ -72,23 +72,25 @@ All of them are deliberately **fail-open** when there is nothing to verify (no a
 
 **The pointer is the single point of failure.** The fence is enforced only while the pointer exists on disk, and with no pointer every write is allowed. So the loop arms and retires it through `harness order`, which reads the pointer back and refuses an order that is not parseable, and a close that cannot retire it says so. The tests arm the fence through the same command, so a fixture cannot pass by writing a pointer the loop never would.
 
-> **Why the fence reads the order, not the scope contract.** Reading the order makes the write contract the loop wrote the same one the hook enforces, for every operation — build, orient, evaluate, hunt, plan — with no per-operation code. The cost is that a substrate the loop writes by hand is only as right as the loop's copy of the contract; the fence still holds the worker to whatever is written.
+> **Why the fence reads the order, not the plan.** Reading the order makes the write contract the loop wrote the same one the hook enforces, for every operation — build, orient, evaluate, hunt, plan — with no per-operation code. The cost is that a substrate the loop writes by hand is only as right as the loop's copy of the contract; the fence still holds the worker to whatever is written.
 
 ## 3.2a — The dispatch receipt (PostToolUse, records only)
 
 `dispatch-receipt.mjs` has no deny path. After a dispatch that names an order, it appends `{order_id, run_id, worker_declared, skill_invoked, dispatch_ok, agent_id, agent_type, usage, model_requested, at}` to `.shapeup/<slug>/receipts/dispatch.jsonl`. The agent is the one the host reports (`agentType`), or, for a background launch whose result carries only an id, the name the accepted call carried; a failed launch names nobody and leaves no row. The host-measured tokens, duration and model are copied as given — a figure the host did not give stays null, never zero — and `model_requested` is the model the call itself asked for (null when it carried none and the agent inherited the session's). The Ship Sign-off gate reads `usage.model` per role against the launch record: an `exec` or `eval` worker that ran below the model floor refuses `ship`; any other difference is written into the gate's row. The row exists because a dispatch that fails is answered by the sub-agent improvising the craft, which every other check accepts: the receipt's *existence* is the only evidence the shipped worker ran, so the loop counts an attempt against it.
 
-## 3.2d — The run receipt and the gate answer set
+## 3.2d — The run receipt and the gate answers
 
-`harness init run` is the act that makes "a run started" a fact on disk. It refuses a model below the floor (`exec` and `eval`: sonnet or above) and a plugin copy whose worker roster does not resolve, then writes `receipt.json` (the run id, the intake's digest, the plugin copy), `run-args.json` (the launch record: models, budgets, answer set, skip switches), `intake.md`, the `active-scope` pointer, and the Intake & Config gate ledger row. A run already open is refused (exit 3) and keeps its record; `--force` resolves every order nobody answered with a self-labelled abandoned marker, retires the fence's pointer and writes a fresh record.
-
-`harness gate --resolve <id>` resolves a gate from an answer set — a preset (`ci`, `guarded`, `interactive`) or a file (`gate --init` writes one naming who authorised it) — or from a live PO answer, and appends a row naming the source to `gates.jsonl`. Exit 0 crossed, 4 stop for the PO, 5 abort. An answer set chooses among the answers a gate allows and never supplies the evidence that makes one allowed: The Round Close gate narrows `proceed` to `ask` over a board with no tasks, and the Ship Sign-off gate narrows `ship` to `ask` unless the census file on disk carries a verdict that clears the run.
+Opening a run writes the receipt and the launch record. A gate is resolved by `gate --resolve <id>` with either `--answer` (the gate agent, under its own name) or `--auto` (the kernel, over evidence nothing contests). Both go through the same evidence rules, and the row records the source.
 
 ## 3.2f — T0 and the ratchet
 
-`harness verify t0 <scope-contract> --round R --attempt A` runs the scope's fixture commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
+`harness verify t0 plan.md --slice <id> --round R --attempt A` runs the scope's fixture commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
 
 The ratchet decides whether the attempt's tree survives: the score (fixtures passed of total) is compared with the last kept attempt, and the tree moves forward only on strict improvement — **including red-but-improved**, which is the point. A kept attempt snapshots the working tree under a shadow ref (`git stash create`); a reverted one restores the scope's own files from it, bounded by the scope's substrate. The limit is real: the snapshot holds **tracked files only**, so a file an attempt *created* is not in it and a revert does not remove it — and an untracked edit is not rolled back. The exit code is not the branch selector: a kept red-but-improved attempt exits 1, so a caller reads `status` from the JSON.
+
+## 3.2g — One workflow and one plan
+
+Every pitch takes the same steps. `shapeup/<slug>/plan.md` holds five tables (requirements, cases, flows, slices, risks); `harness plan check` reads the cross-table rules, `verify t0 --slice` witnesses one slice, and `order open` refuses an order that reaches outside its slice or runs before the slices it depends on are green. `harness gate --auto` answers a gate with the source `mechanical` when the evidence on disk is enough and nothing contests it, and otherwise hands it to the gate agent. `harness run` carries the report, the status, the setup probe and the served app. 
 
 ## 3.3 — Two storage roots
 
@@ -97,8 +99,8 @@ this need to survive a `git pull` by a teammate, or can it be rebuilt from what'
 
 | Root | Scope | Contents |
 |---|---|---|
-| **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, framing, breadboard, baseline, glossary), `spec/` (domain model, use cases, contracts, ux-behavior, scope-summary), `scopes/*.md`, `wiring-map.md`, `project-profile.md`, `requirements.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/<skill>.md` |
-| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `close.json`, `orient/`, `tasks/` (the board), `working/` (spec analysis that is not contract), `orders/` + `results/` (the envelope port), `t0/verdicts/` + `trials.jsonl`, `receipts/dispatch.jsonl`, `evaluation/`, `qa/`, `discovery/ledger.md`, `gates.jsonl`, `run-args.json` (the launch record), and — at the `.shapeup/` root, outside any slug — `active-scope`, `active-order`, `decisions.jsonl`, `metrics/*.jsonl`, `gate-answers.json`, `safety-overrides.json` |
+| **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, framing, breadboard, baseline, glossary), `plan.md`, `project-profile.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/` |
+| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `close.json`, `orders/` + `results/` (the envelope port), `t0/verdicts/` + `trials.jsonl`, `receipts/dispatch.jsonl`, `evaluation/`, `qa/`, `discovery/ledger.md`, `gates.jsonl`, `run-args.json` (the launch record), `warm.json`, `override.md`, and — at the `.shapeup/` root — `active-scope`, `active-order`, `decisions.jsonl`, `metrics/*.jsonl`, `safety-overrides.json` |
 
 The rule: **prose is the team's, structured data is the machine's.** The three
 contracts are the named exception — they are structured, but they are also low-level design a
@@ -108,10 +110,6 @@ which is a team property. A third exception once covered the migration bookkeepi
 upgrade path no longer migrates data, so it was withdrawn with its subject.
 
 The split matters operationally: a second developer who pulls a branch mid-run has the SHARED
-spec but no LOCAL board — the loop sees the committed spec tree and no board, and plans the board again from the tree rather than treating a missing file as a broken run. They also see no run
-evidence until the run ends: `REPORT.md` is written once, by the loop, before the Ship Sign-off gate and carries the verdict, QA
-findings, T0 summary and adjudicated decisions, so the deliverable tier gets the conclusions
-without the per-attempt churn.
 
 ## 3.4 — Distribution: one source, one runtime
 
@@ -135,11 +133,11 @@ contract (`scripts/FROZEN.md`): they may never be renamed or moved.
 
 ## 3.5 — What was removed, and where its job went
 
-An earlier design put a scripted decision engine between the loop and the files: a compiler that built every order, a single writer that applied every result, a state machine that answered "what next", a spec lint, a round build gate, a ship-report generator and a census check. A measured comparison on a three-scope pitch found the scripted sequencing completed 2 of 2 runs and the same loop reading its own phase table completed 0 of 1 at 59% higher cost. The engine was removed anyway, on the PO's decision, to leave the plugin with the five mechanisms above; the decision and the measurement are in [the v4 report](v4/report-v4-2026-11-08.md).
+An earlier design put a scripted decision engine between the loop and the files: a compiler that built every order, a single writer that applied every result, a state machine that answered "what next", a spec lint, a round build gate, a ship-report generator and a census check. A measured comparison on a three-scope pitch found the scripted sequencing completed 2 of 2 runs and the same loop reading its own phase table completed 0 of 1 at 59% higher cost. The engine was removed anyway, on the PO's decision, to leave the plugin with the five mechanisms above; the decision is recorded in git history.
 
 | Was a script | Is now |
 |---|---|
-| order compiler | the loop writes the order from `resources/orders.md`; the substrate is copied from the scope contract |
+| order compiler | the loop writes the order from its templates; the substrate is the slice's files |
 | result ingest (single writer, send-back-once, attested-attempt census) | the loop checks the result with `verify envelope` and applies it; attempts are counted from the dispatch receipts |
 | "what next" state machine | the phase table in the `building` skill, read against the run's files |
 | spec lint at the board review | the planning step reads its own output back against the checklist; the tier rule is still refused at the write |
