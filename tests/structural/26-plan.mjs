@@ -168,4 +168,42 @@ export async function run(ctx) {
     put(cwd, "shapeup/w/plan.md", SLICED.replace("[b.mjs, b.test.mjs] | [S1]", "[a.mjs, b.mjs] | "));
     check(t0(["--slice", "S1"]).status === 2 && open("S1", ["a.mjs"]).status === 1, "two independent slices sharing a file: neither T0 nor the order accepts the plan");
   } finally { w.done(); }
+
+  section("plan — the build loop: what a round still has to build, and what the kernel will not answer over a FAIL");
+  const L = scratch("loop", { git: true });
+  try {
+    const cwd = L.dir;
+    const K = (a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n");
+    K(["init", "run", "--slug", "w", "--intake-text", "t", "--max-rounds", "2", "--attempts", "2"]);
+    put(cwd, "shapeup/w/plan.md", SLICED);
+    const next = (round) => K(["plan", "next", "--slug", "w", "--round", String(round)]).out;
+    const t0 = (slice, round, attempt) => K(["verify", "t0", "shapeup/w/plan.md", "--slice", slice, "--round", String(round), "--attempt", String(attempt)]);
+    const auto = (id, round, extra = []) => K(["gate", "--resolve", id, "--auto", "--slug", "w", "--round", String(round), ...extra]);
+    let n = next(1);
+    check(n?.ready.map((r) => r.slice).join() === "S1" && n.waiting.join() === "S2", "round 1 offers the slice with no dependency and holds the one behind it");
+    t0("S1", 1, 1); t0("S1", 1, 2);
+    n = next(1);
+    check(n.exhausted.join() === "S1,S2" && !n.ready.length, "a slice out of attempts takes the slices behind it with it, so the round can close instead of waiting for ever");
+    put(cwd, "a.mjs", "a\n"); put(cwd, "b.mjs", "b\n"); t0("S1", 1, 3); t0("S2", 1, 1);
+    check(next(1).done.join() === "S1,S2", "green slices are done");
+
+    const graded = (round, failing) => put(cwd, `.shapeup/w/results/evaluate-r${round}.json`, { verdict: { overall: failing ? "FAIL" : "PASS",
+      criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: c === failing ? "FAIL" : "PASS" })) } });
+    graded(1, "REQ-2.1");
+    check(auto("L3", 1, ["--verdict", "fail"]).out?.decision === "loop", "a failed round with budget left loops");
+    n = next(2);
+    check(n.ready.length === 1 && n.ready[0].slice === "S2" && n.ready[0].operation === "fix" && n.done.join() === "S1", "round 2 rebuilds the slice the verdict failed, although its checks are still green");
+    check(auto("L2", 2).status === 4, "Round Close will not cross round 2 before that slice is witnessed again");
+    t0("S2", 2, 1);
+    check(next(2).done.join() === "S1,S2" && auto("L2", 2).status === 0, "witnessed in round 2, the round closes");
+    graded(2, "REQ-2.1");
+    check(auto("L3", 2, ["--verdict", "fail"]).out?.decision === "stop", "the last round's FAIL stops");
+    put(cwd, ".shapeup/w/reports/hammer-census.json", { verdict: "ship-now" });
+    put(cwd, ".shapeup/w/results/hunt.json", { status: "done", discoveries: [] });
+    for (const [id, what] of [["QA", "hunt"], ["H", "cut list"], ["L4", "ship"]]) {
+      const r = auto(id, 2);
+      check(r.status === 4 && /not a pass/.test(r.out?.reason ?? ""), `the kernel never answers the ${what} over a failed verdict`);
+    }
+  } finally { L.done(); }
 }

@@ -57,6 +57,7 @@ On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `
 ## The phases — do the first one whose condition holds, then read the files again
 
 There is one workflow: every pitch takes every row. A large one has a longer plan and more slices, not more rows.
+**The round R** is 1 plus the number of this run's Verdict rows answered `loop`: read it, never remember it.
 
 **Every gate is put to the kernel first, then to the gate agent. Never answer one yourself.** Run
 `K gate --resolve <GATE> --auto --slug <slug>` (with `--round R`, and `--verdict pass|fail` at L3): it answers
@@ -70,11 +71,11 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 |---|---|---|
 | 0 | `<run>/close.json` exists | the run has ended: report its `status` and `cause`, and stop. Reopening it is the PO's decision, taken after the run (`init run --force`) |
 | 1 | no `<spec>plan.md`, or GATE L1 not crossed | write the plan (`resources/plan/plan.md`); then GATE L1 (Plan Review) |
-| 2 | a slice is not green and not out of attempts, in round R (R starts at 1) | **build** it (below) |
-| 3 | every slice green or out of attempts, GATE L2 not crossed for R | GATE L2 (Round Close, round R) |
+| 2 | `K plan next --slug <slug> --round R` lists a slice under `ready` | **build** each (below), then ask again: finishing one frees the slices waiting on it |
+| 3 | `ready` is empty and GATE L2 not crossed for R | GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
 | 4 | no `results/evaluate-rR.json` (skipped under `noEval`) | **dispatch** `spec-evaluator` |
-| 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). On `loop`, round R+1 repeats 2 to 5 for the slices `K plan trace --slug <slug> --round R` lands the failures on; on `pass` go on; on `stop` go to 8 |
-| 6 | GATE QA not crossed | GATE QA (QA Edge Hunt) |
+| 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). `loop` starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
+| 6 | the last Verdict is a pass (or `not-evaluated` under `noEval`) and GATE QA not crossed | GATE QA (QA Edge Hunt). A failed build is not hunted |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |
 | 8 | no census file, or GATE H not crossed | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review) |
 | 9 | no `<spec>REPORT.md`, or GATE L4 not crossed | write the ship report (`resources/ship/report.md`); then GATE L4 (Ship Sign-off) |
@@ -106,20 +107,22 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
 
 ## Build a slice
 
-For slice `S` in round `R`, attempt `A` (start at 1): dispatch `task-executor` with operation `execute` (round 1, or `fix` with the verdict's bugs on later rounds),
-`payload.slice` = `S`, `payload.scope_contract` = `<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`.
-`K order open` refuses an order that reaches outside the slice or whose `depends_on` is not green. The worker runs
+`K plan next` names each ready slice with its attempt `A` and its operation (`execute`, or `fix` when the last verdict
+failed it). Dispatch `task-executor` with that operation, `payload.slice` = the slice, `payload.scope_contract` =
+`<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`; a `fix` also carries the failures
+`K plan trace --slug <slug> --round <R-1>` lands on this slice, as `payload.bugs`. `K order open` refuses an order that
+reaches outside the slice or whose `depends_on` is not green. The worker runs
 `K verify t0 "<spec>plan.md" --slice S --round R --attempt A` itself. After its result lands, **run the same command yourself** and read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
 
 | `status` | You |
 |---|---|
-| `kept`, overall green | the slice is green |
-| `kept`, red | attempt A+1 builds on this tree; fold the digested errors into the next order |
-| `reverted` or `crash` | attempt A+1; the tree was restored |
+| `kept`, overall green | the slice is done for this round |
+| `kept`, red | the next attempt builds on this tree; fold the digested errors into its order |
+| `reverted` or `crash` | the tree was restored; try again |
 
-A slice that reaches `attemptBudget` attempts without a green is **out of attempts**: stop building it, record it as a proposal for GATE H, and go on. It never stops the round.
-Slices that do not depend on each other share no file, so they may build at once, up to `maxParallelScopes`.
-Count an attempt from the dispatch receipts in `<run>/receipts/dispatch.jsonl`, not from your memory: a dispatch with no receipt did not run the shipped worker.
+`K plan next` counts the attempts: a slice at `attemptBudget` without a green, and every slice behind it, is listed
+`exhausted`. It never stops the round. Slices that are ready together share no file, so they build at once, up to
+`maxParallelScopes`. An attempt counts only when the dispatch receipts in `<run>/receipts/dispatch.jsonl` attest it.
 
 ## The breakers
 

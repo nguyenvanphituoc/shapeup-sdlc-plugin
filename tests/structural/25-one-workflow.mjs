@@ -72,7 +72,9 @@ export async function run(ctx) {
     check(auto("L3", ["--verdict", "pass"]).out?.decision === "pass", "a passing round is recorded as pass");
     check(auto("L3", ["--verdict", "fail"]).out?.decision === "loop", "a failed round with budget left loops");
     check(K(["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "9", "--verdict", "fail"]).status === 4, "and a round with no result is the gate agent's");
-    check(auto("QA").out?.decision === "run", "every run is hunted");
+    check(auto("QA").status === 4, "after a failed verdict nothing past the build is the kernel's to answer");
+    auto("L3", ["--verdict", "pass"]);
+    check(auto("QA").out?.decision === "run", "every passing run is hunted");
     check(auto("H").status === 4, "the cut list is not accepted before the census exists");
     put(cwd, ".shapeup/w/reports/hammer-census.json", { verdict: "ship-now" });
     put(cwd, ".shapeup/w/results/hunt.json", { status: "done", discoveries: [{ title: "x" }] });

@@ -8,12 +8,12 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { trials as trialsPath, sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
-import { readTrials } from "../core/t0.mjs";
+import { runTrials } from "./state.mjs";
 
 export { GATE_IDS };
 
@@ -229,10 +229,7 @@ export function roundClose(r, { cwd, slug }) {
   if (r?.gate !== "L2" || r?.status !== "ok" || r?.decision !== "proceed" || !slug) return undefined;
   let plan = null;
   try { plan = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")); } catch { /* no plan */ }
-  const runId = readRunId(cwd, slug);
-  const { green, red } = plan && hasSlices(plan)
-    ? sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId))
-    : { green: [], red: [] };
+  const { green, red } = plan && hasSlices(plan) ? sliceStates(plan, runTrials(cwd, slug)) : { green: [], red: [] };
   if (!green.length) {
     return ask(r, { refused: "proceed", unfinished_slices: red,
       reason: `GATE L2 cannot be answered "proceed": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });

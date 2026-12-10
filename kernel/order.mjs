@@ -24,10 +24,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
-import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot, trials as trialsPath } from "./shapeup/paths.mjs";
+import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot } from "./shapeup/paths.mjs";
 import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract, sliceDeps, sliceStates } from "./shapeup/plan.mjs";
-import { readTrials } from "./core/t0.mjs";
-import { readBreadboard } from "./plan.mjs";
+import { readBreadboard, runTrials } from "./shapeup/state.mjs";
 import { validate, SCHEMAS_DIR } from "./verify/envelope.mjs";
 import * as core from "./core/order.mjs";
 import { applyToOrder } from "./shapeup/kb.mjs";
@@ -79,8 +78,7 @@ function sliceRefusal(cwd, slug, orderPath) {
   const mine = new Set(contract.allowed_file_substrate);
   const wide = [...(order.substrate?.allowed ?? []), ...(order.substrate?.shared ?? []), ...(order.substrate?.append_only ?? [])].filter((f) => !mine.has(f));
   if (wide.length) return `slice ${id} owns ${[...mine].join(", ")}; the order also asks to write ${wide.join(", ")}`;
-  const runId = readRunId(cwd, slug);
-  const { green } = sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId));
+  const { green } = sliceStates(plan, runTrials(cwd, slug));
   const waiting = sliceDeps(plan, id).filter((d) => !green.includes(d));
   return waiting.length ? `slice ${id} depends on ${waiting.join(", ")}, not green yet: build and witness ${waiting.length > 1 ? "them" : "it"} first` : null;
 }

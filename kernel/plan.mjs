@@ -2,36 +2,37 @@
 // PLAN — `plan check`: read the one planning artifact and say what is wrong with it.
 //
 //   harness.mjs plan check --slug <slug> [--cwd <dir>] [--breadboard <path>]
+//   harness.mjs plan next  --slug <slug> --round <n> [--cwd <dir>]   what round n still has to build
 //   harness.mjs plan trace --slug <slug> --round <n> [--cwd <dir>]   the verdict, by slice, and the ungraded cases
 //
 // EXIT CODES  0 well formed · 1 problems (JSON on stdout names the rule each breaks) · 2 usage
-import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
-import { sharedRoot, breadboard as stagedBreadboard, resultsDir } from "./shapeup/paths.mjs";
+import { resultsDir } from "./shapeup/paths.mjs";
+import { readText as read, planText, readBreadboard, buildState } from "./shapeup/state.mjs";
 import { planProblems, parsePlan, openRisks, traceVerdict } from "./shapeup/plan.mjs";
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs plan <check|trace> --slug <slug> [--cwd <dir>] [--breadboard <path>] [--round <n>]",
-  _: { arity: 1, max: 1, name: "check | trace" },
+  usage: "harness.mjs plan <check|trace|next> --slug <slug> [--cwd <dir>] [--breadboard <path>] [--round <n>]",
+  _: { arity: 1, max: 1, name: "check | trace | next" },
   round: { type: "int", min: 1 },
   cwd: { type: "path" }, slug: { type: "str", required: true }, breadboard: { type: "path" },
 };
 
-const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return null; } };
-
-/** The breadboard of a run: the copy staged when it opened, else the committed one; null when the pitch has none. */
-export const readBreadboard = (cwd, slug) => read(stagedBreadboard(cwd, slug)) ?? read(join(sharedRoot(cwd, slug), "shaping", "breadboard.md"));
-
 export function cli(rawArgv) {
   const args = runArgs(ARGV_SPEC, rawArgv);
   const cwd = args.cwd || process.cwd();
-  const root = sharedRoot(cwd, args.slug);
-  const md = read(join(root, "plan.md"));
-  if (!["check", "trace"].includes(args._[0])) { console.error(ARGV_SPEC.usage); process.exit(2); }
+  const md = planText(cwd, args.slug);
+  if (!["check", "trace", "next"].includes(args._[0])) { console.error(ARGV_SPEC.usage); process.exit(2); }
   if (md === null) {
     console.log(JSON.stringify({ ok: false, problems: [{ rule: "no-plan", detail: "there is no plan.md for this slug" }] }, null, 2));
     process.exit(1);
+  }
+  if (args._[0] === "next") {
+    const state = buildState(cwd, args.slug, args.round ?? 1);
+    if (state === null) { console.error("plan next: the plan has no Slices table"); process.exit(2); }
+    console.log(JSON.stringify({ round: args.round ?? 1, ...state }, null, 2));
+    process.exit(0);
   }
   if (args._[0] === "trace") {
     const result = read(join(resultsDir(cwd, args.slug), `evaluate-r${args.round ?? 1}.json`));
