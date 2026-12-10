@@ -35,3 +35,5 @@ has earned, each with its evidence. Anything it lists is added by running that s
 rows 1–6) before the build; an empty list means build now. Cross GATE L1a, L1a.5 and L1b
 with `K lean gate --gate <id> --slug <slug>`: it answers mechanically (`source: mechanical`) or exits 4, and only
 then is the gate put to the gate agent (`resources/gates.md`). `--full` at launch sends every gate there.
+
+`resources/plan/templates/plan.tmpl.md` is the five-table form of this file that `K plan check` reads; this lean form stays in use until the workflow switches to it.

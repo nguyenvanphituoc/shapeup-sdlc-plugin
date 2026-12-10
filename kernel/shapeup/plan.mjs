@@ -1,0 +1,141 @@
+// plan — the one planning artifact, `shapeup/<slug>/plan.md`, and every rule the kernel can read off it.
+//
+// Five tables: what was asked (Requirements), how each clause behaves at its edges (Cases), what the user
+// touches and what that calls (Flows), what gets built in which files and in what order (Slices), and what
+// could sink it (Risks). One rule runs through them: an absence is stated, `n/a: <reason>`, never left blank.
+//
+// Pure over its inputs. Nothing here reads the disk or exits.
+import { parseContract } from "../core/contract.mjs";
+import { LOCAL } from "../lib/paths.mjs";
+
+/** Every requirement answers each of these, with a runnable check or a stated reason it does not apply. */
+export const CASE_KINDS = ["happy", "boundary", "invalid", "state", "failure"];
+
+export const PLAN_TABLES = { requirements: "Requirements", cases: "Cases", flows: "Flows", slices: "Slices", risks: "Risks" };
+const SIGNATURES = {
+  requirements: ["req", "clause"], cases: ["case", "req", "kind"], flows: ["place", "affordance"],
+  slices: ["slice", "reqs", "files"], risks: ["risk", "answer"],
+};
+
+const list = (v) => (v === undefined || v === null || v === "" ? [] : Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);
+const text = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? "")).trim();
+const NA = /^n\/a\b/i;
+/** `n/a: <reason>` — an `n/a` with nothing after it says nothing, and is not accepted. */
+const reasoned = (v) => /^n\/a\s*:\s*\S/i.test(text(v));
+const blankish = (v) => !text(v) || /^(—|-|tbd|todo|\?)$/i.test(text(v));
+
+/** Parse a plan's markdown. */
+export const parsePlan = (md) => parseContract(md, { tables: PLAN_TABLES, signatures: SIGNATURES });
+
+/** The risks that still have neither an answer nor a recorded cut: what keeps Plan Review from answering itself. */
+export function openRisks(plan) {
+  return list_(plan.risks).filter((r) => !NA.test(text(r.risk)) && blankish(r.answer) && blankish(r.cut)).map((r) => text(r.risk));
+}
+const list_ = (v) => (Array.isArray(v) ? v : []);
+
+/** Slice id → every slice it depends on, directly or not; `cycle` names one slice on a cycle, or null. */
+function closure(slices) {
+  const direct = new Map(slices.map((s) => [text(s.slice), list(s.depends_on).filter((d) => !NA.test(d))]));
+  const all = new Map();
+  let cycle = null;
+  const walk = (id, seen) => {
+    if (all.has(id)) return all.get(id);
+    if (seen.has(id)) { cycle = id; return new Set(); }
+    seen.add(id);
+    const out = new Set();
+    for (const d of direct.get(id) ?? []) { out.add(d); for (const e of walk(d, seen)) out.add(e); }
+    seen.delete(id);
+    all.set(id, out);
+    return out;
+  };
+  for (const id of direct.keys()) walk(id, new Set());
+  return { direct, all, cycle };
+}
+
+/**
+ * Everything wrong with a plan.
+ * @param {string} md - The plan's markdown.
+ * @param {{breadboard?: (string|null)}} [inputs] - The breadboard the pitch was shaped with, when there is one.
+ * @returns {Array<{rule:string, detail:string}>} [] when the plan is well formed.
+ */
+export function planProblems(md, { breadboard = null } = {}) {
+  const plan = parsePlan(md);
+  const out = [];
+  const bad = (rule, detail) => out.push({ rule, detail });
+
+  for (const [field, heading] of Object.entries(PLAN_TABLES)) {
+    if (!list_(plan[field]).length) bad("table-missing", `no rows under "## ${heading}"; a table that does not apply holds one row starting "n/a: <reason>"`);
+  }
+  const reqs = list_(plan.requirements), cases = list_(plan.cases), flows = list_(plan.flows), slices = list_(plan.slices);
+
+  const reqIds = new Set();
+  for (const r of reqs) {
+    const id = text(r.req);
+    if (!/^REQ-[\w.-]+$/.test(id)) bad("req-id", `a requirement's first cell is its id alone (REQ-<n>), got "${id}"`);
+    else if (reqIds.has(id)) bad("req-id", `${id} is listed twice`);
+    else if (blankish(r.clause)) bad("req-clause", `${id} states no clause`);
+    reqIds.add(id);
+  }
+
+  const caseIds = new Set();
+  for (const c of cases) {
+    const id = text(c.case), req = text(c.req), kind = text(c.kind);
+    if (!id || caseIds.has(id)) bad("case-id", `every case has its own id; "${id}" is empty or repeated`);
+    caseIds.add(id);
+    if (!reqIds.has(req)) bad("case-req", `case ${id} names ${req || "no requirement"}, which is not in Requirements`);
+    if (!CASE_KINDS.includes(kind)) bad("case-kind", `case ${id} has kind "${kind}"; the kinds are ${CASE_KINDS.join(", ")}`);
+    if (blankish(c.check) || (NA.test(text(c.check)) && !reasoned(c.check))) bad("case-check", `case ${id} needs a runnable check, or "n/a: <reason>"`);
+    else if (!NA.test(text(c.check)) && blankish(c.expect)) bad("case-check", `case ${id} runs a check and does not say what it expects`);
+  }
+  for (const req of reqIds) {
+    const mine = cases.filter((c) => text(c.req) === req);
+    const missing = CASE_KINDS.filter((k) => !mine.some((c) => text(c.kind) === k));
+    if (missing.length) bad("case-coverage", `${req} does not answer: ${missing.join(", ")} (a row with a check, or "n/a: <reason>")`);
+    if (!mine.some((c) => !blankish(c.check) && !NA.test(text(c.check)))) bad("case-unprovable", `${req} has no case with a runnable check, so nothing can prove it`);
+  }
+
+  const sliceIds = new Set();
+  for (const s of slices) {
+    const id = text(s.slice);
+    if (!id || sliceIds.has(id)) bad("slice-id", `every slice has its own id; "${id}" is empty or repeated`);
+    sliceIds.add(id);
+    const files = list(s.files);
+    if (!files.length) bad("slice-files", `slice ${id} names no file`);
+    for (const f of files) if (/[*?{}]/.test(f)) bad("slice-glob", `slice ${id} names "${f}": name the files, a glob hides how many there are`);
+    for (const r of list(s.reqs)) if (!reqIds.has(r)) bad("slice-req", `slice ${id} claims ${r}, which is not in Requirements`);
+    if (blankish(s.entry_call_site) || (NA.test(text(s.entry_call_site)) && !reasoned(s.entry_call_site))) bad("slice-entry", `slice ${id} needs the call site that reaches it from the entry point, or "n/a: <reason>"`);
+  }
+  for (const req of reqIds) if (!slices.some((s) => list(s.reqs).includes(req))) bad("req-unsliced", `${req} belongs to no slice, so nothing builds it`);
+
+  const { direct, all, cycle } = closure(slices);
+  for (const [id, deps] of direct) for (const d of deps) if (!sliceIds.has(d)) bad("slice-depends", `slice ${id} depends on ${d}, which is not a slice here`);
+  if (cycle) bad("slice-cycle", `the depends_on of ${cycle} leads back to itself`);
+  for (let i = 0; i < slices.length; i++) {
+    for (let j = i + 1; j < slices.length; j++) {
+      const a = text(slices[i].slice), b = text(slices[j].slice);
+      if (all.get(a)?.has(b) || all.get(b)?.has(a)) continue;
+      const other = new Set(list(slices[j].files));
+      const shared = list(slices[i].files).filter((f) => other.has(f));
+      if (shared.length) bad("slice-overlap", `slices ${a} and ${b} both write ${shared.join(", ")} and neither depends on the other: they could build at once and drop each other's edit`);
+    }
+  }
+
+  const flowless = flows.length === 1 && NA.test(text(flows[0].place));
+  if (flowless && !reasoned(flows[0].place)) bad("flow-na", `"n/a" in Flows needs its reason`);
+  if (!flowless) {
+    for (const f of flows) if (!sliceIds.has(text(f.slice))) bad("flow-slice", `flow ${text(f.place)} ${text(f.affordance)} names slice "${text(f.slice)}", which is not in Slices`);
+  }
+  if (breadboard) {
+    const wanted = [...new Set(String(breadboard).match(/\bU\d+(?:\.\d+)*\b/g) ?? [])];
+    const placed = new Set(flows.flatMap((f) => text(f.affordance).match(/\bU\d+(?:\.\d+)*\b/g) ?? []));
+    const cut = list_(plan.risks).filter((r) => !blankish(r.cut)).map((r) => `${text(r.risk)} ${text(r.cut)}`).join(" ");
+    for (const u of wanted) {
+      if (!placed.has(u) && !new RegExp(`\\b${u.replace(/\./g, "\\.")}\\b`).test(cut)) bad("flow-affordance", `the breadboard's ${u} has no Flows row and no recorded cut`);
+    }
+  }
+
+  String(md).split(/\r?\n/).forEach((line, i) => {
+    if (line.includes(`${LOCAL}/`) || /\bTASK-\d/.test(line)) bad("tier", `line ${i + 1} names a run-trace path or a board id; the plan is committed and neither resolves on another clone`);
+  });
+  return out;
+}

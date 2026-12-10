@@ -42,6 +42,7 @@ const MODULES = [
   "23-kb-checks.mjs",
   "24-codex-plugin.mjs",
   "25-lean.mjs",
+  "26-plan.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

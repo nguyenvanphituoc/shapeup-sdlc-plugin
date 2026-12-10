@@ -26,6 +26,7 @@
 //   gate                               An answer file with a source, not a vibe.
 //   lean     check · signals · gate    The default run: one plan file, mechanical gate answers (source `mechanical`),
 //                                      and the signals that earn a heavier step.
+//   plan     check                     The one planning artifact, read against every rule a script can read.
 //   init     run                       Opens a run, or refuses it (exit 3). Writes the receipt and
 //                                      the launch record, and refuses a model below the floor.
 //   attest   skill                     A worker reports which skill it loaded, labelled as its own word
@@ -57,6 +58,7 @@ export const ROUTES = {
   },
   gate: "./gate.mjs",
   lean: "./lean.mjs",
+  plan: { check: "./plan.mjs" },
   init: { run: "./init/run.mjs" },
   order: "./order.mjs",
   attest: { skill: "./attest.mjs" },

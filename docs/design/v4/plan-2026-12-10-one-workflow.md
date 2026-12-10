@@ -5,7 +5,7 @@
 | **Ngày** | 2026-12-10 |
 | **Baseline** | nhánh `docs/lean-loop-plan` tại `dbedc8b`. `npm test`: 623 check, 0 lỗi |
 | **Thay cho** | [plan vòng lặp lean](plan-2026-12-09-lean-loop.md): bỏ hai đường lean và `--full` |
-| **Trạng thái** | Đề xuất, chờ duyệt. Chưa sửa mã |
+| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1–S5 chưa làm; workflow đang chạy chưa đổi |
 
 ## 1. Vấn đề
 
