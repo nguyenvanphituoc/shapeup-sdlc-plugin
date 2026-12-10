@@ -1,0 +1,133 @@
+# Plan — một quy trình, một plan
+
+| | |
+|---|---|
+| **Ngày** | 2026-12-10 |
+| **Baseline** | nhánh `docs/lean-loop-plan` tại `dbedc8b`. `npm test`: 623 check, 0 lỗi |
+| **Thay cho** | [plan vòng lặp lean](plan-2026-12-09-lean-loop.md): bỏ hai đường lean và `--full` |
+| **Trạng thái** | Đề xuất, chờ duyệt. Chưa sửa mã |
+
+## 1. Vấn đề
+
+Bản lean thêm một đường rút gọn bên cạnh đường đầy đủ. Hệ quả đo được trên các run thật (sonnet, 2026-12-09 và 10, mỗi pitch một run):
+
+- Đường lean để lọt ca `NaN` của `lerp` mà bước Orient ở đường full bắt được.
+- Pitch `stats` khai một glob thay cho 20 file, nên tín hiệu leo thang không bật.
+- Ở pitch `auth`, bốn finding của QA không đến được gate agent.
+
+Khi độ đầy đủ phụ thuộc vào việc một tín hiệu đoán đúng, nó không được bảo đảm. Và mã phải nuôi hai nghĩa của cùng một workflow.
+
+## 2. Quy tắc
+
+1. **Một quy trình.** Mọi pitch đi cùng các bước, cùng các gate. Không có `--full`, không có đường rút gọn.
+2. **Một plan.** `shapeup/<slug>/plan.md` là artifact kế hoạch duy nhất được commit. Không spec tree, wiring map, scope contract, board hay `TASK-NNN` riêng.
+3. **Vắng mặt phải được nói ra.** Mục không áp dụng ghi `n/a: <lý do>`. Ô trống là lỗi.
+4. **Việc lớn hay nhỏ chỉ khác số dòng** trong plan, không khác số bước.
+5. **Một luật gate:** kernel trả lời khi bằng chứng trên đĩa đủ và không có tranh chấp; còn lại gate agent trả lời.
+
+## 3. Quy trình
+
+| Bước | Ra gì | Ai làm | Gate sau đó |
+|---|---|---|---|
+| Intake | receipt, launch record | kernel, loop | Intake & Config |
+| Plan (đọc code, spike, viết plan) | `plan.md` | loop | **Plan Review** |
+| Build, từng lát cắt | code | `task-executor` | Round Close |
+| Check | T0 theo lát cắt, rồi evaluator một lần mỗi round | kernel, `spec-evaluator` | Verdict |
+| Probe | finding kèm repro | `qa-edge-hunter` | QA Edge Hunt |
+| Ship | census, `REPORT.md`, close | loop | Cut-List Review, Ship Sign-off, Retro Ownership |
+
+Plan Review thay ba gate Orient Review, Wiring Review và Board Review. Đổi id gate chạm `GATE_IDS`, bảng "Gate names" trong `AGENTS.md` và ledger cũ.
+
+## 4. `plan.md`
+
+Frontmatter giữ: `schema_version`, `feature`, `entry_point`. Còn lại là bảng, parse bằng bộ đọc contract hiện có.
+
+| Bảng | Cột | Nguồn | Thay cho |
+|---|---|---|---|
+| Requirements | `req`, `clause`, `source` | `R` của shaping | `requirements.md` |
+| Cases | `case`, `req`, `kind`, `given`, `expect`, `check` | đọc code, spike | Orient, Test Surface, acceptance criteria |
+| Flows | `place`, `affordance`, `calls`, `slice` | `P#`, `U#`, `N#` của breadboard | `UC-*`, `ux-behavior`, affordance manifest |
+| Slices | `slice`, `reqs`, `files`, `depends_on`, `entry_call_site` | các bảng trên | `scopes/*.md`, wiring map, board |
+| Risks | `risk`, `answer` hoặc `cut` | rabbit hole, no-go của pitch | cut list rời |
+
+**Cases là phần bắt ca biên.** Mỗi REQ phải trả lời cả năm `kind`: `happy`, `boundary`, `invalid`, `state`, `failure`. Mỗi `kind` là một hoặc vài dòng có check chạy được, hoặc một dòng `n/a: <lý do>`. Với `lerp`, câu hỏi `invalid` buộc plan phải nói `NaN` ra sao. Đây là **giả thuyết**, kiểm ở S5.
+
+**Phòng khi giả thuyết sai:** người viết plan cũng là loop đang muốn đi tiếp. Orient bắt được `NaN` có thể vì nó là agent mới, không phải vì bước của nó. Nếu S5 không bắt được, bước Plan giao phần Cases cho một worker mới đọc pitch và code, và vẫn chỉ có một quy trình.
+
+## 5. Kernel kiểm plan
+
+Lệnh `plan check` thay phần lint mà hiện loop tự đọc và không script nào kiểm:
+
+- Mỗi REQ có đủ năm `kind`; mỗi dòng case có `check` hoặc `n/a` kèm lý do.
+- Mỗi REQ thuộc ít nhất một slice.
+- Mỗi `U#` của breadboard có một dòng Flows, hoặc nằm trong no-go.
+- `files` là tên file, không phải glob; hai slice không phụ thuộc nhau thì không chung file.
+- Slice nào cũng có `entry_call_site` hoặc `n/a: <lý do>`.
+- `depends_on` trỏ tới slice có thật và không vòng.
+- File committed không chứa đường dẫn run trace (luật tier hiện có).
+
+Gate Plan Review được kernel trả lời khi `plan check` sạch và bảng Risks không còn dòng nào chưa có `answer` hay `cut`.
+
+T0 và write fence làm việc theo lát cắt: `verify t0 plan.md --slice S1` chạy check của các case thuộc REQ của slice đó; substrate của order là cột `files` của slice. Ratchet, hash artifact và cách chạy lại fixture đỏ giữ nguyên.
+
+Hai gate còn lại đổi theo luật 5:
+
+- **Cut-List Review** đi qua gate agent khi có finding của QA, scope hết attempt, hoặc case không chứng minh được.
+- **QA Edge Hunt** luôn chạy. Số charter tỉ lệ với số dòng case. `--no-qa` giữ nguyên vì đó là quyết định ghi vào record, không phải một đường khác.
+
+## 6. Xoá và viết lại
+
+Mã ship hiện tại (`kernel/`, `hooks/`, `skills/`, `agents/`, `installer/`) là 20.686 dòng. Cột "hiện tại" đo được; cột "đích" là **ước lượng**, không phải cam kết.
+
+| Phần | Hiện tại | Làm gì | Đích |
+|---|---|---|---|
+| `skills/building/resources/plan/` | 4.062 | một hướng dẫn và một template | ≤ 500 |
+| `skills/spec-evaluator/` | 1.583 | viết lại để chấm theo Cases; gộp các dimension | ≤ 600 |
+| `skills/orient/` | 276 | nhập vào bước Plan (giữ lại nếu §4 cần) | 0 |
+| `kernel/lean.mjs` | 237 | tách: `plan check` giữ, `signals` bỏ, gate cơ học nhập vào resolver | ≤ 150 |
+| Schema: `UseCase`, `ScopeContract`, `ScopeBoard`, `TaskRef`, `WiringEntry`, `WiringMap`, `RequirementClause` | — | thay bằng schema của plan | — |
+| Board: `tasksDir`, luật "board rỗng", `tasks[]` trong order | — | xoá; Round Close đọc T0 theo slice | 0 |
+| `--full`, `full` trong launch record, signals | — | xoá | 0 |
+| `tests/structural/` | 2.597 | viết lại theo bề mặt mới, không vá test cũ | nhỏ hơn, không đặt số |
+
+Cộng các dòng có đích, bớt khoảng 4.900 dòng, tức **khoảng một phần tư** mã ship. Muốn đạt một nửa thì phải cắt tiếp ở chỗ plan này không đụng (`skills/shapeup/` 1.572 dòng, knowledge base, hỗ trợ Codex). Đó là bỏ tính năng, không phải gộp, nên để thành quyết định riêng.
+
+## 7. Cái giá
+
+- **Phá vỡ tương thích, bản 7.0.** Project đang dùng có `spec/`, `scopes/`, `wiring-map.md` đã commit.
+- **Việc nhỏ chậm hơn lean** (561 s với `lerp`) vì có Cases và QA. Chậm bao nhiêu chưa đo.
+- **Evaluator viết lại** làm mất các số đo trigger và acceptance đã có; chúng thuộc bản cũ và phải đo lại, không quy đổi.
+- **Plan một file có thể to** với pitch lớn. Chưa run nào thử một pitch có UI và nhiều lát cắt.
+
+## 8. Các stage
+
+Mỗi stage kết thúc với `npm test` xanh và `claude plugin validate . --strict` qua. Số check được phép giảm khi test bị xoá cùng tính năng; mỗi lần giảm ghi rõ check nào mất và vì sao.
+
+| Stage | Việc | Cổng |
+|---|---|---|
+| S0 | schema và template `plan.md`, lệnh `plan check` | mỗi luật ở §5 có một check đỏ trên fixture sai |
+| S1 | T0 và fence theo slice; Round Close không cần board | hai slice chung file bị từ chối; slice sau chờ slice trước |
+| S2 | một phase table; xoá `--full`, signals, `lean` | `building` không còn nhánh nào chọn đường |
+| S3 | evaluator và QA đọc plan; finding đưa Cut-List Review tới gate agent | một FAIL đi ngược được từ bug về case và REQ |
+| S4 | xoá phần ở §6, viết lại test, cập nhật `AGENTS.md`, README, docs; chạy `harness-maintenance-audit` | không tài liệu nào còn nhắc artifact đã xoá |
+| S5 | đo bằng run thật | bảng dưới |
+
+**S5, cổng đo.** Chạy lại ba pitch đã có và một pitch mới:
+
+| Pitch | Phải thấy |
+|---|---|
+| `lerp` | `NaN` được quyết định trong Cases trước khi build |
+| `stats` | 20 file được nêu tên; không glob |
+| `auth` | finding của QA có trong entry Cut-List Review của gate agent |
+| mới: có UI, breadboard, ≥ 3 slice | mỗi `U#` truy được tới slice và verdict; hai slice độc lập build song song |
+
+Ghi thời gian từng run, cạnh số cũ (561 s, 910 s, 689 s, và 1657 s của `--full`). Không đặt ngưỡng thời gian trước khi có số.
+
+## 9. Chờ quyết định
+
+| # | Câu hỏi | Đề xuất |
+|---|---|---|
+| 1 | Project cũ có `spec/` và `scopes/`: viết công cụ chuyển đổi, hay 7.0 chỉ đọc plan mới? | chỉ đọc plan mới; file cũ để nguyên, nói rõ trong hướng dẫn nâng cấp |
+| 2 | QA luôn chạy? | có, số charter theo số case |
+| 3 | Gộp ba gate thành Plan Review? | có |
+| 4 | Có cắt tiếp để đạt một nửa mã ship (shaping, knowledge base, Codex)? | không, trong plan này |
