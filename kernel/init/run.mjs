@@ -200,6 +200,8 @@ export const ARGV_SPEC = {
   "intake-stdin": { type: "flag" },
   slug: { type: "str" },
   "auto-level": { type: "str" },
+  auto: { type: "flag" },
+  unattended: { type: "flag" },
   "max-rounds": { type: "int", min: 1 },
   attempts: { type: "int", min: 1 },
   "spec-folder": { type: "path" },
@@ -293,7 +295,7 @@ export function cli(rawArgv) {
   }
 
   const slug = (args.slug ?? null) || slugify(intake.split("\n").find((l) => l.trim()) || "run");
-  const retired = [args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
+  const retired = [args.auto && "--auto", args.unattended && "--unattended", args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
   if (retired.length) console.error(`init run: ${retired.join(" and ")} retired and ignored: every run is unattended, and the gate agent answers each gate.`);
   if (args.full) console.error("init run: --full retired and ignored: there is one workflow, and every pitch takes all of it.");
   const intakeSource = args.intakeStdin || intakeFile === "-" ? "stdin" : intakeFile ? repoRel(cwd, resolve(cwd, intakeFile)) : "text";

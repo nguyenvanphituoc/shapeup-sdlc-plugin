@@ -583,7 +583,10 @@ export async function cli(rawArgv, profile) {
     duration_ms: fixtures.results.reduce((n, r) => n + (r.duration_ms ?? 0), 0),
     ...(fixtures.results.some((r) => r.flaky) ? { flaky: true } : {}),
   };
-  appendTrial(trialsPath, row);
+  // `--no-ratchet` is a look at the work, not an attempt: it leaves the verdict artifact and no ledger row. A row
+  // would make the caller's own run of the same attempt a tie, and a tie on a red score restores the older tree —
+  // throwing away exactly the improvement the attempt made.
+  if (!args.noRatchet) appendTrial(trialsPath, row);
 
   console.log(JSON.stringify({
     path, sha256: hash, trial, overall: verdict.overall,

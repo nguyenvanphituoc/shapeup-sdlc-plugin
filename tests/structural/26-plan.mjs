@@ -192,6 +192,11 @@ export async function run(ctx) {
 
     const graded = (round, failing) => put(cwd, `.shapeup/w/results/evaluate-r${round}.json`, { verdict: { overall: failing ? "FAIL" : "PASS",
       criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: c === failing ? "FAIL" : "PASS" })) } });
+    const rowsNow = () => slurp(join(cwd, ".shapeup/w/t0/trials.jsonl")).trim().split("\n").length;
+    const before = rowsNow();
+    K(["verify", "t0", "shapeup/w/plan.md", "--slice", "S1", "--round", "1", "--attempt", "9", "--no-ratchet"]);
+    check(rowsNow() === before, "a worker's --no-ratchet look is not an attempt: it leaves no trial to tie against");
+    check(kernel(ROOT, ["init", "run", "--slug", "x", "--intake-text", "t", "--auto", "--unattended", "--cwd", cwd], { cwd }).status === 0, "the retired --auto and --unattended switches still open a run");
     graded(1, "REQ-2.1");
     check(auto("L3", 1, ["--verdict", "fail"]).out?.decision === "loop", "a failed round with budget left loops");
     n = next(2);
