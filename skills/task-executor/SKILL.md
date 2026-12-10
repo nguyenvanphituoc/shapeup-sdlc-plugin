@@ -47,7 +47,8 @@ REPORT     write the WorkResult — the only thing the pipeline reads back
 
 A choice the plan leaves open (naming, error text, order of validation, defaults) goes in `assumptions[]`. Two
 equally valid readings of a case are a real ambiguity: escalate it. Check a change with the narrowest command;
-never poll with `until … sleep`.
+never poll with `until … sleep`. Do not run the project's whole-tree commands (lint, typecheck, the full suite): the
+loop runs them once per round, after every slice.
 
 **Write and change files with the Write and Edit tools**, never `cat > file <<EOF` or `tee`: the write fence sees
 the tools, a heredoc goes round it (and is refused while your order is live), and a long file typed into a shell

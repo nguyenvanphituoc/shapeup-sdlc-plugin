@@ -26,7 +26,7 @@ import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
 import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot } from "./shapeup/paths.mjs";
 import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract, sliceDeps, sliceStates } from "./shapeup/plan.mjs";
-import { readBreadboard, runTrials } from "./shapeup/state.mjs";
+import { planInputs, runTrials } from "./shapeup/state.mjs";
 import { validate, SCHEMAS_DIR } from "./verify/envelope.mjs";
 import * as core from "./core/order.mjs";
 import { applyToOrder } from "./shapeup/kb.mjs";
@@ -70,7 +70,7 @@ function sliceRefusal(cwd, slug, orderPath) {
   try { md = readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8"); } catch { return null; }
   const plan = parsePlan(md);
   if (!hasSlices(plan)) return null;
-  const problems = planProblems(md, { breadboard: readBreadboard(cwd, slug) });
+  const problems = planProblems(md, planInputs(cwd, slug));
   if (problems.length) return `the plan is not well formed: ${problems.map((p) => p.detail).join("; ")}`;
   const id = order.payload?.slice;
   const contract = id ? sliceContract(plan, id) : null;

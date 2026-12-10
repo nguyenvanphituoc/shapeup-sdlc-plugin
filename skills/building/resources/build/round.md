@@ -11,6 +11,11 @@ once per round (it returns when `ready_probe` exits 0) and `K run warm --stop --
 share that one app. An executor checks what it is changing with the narrowest command, then runs `verify t0 <plan> --slice <id> --round <R> --attempt <A> --no-ratchet` once before it returns;
 it never polls with `until … sleep`. T0 runs a red fixture a second time: green on the rerun is `flaky` (it passes, and the ship report names it).
 
+**Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
+runs them after the slices are built and before Round Close. A slice's own checks stay narrow. Red is treated like a
+red build: skip the evaluation, put the Verdict gate to the gate agent, and the next round's `fix` orders carry the
+failing output as `payload.bugs`. No mechanical gate passes over a red or stale record.
+
 ## A round
 
 A round is one build phase followed by exactly one evaluation. The feature is done when an evaluation returns

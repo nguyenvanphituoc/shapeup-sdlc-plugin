@@ -72,8 +72,8 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | 0 | `<run>/close.json` exists | the run has ended: report its `status` and `cause`, and stop. Reopening it is the PO's decision, taken after the run (`init run --force`) |
 | 1 | no `<spec>plan.md`, or GATE L1 not crossed | write the plan (`resources/plan/plan.md`); then GATE L1 (Plan Review) |
 | 2 | `K plan next --slug <slug> --round R` lists a slice under `ready` | **build** each (below), then ask again: finishing one frees the slices waiting on it |
-| 3 | `ready` is empty and GATE L2 not crossed for R | GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
-| 4 | no `results/evaluate-rR.json` (skipped under `noEval`) | **dispatch** `spec-evaluator` |
+| 3 | `ready` is empty and GATE L2 not crossed for R | when the profile declares `round_checks`, `K run checks --slug <slug> --round R` once; then GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
+| 4 | no `results/evaluate-rR.json` (skipped under `noEval`, and when this round's checks are red) | **dispatch** `spec-evaluator`. With red round checks go to row 5 instead: there is nothing worth judging |
 | 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). `loop` starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
 | 6 | the last Verdict is a pass (or `not-evaluated` under `noEval`) and GATE QA not crossed | GATE QA (QA Edge Hunt). A failed build is not hunted |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |

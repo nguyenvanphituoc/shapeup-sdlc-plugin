@@ -74,10 +74,11 @@ function closure(slices) {
 /**
  * Everything wrong with a plan.
  * @param {string} md - The plan's markdown.
- * @param {{breadboard?: (string|null)}} [inputs] - The breadboard the pitch was shaped with, when there is one.
+ * @param {{breadboard?: (string|null), roundChecks?: string[]}} [inputs] - The breadboard the pitch was shaped with, when
+ *   there is one, and the commands the project already runs once per round.
  * @returns {Array<{rule:string, detail:string}>} [] when the plan is well formed.
  */
-export function planProblems(md, { breadboard = null } = {}) {
+export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
   const plan = parsePlan(md);
   const out = [];
   const bad = (rule, detail) => out.push({ rule, detail });
@@ -107,6 +108,14 @@ export function planProblems(md, { breadboard = null } = {}) {
     if (!CASE_KINDS.includes(kind)) bad("case-kind", `case ${id} has kind "${kind}"; the kinds are ${CASE_KINDS.join(", ")}`);
     if (blankish(c.check) || (NA.test(text(c.check)) && !reasoned(c.check))) bad("case-check", `case ${id} needs a runnable check, or "n/a: <reason>"`);
     else if (!NA.test(text(c.check)) && blankish(c.expect)) bad("case-check", `case ${id} runs a check and does not say what it expects`);
+  }
+  // What runs once per round over the whole tree is not any case's own check: repeated per case it runs once per
+  // slice per attempt, which is where a build spends its waiting.
+  const squash = (c) => String(c).trim().replace(/\s+/g, " ");
+  const once = new Set(roundChecks.map(squash));
+  for (const c of cases) {
+    const repeated = text(c.check).split(/&&|;/).map(squash).filter((part) => once.has(part));
+    if (repeated.length) bad("case-round-check", `case ${text(c.case)} runs "${repeated[0]}", which the profile already runs once per round (round_checks): name the case's own narrower check`);
   }
   for (const req of reqIds) {
     const mine = cases.filter((c) => text(c.req) === req);

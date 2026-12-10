@@ -90,11 +90,13 @@ export async function run(ctx) {
     "flow-na": swap("| P1 | U1 | lerp | S2 |", "| n/a | | | |"),
     "flow-slice": swap("| lerp | S2 |", "| lerp | S9 |"),
     "flow-affordance": GOOD,
+    "case-round-check": GOOD,
     "tier": swap("# Plan", "# Plan for TASK-001"),
   };
   section("plan — each rule goes red on a plan broken that way");
   for (const [rule, md] of Object.entries(BROKEN)) {
-    check(rules(md, rule === "flow-affordance" ? { breadboard: "U1 and U2" } : {}).includes(rule), `${rule} is reported`);
+    const inputs = rule === "flow-affordance" ? { breadboard: "U1 and U2" } : rule === "case-round-check" ? { roundChecks: ["node --test a.test.mjs"] } : {};
+    check(rules(md, inputs).includes(rule), `${rule} is reported`);
   }
   const named = [...new Set([...readFileSync(join(ROOT, "kernel/shapeup/plan.mjs"), "utf8").matchAll(/bad\("([a-z-]+)"/g)].map((m) => m[1]))];
   const unproven = named.filter((r) => !(r in BROKEN));

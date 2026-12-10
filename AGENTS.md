@@ -115,7 +115,7 @@ that skill's phase table and nowhere else; this block keeps only the shape and w
 |------|---------------|---------|
 | Kick-off (`/ship intake` alone: a non-English pitch gets an English copy and a glossary, and the run opens on the copy) | **Intake & Config** (preflight first: the worker roster and the model floor) | the loop |
 | Plan — read the pitch and the code, write `plan.md` (`/ship plan` stops here) | **Plan Review** | the loop (**plan**, no sub-agent) |
-| Build — per slice, T0-verified per attempt, substrate-fenced; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
+| Build — per slice, T0-verified per attempt, substrate-fenced, then the project's whole-tree checks once; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
 | Evaluation, once per round — the plan's cases, T0 citation | **Verdict** (FAIL → the next round fixes the bugs in the slices they name) | `spec-evaluator` worker |
 | QA Edge Hunt, after the first PASS — six lenses minus what the evaluation covered; findings with a repro, no verdict (`--no-qa` skips it, on the record) | **QA Edge Hunt** | `qa-edge-hunter` worker |
 | Census — QA findings, the discovery ledger, slices out of attempts, compared with the baseline, never the ideal | **Cut-List Review** (a finding or a red slice sends it to the gate agent), then **Ship Sign-off** | the loop (`/ship stop`) |

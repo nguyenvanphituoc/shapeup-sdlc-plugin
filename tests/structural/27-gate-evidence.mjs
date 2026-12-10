@@ -144,6 +144,43 @@ export async function run(ctx) {
     check(!bash("cat > src/a.mjs <<EOF\nx\nEOF", "general-purpose") && !bash("npm test > out.log 2>&1"), "only the builder, and only a heredoc");
   } finally { h.done(); }
 
+  section("round checks — the whole tree is judged once a round, and nothing passes over a red one");
+  const c = scratch("rounds", { git: true });
+  try {
+    const cwd = c.dir;
+    const K = (a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n");
+    K(["init", "run", "--slug", "w", "--intake-text", "t", "--max-rounds", "3"]);
+    put(cwd, "shapeup/w/project-profile.md", "---\nround_checks: [test -f lint-ok, test -f a.mjs]\n---\n");
+    put(cwd, "shapeup/w/plan.md", PLAN());
+    let p = K(["plan", "check", "--slug", "w"]);
+    check(p.status === 1 && p.out.problems.every((x) => x.rule === "case-round-check"), "a case that repeats a round check is refused");
+    put(cwd, "shapeup/w/plan.md", PLAN().replaceAll("test -f a.mjs", "test -s a.mjs"));
+    check(K(["plan", "check", "--slug", "w"]).status === 0, "its own narrower command is accepted");
+    put(cwd, "a.mjs", "a\n");
+    const t0 = (round) => K(["verify", "t0", "shapeup/w/plan.md", "--slice", "S1", "--round", String(round), "--attempt", "1"]);
+    const auto = (id, round = 1, extra = []) => K(["gate", "--resolve", id, "--auto", "--slug", "w", "--round", String(round), ...extra]);
+    t0(1);
+    check(auto("L2").status === 4 && /have not run/.test(auto("L2").out.reason), "Round Close waits for them");
+    check(K(["run", "checks", "--slug", "w", "--round", "1"]).status === 1, "a red one exits 1");
+    check(/red/.test(auto("L2").out?.reason ?? ""), "and Round Close is not the kernel's over it");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "PASS", criteria: [1, 2, 3, 5].map((i) => ({ criterion: `REQ-1.${i}`, verdict: "PASS" })) } });
+    check(auto("L3", 1, ["--verdict", "pass"]).status === 4, "nor is a pass, whatever the judge said");
+    K(["gate", "--resolve", "L3", "--answer", "loop", "--by", "agent:gate-agent", "--slug", "w", "--round", "1"]);
+    check(K(["plan", "next", "--slug", "w", "--round", "2"]).out?.ready?.length === 1, "the next round has the slices to rebuild");
+    put(cwd, "lint-ok", "");
+    t0(2);
+    K(["run", "checks", "--slug", "w", "--round", "2"]);
+    check(auto("L2", 2).status === 0, "green and newer than every witness: Round Close proceeds");
+    await new Promise((r) => setTimeout(r, 20));
+    t0(2);
+    check(/run them again/.test(auto("L2", 2).out?.reason ?? ""), "a slice witnessed afterwards makes the record stale");
+    K(["run", "checks", "--slug", "w", "--round", "2"]);
+    put(cwd, ".shapeup/w/results/evaluate-r2.json", { status: "done", verdict: { overall: "PASS", criteria: [1, 2, 3, 5].map((i) => ({ criterion: `REQ-1.${i}`, verdict: "PASS" })) } });
+    check(auto("L3", 2, ["--verdict", "pass"]).status === 0, "with them green the pass is recorded");
+    check(K(["run", "report", "--slug", "w"]).out?.rows?.some((x) => x.step === "round checks r1" && x.changed === "yes"), "the report shows what they cost and that they caught something");
+  } finally { c.done(); }
+
   section("gate agent — it runs the command it was sent");
   check(!/the loop sent>\/kernel\/harness\.mjs/.test(readFileSync(join(ROOT, "skills/gate-agent/SKILL.md"), "utf8")), "the instruction does not append the kernel's path to a command that already carries it");
 }

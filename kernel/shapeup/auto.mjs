@@ -7,12 +7,12 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runArgsPath, resultsDir, hammerCensus } from "./paths.mjs";
 import { parsePlan, planProblems, openRisks, traceVerdict } from "./plan.mjs";
-import { planText, readBreadboard, readJson, runTrials, runGates, lastVerdict, buildState } from "./state.mjs";
+import { planText, planInputs, readJson, runTrials, runGates, lastVerdict, buildState, roundChecksProblem } from "./state.mjs";
 
 /** Why nothing past the build may be answered mechanically, or null: only a round the judge passed carries on by itself. */
 const unpassed = (cwd, slug) => {
   const last = lastVerdict(cwd, slug);
-  if (last?.verdict === "pass") return null;
+  if (last?.verdict === "pass") return roundChecksProblem(cwd, slug, last.round ?? 1);
   return last ? `the last verdict is ${last.verdict ?? last.decision}, not a pass: what happens to it is a decision` : "no verdict has been recorded for this run";
 };
 
@@ -21,7 +21,7 @@ const ANSWERS = {
   L1: (cwd, slug) => {
     const md = planText(cwd, slug);
     if (md === null) return { needs: "there is no plan.md" };
-    const problems = planProblems(md, { breadboard: readBreadboard(cwd, slug) });
+    const problems = planProblems(md, planInputs(cwd, slug));
     if (problems.length) return { needs: `the plan is not well formed: ${problems.map((p) => p.detail).join("; ")}` };
     const open = openRisks(parsePlan(md));
     if (open.length) return { needs: `risks with neither an answer nor a cut: ${open.join("; ")}` };
@@ -31,7 +31,9 @@ const ANSWERS = {
     const state = buildState(cwd, slug, round);
     if (state === null) return { needs: "there is no sliced plan to read T0 against" };
     const left = [...state.ready.map((r) => r.slice), ...state.waiting, ...state.exhausted];
-    return left.length ? { needs: `slices not done in round ${round}: ${left.join(", ")}` } : { decision: "proceed", note: `every slice is built and witnessed for round ${round}` };
+    if (left.length) return { needs: `slices not done in round ${round}: ${left.join(", ")}` };
+    const shared = roundChecksProblem(cwd, slug, round);
+    return shared ? { needs: shared } : { decision: "proceed", note: `every slice is built and witnessed for round ${round}` };
   },
   L3: (cwd, slug, { round, verdict }) => {
     const v = String(verdict ?? "").toLowerCase();
@@ -46,6 +48,8 @@ const ANSWERS = {
         return { needs: `the evaluation does not say PASS (overall ${judged?.verdict?.overall ?? "none"}, status ${judged?.status ?? "none"})` };
       }
     }
+    const shared = v === "pass" ? roundChecksProblem(cwd, slug, round) : null;
+    if (shared) return { needs: shared };
     const md = planText(cwd, slug);
     if (v === "pass" && md !== null) {
       const traced = traceVerdict(parsePlan(md), judged.verdict);

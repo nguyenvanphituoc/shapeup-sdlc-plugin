@@ -9,7 +9,7 @@
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
 import { resultsDir } from "./shapeup/paths.mjs";
-import { readText as read, planText, readBreadboard, buildState } from "./shapeup/state.mjs";
+import { readText as read, planText, planInputs, buildState } from "./shapeup/state.mjs";
 import { planProblems, parsePlan, openRisks, traceVerdict } from "./shapeup/plan.mjs";
 
 export const ARGV_SPEC = {
@@ -44,8 +44,10 @@ export function cli(rawArgv) {
   }
   // A breadboard named and unreadable is a usage error; one that merely is not there is a pitch without one.
   if (args.breadboard && read(resolve(cwd, args.breadboard)) === null) { console.error(`plan check: cannot read ${args.breadboard}`); process.exit(2); }
-  const breadboard = args.breadboard ? read(resolve(cwd, args.breadboard)) : readBreadboard(cwd, args.slug);
-  const problems = planProblems(md, { breadboard });
+  const inputs = planInputs(cwd, args.slug);
+  if (args.breadboard) inputs.breadboard = read(resolve(cwd, args.breadboard));
+  const breadboard = inputs.breadboard;
+  const problems = planProblems(md, inputs);
   console.log(JSON.stringify({ ok: !problems.length, problems, open_risks: openRisks(parsePlan(md)), breadboard_read: breadboard !== null }, null, 2));
   process.exit(problems.length ? 1 : 0);
 }

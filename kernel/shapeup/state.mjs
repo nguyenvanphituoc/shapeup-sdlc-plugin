@@ -2,7 +2,8 @@
 // Reads only; every writer is elsewhere.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
+import { projectProfile, localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
+import { parseContract } from "../core/contract.mjs";
 import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, traceVerdict } from "./plan.mjs";
 import { readTrials } from "../core/t0.mjs";
 
@@ -15,6 +16,37 @@ export const planText = (cwd, slug) => readText(join(sharedRoot(cwd, slug), "pla
 export const readBreadboard = (cwd, slug) => readText(stagedBreadboard(cwd, slug)) ?? readText(join(sharedRoot(cwd, slug), "shaping", "breadboard.md"));
 
 const ofRun = (cwd, slug) => { const id = readRunId(cwd, slug); return (r) => r && (!id || !r.run_id || r.run_id === id); };
+
+/** The commands the project runs once per round over the whole tree (lint, typecheck, the full suite). */
+export function roundChecks(cwd, slug) {
+  const md = readText(projectProfile(cwd, slug));
+  const v = md === null ? null : parseContract(md, { tables: {} }).round_checks;
+  return (Array.isArray(v) ? v : v ? [v] : []).map((c) => String(c).trim()).filter(Boolean);
+}
+
+export const roundRecord = (cwd, slug, round) => join(localRoot(cwd, slug), "rounds", `checks-r${round}.json`);
+
+/**
+ * Why round R's shared checks do not clear it, or null. Green means: every command the profile declares ran and
+ * passed in this run, after the last slice was witnessed — a record older than a later attempt is about another tree.
+ */
+export function roundChecksProblem(cwd, slug, round) {
+  const declared = roundChecks(cwd, slug);
+  if (!declared.length) return null;
+  const record = readJson(roundRecord(cwd, slug, round));
+  const runId = readRunId(cwd, slug);
+  if (!record || (runId && record.run_id !== runId)) return `the round checks have not run for round ${round} (run checks)`;
+  const ran = new Set((record.results ?? []).map((r) => r.cmd));
+  const missing = declared.filter((c) => !ran.has(c));
+  if (missing.length) return `the round checks of round ${round} did not run: ${missing.join("; ")}`;
+  const later = runTrials(cwd, slug).some((t) => t.round === round && Date.parse(t.at ?? "") > Date.parse(record.at));
+  if (later) return `a slice was witnessed after the round checks of round ${round}: run them again`;
+  const red = record.results.filter((r) => !r.pass).map((r) => r.cmd);
+  return red.length ? `round checks red in round ${round}: ${red.join("; ")}` : null;
+}
+
+/** What `plan check` reads besides the plan itself. */
+export const planInputs = (cwd, slug) => ({ breadboard: readBreadboard(cwd, slug), roundChecks: roundChecks(cwd, slug) });
 
 /** This run's T0 trial rows. */
 export const runTrials = (cwd, slug) => readTrials(trialsPath(cwd, slug)).filter(ofRun(cwd, slug));
@@ -64,7 +96,10 @@ export function buildState(cwd, slug, round = 1) {
     const traced = traceVerdict(plan, verdict).failed;
     // No verdict (the build or launch was red, so nobody judged) and a failure that lands on no slice are both
     // failures nobody can address, so every slice answers for them.
-    failed = !verdict || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : traced.map((f) => f.slice);
+    // A red shared check names no slice either, whatever the judge said.
+    const shared = readJson(roundRecord(cwd, slug, round - 1));
+    const red = shared?.results?.some((r) => !r.pass) ?? false;
+    failed = !verdict || red || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : traced.map((f) => f.slice);
   }
   const budget = readJson(runArgsPath(cwd, slug))?.budgets?.attemptBudget ?? 5;
   return nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });

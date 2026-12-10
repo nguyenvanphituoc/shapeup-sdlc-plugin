@@ -84,6 +84,7 @@ wired without it, and a typo in the `archetype` enum must fail rather than silen
 | `entry_point` | the composition root each slice's `entry_call_site` is named against. Where some module composes the app, name that one rather than the file the platform happens to start |
 | `build_probe` | asserts the BUILT ARTIFACT covers what the run wrote — a green exit code is not proof the feature compiled when the toolchain compiles only what an entry point reaches |
 | `launch_probe` | installs, starts and asserts the first screen. A `mobile` profile without one is worth saying at L0, because nothing else launches the app |
+| `round_checks` | the commands that judge the whole tree — lint, typecheck, the full suite — as a list. They run once per round, not once per slice, so a case never repeats one: it names its own narrower command. Write it whenever such commands exist |
 | `setup_probe` | write it whenever a check needs something installed that the repository does not carry (a browser the tests drive, a database, a simulator): a command that exits 0 when it is there, e.g. `npx playwright install --dry-run chromium` or the project's own doctor script. `K run setup` runs it once and a failure refuses the run |
 | `serve_cmd`, `ready_probe` | write both whenever the checks talk to a running app: the command that serves it, and one that exits 0 once it answers. `K run warm` then serves it once per round instead of every check starting its own |
 

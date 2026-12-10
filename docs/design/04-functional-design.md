@@ -30,6 +30,8 @@ files), open it (refused if it reaches outside the slice or a dependency is not 
 witness with T0: the checks of the slice's requirements run, the score is compared with the last kept attempt, and
 the tree moves forward only when it improves. A red check is run once more; green the second time is `flaky`.
 
+The project's whole-tree commands (`round_checks`) then run once, not once per slice.
+
 When every slice is green or out of attempts, the round closes and the evaluator grades the cases once. `plan trace`
 reads the verdict back through case, requirement and slice, so the next round fixes the slices that failed.
 
