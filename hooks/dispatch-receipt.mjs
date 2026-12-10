@@ -73,7 +73,7 @@
 import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { isMain } from "../kernel/core/argv.mjs";
-import { dispatchReceipts } from "../kernel/lib/paths.mjs";
+import { dispatchReceipts, LOCAL } from "../kernel/lib/paths.mjs";
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
 import { hostFrom, hostMismatch, effectiveHost, normalizePayload, isCodexSpawn } from "../kernel/core/host.mjs";
 
@@ -406,6 +406,19 @@ export async function main() {
       const mm = hostMismatch(p, hostFrom(process.argv.slice(2)));
       if (mm) defer(mm, "host-mismatch");
       defer(`${p.tool_name ?? "no tool_name"} is not a dispatch tool — out of scope`, "not-a-dispatch");
+    }
+    // The gate agent takes no order, so it leaves no worker receipt; what the host measured for it is still the only
+    // record of how long a run spends deciding. It goes in a file of its own: nothing that reads worker receipts
+    // (the model floor, the attempt count) should meet it.
+    if (p.tool_name === "Agent" && agentWorkerFrom(p.tool_response, p.tool_input) === "gate-agent") {
+      const root = projectRoot(p.cwd || process.cwd());
+      try {
+        const slug = JSON.parse(readFileSync(join(root, LOCAL, "active-scope"), "utf8")).slug;
+        const file = join(dirname(dispatchReceipts(root, slug)), "gate-agent.jsonl");
+        mkdirSync(dirname(file), { recursive: true });
+        appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), usage: usageFrom(p.tool_response) }) + "\n");
+        defer("gate agent timed — it takes no order and is not attested as a worker", "gate-timed");
+      } catch (e) { defer(`gate agent ran with no open run to time it against: ${e.code ?? e.message}`, "no-order"); }
     }
     const cited = orderPathFrom(p.tool_input);
     if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");

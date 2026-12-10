@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** Orient Review, Wiring Review and Board Review are one gate, Plan Review. A gate the evidence settles is answered by the kernel (`gate --auto`, source `mechanical`); the gate agent answers the rest, including any cut list with a QA finding. A passing verdict is recorded as `pass`, and only when it grades every runnable case.
 - **Changed.** The evaluator grades the plan's cases, and `plan trace` reads a failure back to its requirement and slice.
 - **Added.** `run report`, `run status`, `run setup` and `run warm`; a red check is run once more and marked `flaky`; the session driving a run is refused a question to the user and sends it to the gate agent.
+- **Added.** A project profile may declare `setup_probe`, `serve_cmd` and `ready_probe`, and the loop is told when to write them. `run report` says where the wall clock went, phase by phase, and what the gate agent cost. While a build is in flight the builder is refused a heredoc into the project, which would bypass the write fence.
 - **Removed.** The `/orient` skill and its worker, the planning substeps and their templates, the evaluator's separate dimension files, and the task board.
 - **Upgrading.** A committed spec tree or scope contracts are no longer read; the next run writes a plan. A committed knowledge-base rule naming an old gate, planning step or the `orient` reader is read as the new one. `--full` is accepted and ignored.
 

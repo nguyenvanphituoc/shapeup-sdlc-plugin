@@ -8,11 +8,11 @@
 //
 // EXIT CODES  0 ok · 1 the probe or the app failed · 2 usage
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { spawnSync, spawn } from "node:child_process";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
-import { projectProfile, dispatchReceipts, localRoot, gates as gatesLedger, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
+import { projectProfile, dispatchReceipts, receipt, localRoot, gates as gatesLedger, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 
@@ -52,9 +52,39 @@ export function report(cwd, slug) {
   };
   for (const r of stops) rows.push({ step: `dispatch ${r.order_id}`, by: r.skill_invoked ?? r.worker_declared ?? "worker", minutes: r.usage.duration_ms ? +(r.usage.duration_ms / 60000).toFixed(1) : null, tokens: r.usage.tokens_total ?? null,
     changed: changedBy(r) ? "yes" : "no", evidence: "receipts/dispatch.jsonl" });
+  const deciding = jsonl(join(dirname(dispatchReceipts(cwd, slug)), "gate-agent.jsonl")).filter((r) => r.usage?.duration_ms || r.usage?.tokens_total);
+  for (const r of deciding) rows.push({ step: "gate agent", by: "gate-agent", minutes: r.usage.duration_ms ? +(r.usage.duration_ms / 60000).toFixed(1) : null, tokens: r.usage.tokens_total ?? null, changed: "—", evidence: "receipts/gate-agent.jsonl" });
+  const { phases, total_minutes } = timeline(cwd, slug, mine);
   const md = ["| step | by | minutes | tokens | changed anything | evidence |", "|---|---|---|---|---|---|",
     ...rows.map((r) => `| ${r.step} | ${r.by} | ${r.minutes ?? "—"} | ${r.tokens ?? "—"} | ${r.changed} | ${r.evidence} |`)].join("\n");
-  return { rows, markdown: md };
+  const where = phases.length ? ["", "", "| phase | minutes |", "|---|---|", ...phases.map((x) => `| ${x.phase} | ${x.minutes} |`), `| total | ${total_minutes} |`].join("\n") : "";
+  return { rows, phases, total_minutes, markdown: md + where };
+}
+
+const PHASE = { L0: () => "intake", L1: () => "plan", L2: (r) => `build r${r}`, L3: (r) => `evaluation r${r}`, QA: () => "verdict to hunt", H: () => "hunt and census", L4: () => "ship report", "COACH-1": () => "retro" };
+
+/**
+ * Where the wall clock went: the time that passed before each gate was crossed, named for the work that gate closes.
+ * It covers everything between opening and closing — the loop's own planning and the deciding included, which no
+ * per-dispatch figure sees.
+ */
+function timeline(cwd, slug, mine) {
+  const opened = Date.parse(readJson(receipt(cwd, slug))?.started_at ?? "");
+  if (!opened) return { phases: [], total_minutes: null };
+  const crossings = jsonl(gatesLedger(cwd, slug)).filter(mine).filter((g) => g.status === "ok" && PHASE[g.gate])
+    .map((g) => ({ phase: PHASE[g.gate](g.round ?? 1), at: Date.parse(g.at) }));
+  const closed = Date.parse(readJson(join(localRoot(cwd, slug), "close.json"))?.at ?? "");
+  if (closed) crossings.push({ phase: "close", at: closed });
+  const phases = [];
+  let since = opened;
+  for (const c of crossings) {
+    const minutes = Math.max(0, c.at - since) / 60000;
+    since = Math.max(since, c.at);
+    const last = phases.at(-1);
+    if (last?.phase === c.phase) last.minutes += minutes; else phases.push({ phase: c.phase, minutes });
+  }
+  const total_minutes = +((since - opened) / 60000).toFixed(1);
+  return { phases: phases.map((x) => ({ phase: x.phase, minutes: +x.minutes.toFixed(1) })), total_minutes };
 }
 
 const profile = (cwd, slug) => { try { return parseContract(readFileSync(projectProfile(cwd, slug), "utf8"), { tables: {} }); } catch { return {}; } };

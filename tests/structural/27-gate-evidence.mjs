@@ -112,6 +112,38 @@ export async function run(ctx) {
     check(!denied(hook("AskUserQuestion", {}, "watcher")), "watching a run does not make a session its driver");
   } finally { s.done(); }
 
+  section("profile — the probes a run uses are declared and asked for");
+  const props = ctx.readJSON(join(ROOT, "kernel/schemas/domain.schema.json")).$defs.ProjectProfile.properties;
+  const asked = readFileSync(join(ROOT, "skills/building/resources/intake/open-run.md"), "utf8");
+  for (const key of ["setup_probe", "serve_cmd", "ready_probe"]) check(key in props && asked.includes(`\`${key}\``), `${key} is in the profile schema and in the instruction that writes the profile`);
+
+  section("report — where the wall clock went, and what deciding cost");
+  const t = scratch("time", { git: true });
+  try {
+    const at = (m) => new Date(Date.UTC(2026, 0, 1, 0, m)).toISOString();
+    put(t.dir, ".shapeup/w/receipt.json", { run_id: "r1", started_at: at(0) });
+    put(t.dir, ".shapeup/w/gates.jsonl", [["L0", 0], ["L1", 4], ["L2", 9], ["L3", 12], ["L4", 15]].map(([gate, m]) => JSON.stringify({ gate, status: "ok", at: at(m), run_id: "r1", round: 1, decision: "x", source: "mechanical" })).join("\n") + "\n");
+    put(t.dir, ".shapeup/active-scope", { slug: "w" });
+    const timed = fire(ROOT, "hooks/dispatch-receipt.mjs", { hook_event_name: "PostToolUse", tool_name: "Agent", tool_input: { subagent_type: "shapeup-sdlc-plugin:gate-agent", prompt: "gate L1" }, tool_response: { status: "completed", agentType: "shapeup-sdlc-plugin:gate-agent", totalDurationMs: 90000, totalTokens: 500 }, cwd: t.dir }, { cwd: t.dir });
+    check(timed.status === 0, "a gate agent's dispatch is timed");
+    const rep = kernel(ROOT, ["run", "report", "--slug", "w", "--cwd", t.dir], { cwd: t.dir }).out;
+    check(rep?.phases?.find((x) => x.phase === "plan")?.minutes === 4 && rep.phases.find((x) => x.phase === "build r1")?.minutes === 5, "planning and building have their own minutes");
+    check(rep.total_minutes === 15 && rep.phases.reduce((n, x) => n + x.minutes, 0) === 15, "the phases add up to the whole run: nothing is unaccounted");
+    check(rep.rows.find((x) => x.by === "gate-agent")?.minutes === 1.5 && /\| plan \| 4 \|/.test(rep.markdown), "the gate agent's own time is a row, and the phase table is in the markdown");
+  } finally { t.done(); }
+
+  section("fence — the builder cannot write round it with a heredoc");
+  const h = scratch("heredoc", { git: true });
+  try {
+    put(h.dir, ".shapeup/active-order", { slug: "w", order_path: "o.json" });
+    const bash = (command, agent_type = "shapeup-sdlc-plugin:task-executor") => /"permissionDecision":"deny"/.test(fire(ROOT, "hooks/safety-spine.mjs", { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd: h.dir, agent_id: "a1", agent_type }, { cwd: h.dir }).raw);
+    check(bash("cat > src/a.mjs <<'EOF'\nexport const a = 1;\nEOF"), "cat > file <<EOF into the project is refused");
+    check(bash("cat <<EOF >> src/a.mjs\nx\nEOF") && bash("tee src/b.mjs <<EOF\nx\nEOF"), "so are the other two spellings");
+    check(!bash("node --input-type=module <<'EOF'\nif (1 << 2 > 0) console.log(1)\nEOF"), "a script fed to a program writes nothing, whatever its body holds");
+    check(!bash("cat > /tmp/probe.mjs <<EOF\nx\nEOF") && !bash("cat > .shapeup/w/qa/p.mjs <<EOF\nx\nEOF"), "scratch space and the run trace are not the project");
+    check(!bash("cat > src/a.mjs <<EOF\nx\nEOF", "general-purpose") && !bash("npm test > out.log 2>&1"), "only the builder, and only a heredoc");
+  } finally { h.done(); }
+
   section("gate agent — it runs the command it was sent");
   check(!/the loop sent>\/kernel\/harness\.mjs/.test(readFileSync(join(ROOT, "skills/gate-agent/SKILL.md"), "utf8")), "the instruction does not append the kernel's path to a command that already carries it");
 }

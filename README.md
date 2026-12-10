@@ -246,7 +246,8 @@ the layer that carries it, and the three layers here fail differently:
 
 **One recorder**, which denies nothing and is what makes a wall possible one layer down:
   It also refuses a question to the user from the session driving an open run — a run never waits for a person — and
-  leaves every other session free to ask.
+  leaves every other session free to ask. While a build is in flight it refuses the builder a heredoc into the
+  project (`cat > file <<EOF`), which would go round the write fence.
 
 - `PostToolUse` (`Skill|Agent`) — **`hooks/dispatch-receipt.mjs` writes down which agent actually
   ran.** Until it existed, a dispatch that failed — plugin absent, disabled, or a different version
