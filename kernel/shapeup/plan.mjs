@@ -24,8 +24,12 @@ const NA = /^n\/a\b/i;
 const reasoned = (v) => /^n\/a\s*:\s*\S/i.test(text(v));
 const blankish = (v) => !text(v) || /^(—|-|tbd|todo|\?)$/i.test(text(v));
 
+// An expected value is often exactly what the cell reader treats as "nothing": an empty string, null. Written alone
+// in a cell they are what the case says should happen, so they are kept as words.
+const LITERAL_EMPTY = /\|[ \t]*(`?)(''|""|null|~)\1[ \t]*(?=\|)/g;
+
 /** Parse a plan's markdown. */
-export const parsePlan = (md) => parseContract(md, { tables: PLAN_TABLES, signatures: SIGNATURES });
+export const parsePlan = (md) => parseContract(String(md).replace(LITERAL_EMPTY, "| literal $2 "), { tables: PLAN_TABLES, signatures: SIGNATURES });
 
 /** The risks that still have neither an answer nor a recorded cut: what keeps Plan Review from answering itself. */
 export function openRisks(plan) {

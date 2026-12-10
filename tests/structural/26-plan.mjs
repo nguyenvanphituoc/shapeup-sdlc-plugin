@@ -61,6 +61,7 @@ export async function run(ctx) {
 
   section("plan — a well-formed plan has no problems");
   check(rules(GOOD, { breadboard: "P1 has U1" }).length === 0, `the good plan is clean: ${JSON.stringify(planProblems(GOOD))}`);
+  for (const literal of ["''", '""', "null", "`null`"]) check(rules(swap("| 5 | node --test a.test.mjs |", `| ${literal} | node --test a.test.mjs |`)).length === 0, `an expected value of ${literal} is a value, not an empty cell`);
   check(rules(swap("[b.mjs, b.test.mjs]", "[a.mjs, b.mjs]")).length === 0, "two slices may share a file when one depends on the other");
   check(openRisks(parsePlan(GOOD)).length === 0 && openRisks(parsePlan(swap("accepted: tests compare exact halves", ""))).join() === "float drift", "a risk with neither an answer nor a cut is open");
 
