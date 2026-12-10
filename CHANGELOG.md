@@ -3,7 +3,7 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
 
 - **Fixed (breaking).** Verdict refuses `pass` unless the round's evaluation says PASS with no case graded FAIL, whoever answers; a `--no-eval` run records `not-evaluated`.
 - **Fixed.** `init run --force` moves the replaced run's orders, results, reports, evaluation and QA record to `.shapeup/<slug>/archive/<run id>/`, so none of them answers a gate of the new run.

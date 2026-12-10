@@ -12,7 +12,7 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
-## After 7.0 — a run holds more of its own evidence
+## To 8.0 — a run holds more of its own evidence
 
 - Verdict refuses `pass` unless the round's evaluation says PASS; a `--no-eval` run records `not-evaluated`.
 - `init run --force` moves the replaced run's orders, results and reports to `.shapeup/<slug>/archive/<run id>/`.
