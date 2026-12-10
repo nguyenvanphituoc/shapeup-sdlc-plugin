@@ -46,7 +46,6 @@ the gate may offer.
 | `task-executor` | `shapeup/knowledge-base/rules/task-executor/` | the worker's own context load (`payload.kb_rules_path`, compiled by the kernel when the order opens) | implementation discipline, code style, surgical-change habits, platform idioms the model gets wrong, what to run before reporting done |
 | `plan` | `shapeup/knowledge-base/plan.md` | every plan step (`guidance`, and `payload.kb_rules_paths` on its order) | scoping, task decomposition, DDD/spec habits, missed test-surface patterns, test APIs the platform lacks; slicing habits, config files that must have exactly one owner, fixtures that have proved vacuous; the seams this codebase wires through, entry points that are not where the template says |
 | `qa-edge-hunter` | `shapeup/knowledge-base/qa-edge-hunter.md` | the hunter's Charter Map (`payload.kb_rules_path`) | recurring edge classes, lenses that keep finding bugs, areas worth probing |
-| `orient` | `shapeup/knowledge-base/orient.md` | the Scout's first phase (`payload.kb_rules_path`) | where the code surface hides in this repo, areas that always deserve the spike, platform constraints to check before any spec exists |
 | `building` | `shapeup/knowledge-base/building.md` | GATE L0, before the launch (`resources/intake/open-run.md`) | **workflow guidance**: what to pin at L0 for this project (stack hint, probes, dimensions), which spike to insist on at L1a, which question to add at a gate — never how to answer one |
 
 Which file is read where, and the old names still honoured (planning's three former names, the loop's old one),
@@ -113,8 +112,7 @@ with the platform's habits already filed instead of learning them across three r
   | `task-executor` | the real build/check command; idioms this language rejects that its nearest popular relative allows; what "done" must run before a result is reported |
   | `plan` | test APIs the toolchain lacks or forbids; invariants a platform API silently contradicts (self-persisting settings); config files that wire code in (a route map, a module manifest, package.json's bin/exports) and must have one owner; where the entry point really is when the template lies |
   | `qa-edge-hunter` | cold-start, reinstall, offline or permission edges the platform makes likely |
-  | `orient` | constraints worth a spike before any spec exists |
-  | `building` | Suggested run config: archetype, entry_point, run_cmd, build_probe, launch_probe, stack hint — each with evidence |
+    | `building` | Suggested run config: archetype, entry_point, run_cmd, build_probe, launch_probe, stack hint — each with evidence |
 
 A scanned rule is a claim the model made by reading files, not evidence the command works: a project whose scan
 says "the build is `hvigorw assembleHap`" still has to declare it as `run_cmd` at L0 — the scan proposes, the PO
@@ -155,7 +153,7 @@ and wait:
 ```
 ⏸ GATE COACH-1 — Categorize feedback
 For each candidate rule, which reader should act on it?
-Valid: [task-executor] [qa-edge-hunter] [orient]
+Valid: [task-executor] [qa-edge-hunter]
        [plan — spec, wiring, scope-contract or requirements habits]
        [building — workflow guidance or a suggested L0 value; never a gate answer]
        [harness-defect — mechanism at fault, file as raw idea] [skip — not coachable]
@@ -261,7 +259,7 @@ person's, then `retired` or `expired`. `kind` is `guide` (steers craft), `ask` (
 | Rule | Why |
 |---|---|
 | Never assume a category — GATE COACH-1 asks the PO for every rule | a miscategorized rule reaches the wrong reader or none; the PO's intent is authoritative |
-| Only `task-executor`, `qa-edge-hunter`, `orient`, `plan` and `building` are categories (plus `harness-defect` and `skip`) | they are the only readers with a read-side hook; a rule elsewhere is never read |
+| Only `task-executor`, `qa-edge-hunter`, `plan` and `building` are categories (plus `harness-defect` and `skip`) | they are the only readers with a read-side hook; a rule elsewhere is never read |
 | Guidance never decides a gate | a rule may add a question, check or warning to a gate block; it never answers, skips, reorders or relaxes one, never widens a substrate, never edits a probe, fixture or hill |
 | The census is never a category | its claims come from probes; a steered census is prose again |
 | `spec-evaluator` is never a category | single-judge rule: a rule routed into the judge is a second grader |

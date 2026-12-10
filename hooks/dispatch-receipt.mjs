@@ -98,8 +98,8 @@ export function orderPathFrom(toolInput) {
 /**
  * Which skill actually ran, from the tool result.
  *
- * The host reports it NAMESPACED (`shapeup-sdlc-plugin:orient`) while a WorkOrder's `worker` field
- * carries the bare skill name (`orient`), so the comparison the ingest gate performs is only
+ * The host reports it NAMESPACED (`shapeup-sdlc-plugin:task-executor`) while a WorkOrder's `worker` field
+ * carries the bare skill name (`task-executor`), so the comparison the ingest gate performs is only
  * meaningful against the segment after the last `:`.
  *
  * @param {object} toolResponse - The `tool_response` block from the hook payload.
@@ -140,7 +140,7 @@ export function backgroundLaunch(toolResponse, toolInput) {
  * Which worker an `Agent` dispatch ran, from the tool result — or, for a background launch, from the
  * name the accepted call carried.
  *
- * The host reports the agent NAMESPACED (`shapeup-sdlc-plugin:orient`); the bare name is compared
+ * The host reports the agent NAMESPACED (`shapeup-sdlc-plugin:task-executor`); the bare name is compared
  * against the WorkOrder's `worker`, so a general-purpose agent that merely had `--order` in its prompt
  * attests as `general-purpose` and the ingest gate refuses it.
  *

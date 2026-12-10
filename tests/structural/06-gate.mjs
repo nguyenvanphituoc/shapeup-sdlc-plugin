@@ -42,12 +42,13 @@ export async function run(ctx) {
     r = gate("NOPE", "ci");
     check(r.status === 2, "an unknown gate id is a usage error (exit 2)");
 
-    section("gate — L2 will not proceed over a board with no tasks");
+    section("gate — L2 will not proceed with no green slice");
     r = gate("L2", "ci");
-    check(r.status === 4 && r.out?.refused === "proceed", "100% of nothing: an answer of proceed is refused over an empty board");
-    put(cwd, ".shapeup/w/tasks/TASK-001-parse.md", "---\nid: TASK-001\nstatus: done\n---\nbody\n");
+    check(r.status === 4 && r.out?.refused === "proceed", "100% of nothing: an answer of proceed is refused while nothing is green");
+    put(cwd, "shapeup/w/plan.md", "## Slices\n| slice | reqs | files |\n|---|---|---|\n| S1 | [REQ-1] | [a.mjs] |\n");
+    put(cwd, ".shapeup/w/t0/trials.jsonl", `${JSON.stringify({ scope_id: "S1", status: "kept", score: { fixtures_passed: 1, fixtures_total: 1, db_probe: null } })}\n`);
     r = gate("L2", "ci");
-    check(r.status === 0 && r.out?.decision === "proceed", "with one task on the board the same answer proceeds");
+    check(r.status === 0 && r.out?.decision === "proceed", "with a green slice the same answer proceeds");
 
     section("gate — L4 will not ship without a census that cleared the run");
     r = gate("L4", "ci");
@@ -103,7 +104,7 @@ export async function run(ctx) {
     });
     const receipts = (...rows) => put(cwd, ".shapeup/w/receipts/dispatch.jsonl", rows.join("\n") + "\n");
     check(json(join(cwd, ".shapeup/w/run-args.json")).models.exec === "sonnet", "the launch record of this run asked for sonnet");
-    receipts(receipt("orient", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"),
+    receipts(receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"), receipt("task-executor", "claude-opus-5-5"),
       receipt("task-executor", null), receipt("spec-evaluator", "claude-sonnet-5-5"));
     r = gate("L4", "ci");
     const row = rows().at(-1);
@@ -115,7 +116,7 @@ export async function run(ctx) {
       "the ledger row carries the difference in its note and as data, so a cost read later is read against the model that ran");
     put(cwd, ".shapeup/w/orders/build-r1.json", { order_id: "w/build-r1", run_id: runId, worker: "task-executor", mode: "orchestrated" });
     put(cwd, ".shapeup/w/orders/plan-spec.json", { order_id: "w/plan-spec", run_id: runId, worker: "building", mode: "standalone" });
-    receipts(receipt("orient", "claude-sonnet-5-5"));
+    receipts(receipt("task-executor", "claude-sonnet-5-5"));
     r = gate("L4", "ci");
     check(r.status === 0 && r.out?.decision === "ship" && JSON.stringify(r.out?.models?.unattested) === '["w/build-r1"]'
       && /no dispatch receipt for 1 dispatched order/.test(rows().at(-1)?.note || "") && rows().at(-1)?.models?.unattested?.length === 1,

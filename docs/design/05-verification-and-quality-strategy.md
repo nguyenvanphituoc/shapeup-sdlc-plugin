@@ -57,7 +57,7 @@ One thing that has NOT changed:
   of row 4.
 
 > **How row 1 went green matters more than that it is green.** Four `sandbox-guard` checks were
-> failing because the guard had been re-pointed from the active *scope contract* to the active
+> failing because the guard had been re-pointed from the active *contract* to the active
 > *order's* substrate while the suite still drove it through the old path — no
 > `.shapeup/active-order` pointer, so the hook deferred and permitted writes it used to deny. The
 > tempting fix was to rewrite the assertions until they passed. That would have converted an open

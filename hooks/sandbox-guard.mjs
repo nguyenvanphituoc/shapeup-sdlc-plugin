@@ -9,7 +9,7 @@
 // IT ENFORCES THE ORDER, NOT THE SCOPE CONTRACT. The loop stamps a write contract onto every order
 // it writes — allowed, shared, append_only, frozen, own — and reading the order makes that contract
 // and the one this hook enforces the same object, for every operation, with no per-operation code
-// here. Resolving the scope contract instead would cover only the build, because only build orders
+// here. Resolving the plan's slice instead would cover only the build, because only build orders
 // carry a scope.
 //
 // IT READS EVERY LIVE ORDER, NOT A POINTER TO ONE. `.shapeup/active-order` names the run and nothing
@@ -409,7 +409,7 @@ async function main() {
     : committed.length === violations.length
     ? `${SHARED}/ is committed tier: these belong to the orchestrator, not to a worker substrate. `
       + "Write them at a phase boundary, with no dispatch in flight — do not widen an order to reach one."
-    : "If this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again.";
+    : "If this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again.";
 
   logPathology(metricsPath, {
     schema_version: 1,

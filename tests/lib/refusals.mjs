@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import { scratch, put, fire, kernel } from "./fixture.mjs";
 
-const ORDER = { schema_version: 1, order_id: "demo/orient", worker: "orient", mode: "orchestrated", operation: "orient", payload: { feature: "demo" } };
+const ORDER = { schema_version: 1, order_id: "demo/build", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: { feature: "demo" } };
 
 export function captureRefusals(ROOT) {
   const out = {};
@@ -58,7 +58,7 @@ export function captureRefusals(ROOT) {
     rec("envelope/retired-operation", env({ prompt: `--order "${retired}"` }));
     rec("envelope/absent-order", env({ prompt: `--order "${join(cwd, "nope.json")}"` }));
     const rs = join(ROOT, "kernel/schemas/work-result.schema.json");
-    rec("envelope/result-bad-status", kernel(ROOT, ["verify", "envelope", put(cwd, "bad.json", { schema_version: 1, order_id: "x", worker: "orient", status: "finished" }), rs], { cwd }));
+    rec("envelope/result-bad-status", kernel(ROOT, ["verify", "envelope", put(cwd, "bad.json", { schema_version: 1, order_id: "x", worker: "task-executor", status: "finished" }), rs], { cwd }));
     rec("envelope/result-absent", kernel(ROOT, ["verify", "envelope", join(cwd, "absent.json"), rs], { cwd }));
   } finally { s.done(); }
   return out;

@@ -70,7 +70,7 @@ downstream starts until you do.
 /ship plan       # pitch → one plan.md: requirements, cases, flows, slices, risks
 ```
 
-`/ship plan` produces the **Test Surface** — the rows the build will be graded against — derived
+`/ship plan` produces the plan's **cases** — what the build will be graded against — each with the command that proves it, derived
 from the use cases rather than invented. For this pitch it includes the happy paths (`add`,
 `list`, `done`, `rm`) *and* the edges the idea called out. Those edges are the difference
 between a demo and a tool:
@@ -97,7 +97,7 @@ last cheap moment to change your mind.
 
 Each task is a separate dispatch with a fresh worker: it receives a work order, writes code, and
 returns a result. It cannot write the board, the ledger, or the run state — the orchestrator
-applies those. If scope contracts are in play it also cannot write outside its substrate; a hook
+applies those. It also cannot write outside its slice's files; a hook
 denies it.
 
 ## 5. The gate that makes this different
@@ -176,7 +176,7 @@ FAIL — and the run does not proceed to ship on five out of six.
 > default. This is the rule that makes the verdict worth anything.
 
 **Verdict gate.** FAIL routes back to BUILD for round 2 — and round 2 builds *only* the bugs, plus
-the full Test Surface of any use case that was touched. It does not rebuild the world.
+the cases of any slice that was touched. It does not rebuild the world.
 
 ## 7. Fix, then PASS
 
@@ -216,7 +216,7 @@ evidence.
 ```
 
 QA has **no verdict and no score** — findings land in the discovery ledger as `~` and never
-block the ship. It is looking for what the Test Surface did not think to ask (`todo done` twice,
+block the ship. It is looking for what the cases did not think to ask (`todo done` twice,
 a store that is a JSON array of the wrong shape, a 10,000-item list).
 
 `/ship stop` compares against the **baseline — what people live with today, which is nothing** —
@@ -240,7 +240,7 @@ Five things, none of which depended on the agent being honest:
    outright.
 3. The verdict was built from **commands, exit codes, and observed output**, with a criterion
    that could not be probed counted as a FAIL.
-4. The FAIL round rebuilt **only the bugs plus the touched Test Surface**.
+4. The FAIL round rebuilt **only the bugs plus the touched slices**.
 5. The stop decision compared against the **baseline**, not the ideal.
 
 The full loop is in [the design docs](design/README.md); the vocabulary is in

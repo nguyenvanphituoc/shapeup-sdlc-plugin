@@ -6,11 +6,11 @@
 
 ```
 .claude-plugin/          plugin.json · marketplace.json
-skills/<name>/SKILL.md   the 7 harness skills (+ references/ and resources/)
+skills/<name>/SKILL.md   the 6 harness skills (+ references/ and resources/)
 skills/building/         the loop. SKILL.md is the phase table and an index; resources/ holds one file
                          per activity under intake/ plan/ build/ ship/ retro/, each opening with a
                          four-row contract, beside the order templates and the two planning libraries
-agents/<worker>.md       the 4 workers as plugin subagents; each preloads its skill
+agents/<worker>.md       the 3 workers as plugin subagents; each preloads its skill
 kernel/harness.mjs       the deterministic half behind ONE entry point (and therefore one
                          permission prefix). Subcommands:
                           verify  — t0 · envelope · skills

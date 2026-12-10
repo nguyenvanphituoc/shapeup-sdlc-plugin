@@ -5,7 +5,7 @@
 | **Ngày** | 2026-12-10 |
 | **Baseline** | nhánh `docs/lean-loop-plan` tại `dbedc8b`. `npm test`: 623 check, 0 lỗi |
 | **Thay cho** | [plan vòng lặp lean](plan-2026-12-09-lean-loop.md): bỏ hai đường lean và `--full` |
-| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1 xong (`verify t0 --slice`, `order open` kiểm slice và phụ thuộc, Round Close đọc T0 theo slice). S2 xong (một phase table, gate Plan Review `L1`, `gate --auto`, bỏ `lean` và `--full`; các substep planning cùng template của chúng đã xoá, sớm hơn S4). S3 xong (evaluator chấm theo Cases, `plan trace`, kernel không ghi pass khi còn case chưa chấm). S4 và S5 chưa làm |
+| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1 xong (`verify t0 --slice`, `order open` kiểm slice và phụ thuộc, Round Close đọc T0 theo slice). S2 xong (một phase table, gate Plan Review `L1`, `gate --auto`, bỏ `lean` và `--full`; các substep planning cùng template của chúng đã xoá, sớm hơn S4). S3 xong (evaluator chấm theo Cases, `plan trace`, kernel không ghi pass khi còn case chưa chấm). S4 xong (xoá skill và worker `orient`, board, schema của spec tree, `docs/visualize`; viết lại executor, evaluator và tài liệu thiết kế 02, 04, 07). S5 mới có `lerp` (§10). Chưa tăng version lên 7.0 |
 
 ## 1. Vấn đề
 

@@ -13,6 +13,18 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 7.0 — one workflow
+
+A run now plans into one `plan.md` and takes the same steps for every pitch. What this changes for a project that
+used 6.x:
+
+- A committed spec tree, wiring map or scope contracts are no longer read. Leave them or delete them; the next run
+  writes a plan.
+- The `/orient` skill and its worker are gone: reading the code is part of planning.
+- Orient Review, Wiring Review and Board Review are one gate, Plan Review. A committed knowledge-base rule that
+  names one of them, a planning step, or the `orient` reader is read as the new one.
+- `--full` is accepted and ignored. The `lean` command is gone; `gate --auto`, `plan` and `run` replace it.
+
 ## Upgrading to 6.0
 
 6.0 changes the knowledge base's layout, what the `kb_rules_path` of an order means, and what the Retro Ownership gate may answer. It is a major release for those three reasons; a project with no knowledge base notices nothing.

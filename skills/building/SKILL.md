@@ -88,7 +88,7 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
    the slice's files for a build) and the payload the worker needs, as paths where a path will do.
 2. **Open it**: `K order open --slug <slug> --order "<run>/orders/<stem>.json"`. This stamps the order's time and makes it live to the fence; until then it is a draft, and its dispatch is refused.
 3. **Spawn** the agent `shapeup-sdlc-plugin:<worker>` with the prompt `--order "<run>/orders/<stem>.json"` and one line of note, and pass the
-   **model** the launch record names for the role: `models.exec` for `orient` and `task-executor`, `models.eval` for `spec-evaluator`, `models.qa`
+   **model** the launch record names for the role: `models.exec` for `task-executor`, `models.eval` for `spec-evaluator`, `models.qa`
    for `qa-edge-hunter`. The agent definitions say `inherit`, so a dispatch that carries no model runs on *your* session's model, whatever the
    record asked for. The dispatch is checked against the order schema before it leaves, and leaves a receipt naming the agent that ran, the model
    the call asked for and the model the host says ran. GATE L4 reads those receipts: an `exec` or `eval` worker that ran below the floor refuses
@@ -107,7 +107,7 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
 ## Build a slice
 
 For slice `S` in round `R`, attempt `A` (start at 1): dispatch `task-executor` with operation `execute` (round 1, or `fix` with the verdict's bugs on later rounds),
-`payload.slice` = `S`, `payload.scope_contract` = `<spec>plan.md`, `payload.tasks` = `[]`, and a substrate whose `allowed` is exactly the slice's `files`.
+`payload.slice` = `S`, `payload.scope_contract` = `<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`.
 `K order open` refuses an order that reaches outside the slice or whose `depends_on` is not green. The worker runs
 `K verify t0 "<spec>plan.md" --slice S --round R --attempt A` itself. After its result lands, **run the same command yourself** and read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
 

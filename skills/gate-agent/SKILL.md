@@ -38,7 +38,7 @@ code. The loop never types a gate answer and never writes in the log.
 | Retro Ownership (`COACH-1`) | whether what the run taught is worth filing, and which reader owns each lesson | the reflector's candidate file (`.shapeup/<slug>/learning/candidates.json`), the decision log | `file`, `skip` |
 
 **Retro Ownership.** Read each candidate the reflector proposed and choose its owner: one of the readers that
-read rules (`task-executor`, `orient`, `qa-edge-hunter`, `plan`, `building`), or `harness-defect` — a failure
+read rules (`task-executor`, `qa-edge-hunter`, `plan`, `building`), or `harness-defect` — a failure
 the harness should fix rather than a rule a worker could follow. **When you are unsure, choose `harness-defect`:** a wrong rule steers
 every later run, a wrong defect entry costs a line in a queue. Answer `file` only when at least one candidate
 stands; the kernel re-reads the run's own ledgers and narrows `file` to `skip` when no candidate's citations

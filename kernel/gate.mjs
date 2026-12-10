@@ -5,7 +5,7 @@
 // the answer to the ledger with its SOURCE (`--by agent:gate-agent`, else `PO (live)`) and its
 // reason (`--note`). It is not "gates off": every answer is still checked against the evidence a
 // file on disk can supply. An answer chooses among the answers a gate allows; it never supplies
-// the evidence that makes one allowed — `proceed` over an empty board and `ship` over a census
+// the evidence that makes one allowed — `proceed` with no green slice and `ship` over a census
 // that did not clear (or a QA hunt that never ran, or a worker below the model floor) are refused.
 //
 // USAGE

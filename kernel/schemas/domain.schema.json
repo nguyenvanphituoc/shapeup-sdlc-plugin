@@ -242,7 +242,6 @@
   "x-payload-by-worker": {
     "description": "Which WorkOrderPayload fields each worker may rely on, per its SKILL.md input contract. Every name listed here MUST exist in $defs/WorkOrderPayload/properties (structural test enforced). A worker treats any field absent from its order as unknown — never inferred.",
     "task-executor": [
-      "tasks",
       "scope_contract",
       "decisions",
       "digested_errors",
@@ -263,17 +262,7 @@
       "revised_checks",
       "scopes_without_t0",
       "t0_artifacts",
-      "browser",
-      "tasks"
-    ],
-    "orient": [
-      "pitch",
-      "breadboard",
-      "stack",
-      "spec_folder",
-      "feature",
-      "kb_rules_path",
-      "kb_load_set"
+      "browser"
     ],
     "qa-edge-hunter": [
       "feature",
@@ -298,7 +287,6 @@
   "x-result-by-worker": {
     "description": "Which WorkResult fields each worker is allowed to output. A worker must only return fields explicitly mapped here (e.g., spec-evaluator is the sole judge and only it may return a verdict; task-executor is the only one to return task_results).",
     "task-executor": [
-      "task_results",
       "files_touched",
       "discoveries",
       "artifacts",
@@ -307,12 +295,6 @@
     ],
     "spec-evaluator": [
       "verdict",
-      "files_touched",
-      "artifacts",
-      "assumptions",
-      "deviations"
-    ],
-    "orient": [
       "files_touched",
       "artifacts",
       "assumptions",
@@ -337,18 +319,16 @@
       "enum": [
         "task-executor",
         "spec-evaluator",
-        "orient",
         "qa-edge-hunter"
       ]
     },
     "Operation": {
-      "description": "The full operation vocabulary. Replaces lifecycle flags (--tasks-only, --from-discovered, --map-scopes …): the caller knows the pipeline position; the worker never re-derives it. Ownership: execute/fix = task-executor · plan = the loop itself, a fence-only order no sub-agent answers (one per planning substep: requirements, spec, wire, scopes) · learn = the loop itself, a fence-only order no sub-agent answers, opened when a run has a lesson to file: its substrate is the rule table and the defect register · evaluate = spec-evaluator · orient = orient · hunt = qa-edge-hunter. The stop census, the retro and the intake's language gate are the loop's own acts and carry no order at all.",
+      "description": "The full operation vocabulary. Replaces lifecycle flags (--tasks-only, --from-discovered, --map-scopes …): the caller knows the pipeline position; the worker never re-derives it. Ownership: execute/fix = task-executor · plan = the loop itself, a fence-only order no sub-agent answers (one per run, plus one per rewrite) · learn = the loop itself, a fence-only order no sub-agent answers, opened when a run has a lesson to file: its substrate is the rule table and the defect register · evaluate = spec-evaluator · hunt = qa-edge-hunter. The stop census, the retro and the intake's language gate are the loop's own acts and carry no order at all.",
       "type": "string",
       "enum": [
         "execute",
         "fix",
         "evaluate",
-        "orient",
         "hunt",
         "plan",
         "learn"
@@ -430,7 +410,7 @@
             "required": ["id", "reader", "class", "citations"],
             "properties": {
               "id": { "type": "string", "description": "C1, C2 … — the handle the gate agent and the delta name it by." },
-              "reader": { "type": "string", "description": "A reader of the rule table (task-executor, orient, qa-edge-hunter, plan, building) or harness-defect. The gate agent may change it; when unsure it says harness-defect." },
+              "reader": { "type": "string", "description": "A reader of the rule table (task-executor, qa-edge-hunter, plan, building) or harness-defect. The gate agent may change it; when unsure it says harness-defect." },
               "class": { "$ref": "#/$defs/KbSignal", "description": "The failure class the lesson targets." },
               "body": { "type": "string", "description": "The lesson, in at most about 120 words, with its reason." },
               "when": { "type": "object", "description": "Optional predicate for the new rule; default is the class as a signal." },
@@ -483,85 +463,6 @@
         "qa.lens.*": "kernel/shapeup/signals.mjs",
         "round.ge2": "kernel/shapeup/signals.mjs",
         "attempt.ge2": "kernel/shapeup/signals.mjs"
-      }
-    },
-    "TaskRef": {
-      "description": "One task as carried inside a WorkOrder — parsed from the LOCAL board file (.shapeup/<slug>/tasks/TASK-*.md frontmatter + AC checkboxes) by the loop parseTaskFile(). NOTE: task ids are machine-local (boards regenerate and renumber); never join on id across machines — the scope is the stable key.",
-      "x-tier": "EMBEDDED",
-      "x-writer": "the loop (from the board the plan activity generated)",
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "TASK-NNN (machine-local)."
-        },
-        "title": {
-          "type": "string"
-        },
-        "body_path": {
-          "type": "string",
-          "description": "Path to the full task file — the worker must read it fully, never rely on this summary alone."
-        },
-        "acceptance_criteria": {
-          "type": "array",
-          "description": "The AC checkbox texts, verbatim — the loop ticks boxes by matching this text back. ADDITIVE union (spine v1.3): a plain `string` (legacy boards, unchanged) OR `{text, covers?}` when the board line carries a `(covers: REQ-…)` clause. `.text` stays BYTE-IDENTICAL to the checkbox so the loop's substring tick-back (AcResult.ac) is untouched; `covers[]` is the LOCAL→SHARED anchor the planning read-back reads for covers-closure. A pre-covers board keeps parsing as string[] (the ✦ non-regression invariant).",
-          "items": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "object",
-                "required": [
-                  "text"
-                ],
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "description": "The checkbox text, verbatim (byte-identical to the board line — includes any trailing (covers: …) clause)."
-                  },
-                  "covers": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^REQ-[0-9]+$"
-                    },
-                    "description": "REQ-ids this AC covers — resolved against the SHARED requirements registry by the planning read-back."
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "status": {
-          "type": "string",
-          "description": "ready | in-progress | blocked | done | cut (board frontmatter; informational inside an order)."
-        },
-        "priority": {
-          "type": "integer",
-          "description": "Board ordering (lower = earlier)."
-        },
-        "depends_on": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Explicit dependencies. The inverse (unlocks) is ALWAYS derived by the loop, never hand-authored — hand-authored inverses drift asymmetric, observed repeatedly."
-        },
-        "use_case_refs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "UC ids this task implements (e.g. UC-CreateOrder) — the task's LOCAL→SHARED anchor into the committed spec and spec-evaluator's traceability source. Links flow one direction: the LOCAL task cites the SHARED UC; a committed doc never links a task id back (ids are machine-local)."
-        },
-        "scope_id": {
-          "type": "string",
-          "description": "OPTIONAL: the scope that builds this task. The DISAMBIGUATOR, not the primary link — dispatch normally derives a scope's tasks by intersecting the contract's use_cases[] with this task's use_case_refs[], and that is a partition only while each scope owns its own use cases. When several scopes implement one use case (a four-scope, one-UC cut is ordinary) the UC anchor cannot say who builds what and every scope claims every task; the planning read-back reds that, and this field resolves it. Same sanctioned LOCAL→SHARED direction as use_case_refs: the volatile board names the stable scope_id, never the reverse."
-        }
       }
     },
     "Decision": {
@@ -676,34 +577,6 @@
         }
       }
     },
-    "UseCase": {
-      "description": "One use case — the STABLE anchor both tiers name, and the only identifier the scope↔task relation is re-derived through. A UC id is assigned once and frozen: it behaves like scope_id and REQ-id, never like TASK-NNN. Referenced three ways across the tree (`UC-x`, `[[UC-x]]`, `[[usecases/UC-x]]`); `kernel/core/contract.mjs` ucId() is the single normaliser, and both sides of any join must pass through it or they disagree about a UC they both hold.",
-      "x-tier": "SHARED",
-      "x-location": "shapeup/<slug>/spec/usecases/UC-*.md",
-      "x-writer": "the loop's plan activity, spec substep (a reconcile pass MAY append, never renumber)",
-      "x-readers": "the plan activity (scopes: use_cases[]; wire: wiring-map entries), spec-evaluator (the grading criterion), the loop's planning read-back (SCOPE-ANCHOR + UC-ANCHOR)",
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "`UC-*`, matching the filename stem. Frozen once assigned — every use_cases[] and use_case_refs[] link rots if it is renumbered."
-        },
-        "title": {
-          "type": "string",
-          "description": "What the user can do."
-        },
-        "invariants": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "`[INV-NN]` markers declared in the body; the source of regression tasks and Test Surface rows."
-        }
-      }
-    },
     "ScopeContract": {
       "description": "A vertical scope as a committed, mechanically enforceable contract — Shape Up's 'map the scopes' as data. Sliced by business flow (one call chain: UI screen + API route + use case + repository), NEVER by directory (PA1). The sandbox hook enforces the substrate, t0-verify runs the fixtures, the evaluator asserts against the manifest. Superseded contracts are kept, never deleted (branch and T0 history stay attributable). ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT, not the file. A WorkOrder names the contract by path. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
@@ -801,82 +674,6 @@
         "business_goal": {
           "type": "string",
           "description": "What a user can do when this scope ships — the must-have trace the stop census checks against."
-        }
-      }
-    },
-    "ScopeBoard": {
-      "description": "The scope board — a HUMAN-READABLE PROJECTION of the contracts, not a source. Every column restates something `scopes/*.md` already declares, so it can be regenerated from them and deleting it loses nothing. It deliberately carries no `wave` column: waves are Kahn levels of `depends_on` and the loop derives them, and a hand-authored copy of a derived value is the same defect as the hand-authored `unlocks` that `deriveUnlocks` exists to prevent. Nothing parses this file — that is only safe while it stays a view; the moment it holds a fact of its own it needs a reader and a lint like every other contract.",
-      "x-tier": "SHARED",
-      "x-location": "shapeup/<slug>/scope-board.md",
-      "x-writer": "the loop's plan activity, scopes substep (regenerated whenever the contracts change)",
-      "x-readers": "humans, in a pull request. No code reads it — by design.",
-      "type": "object",
-      "properties": {
-        "rows": {
-          "type": "array",
-          "description": "One row per scope: scope_id · topology_type · use_cases · depends_on · substrate size · lint status. All projected from the contract.",
-          "items": {
-            "type": "object"
-          }
-        }
-      }
-    },
-    "AcResult": {
-      "description": "One acceptance criterion's outcome with evidence. 'ac' carries the checkbox text VERBATIM — the loop ticks boxes by substring-matching it. No recorded evidence = the worker reports fail by its own hand.",
-      "x-tier": "EMBEDDED",
-      "type": "object",
-      "required": [
-        "ac",
-        "result"
-      ],
-      "properties": {
-        "ac": {
-          "type": "string",
-          "description": "The AC checkbox text, verbatim from the task file."
-        },
-        "result": {
-          "type": "string",
-          "enum": [
-            "pass",
-            "fail",
-            "skipped"
-          ]
-        },
-        "evidence": {
-          "type": "string",
-          "description": "Concrete observable proof (command output, response, snapshot path)."
-        }
-      }
-    },
-    "TaskResult": {
-      "description": "Per-task outcome inside a WorkResult. the loop flips the board row, ticks pass ACs, sets frontmatter status/completed_at, and appends the Execution Log from these entries — the worker itself writes none of that.",
-      "x-tier": "EMBEDDED",
-      "type": "object",
-      "required": [
-        "task_id",
-        "status"
-      ],
-      "properties": {
-        "task_id": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "done",
-            "partial",
-            "failed",
-            "skipped"
-          ]
-        },
-        "ac_results": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AcResult"
-          }
-        },
-        "notes": {
-          "type": "string"
         }
       }
     },
@@ -1084,24 +881,6 @@
         }
       ]
     },
-    "RefutedAc": {
-      "description": "An AC box the judge's evidence disproves. Un-ticking is the loop's act (the judge never touches a task file): the loop un-ticks the box and stamps eval_verdict: fail + eval_at on the task frontmatter.",
-      "x-tier": "EMBEDDED",
-      "type": "object",
-      "required": [
-        "task_id",
-        "ac"
-      ],
-      "properties": {
-        "task_id": {
-          "type": "string"
-        },
-        "ac": {
-          "type": "string",
-          "description": "The checkbox text the evidence disproves, verbatim."
-        }
-      }
-    },
     "Verdict": {
       "description": "The single judge's return — spec-evaluator only. Overall PASS requires ALL active dimensions to pass (halo effect banned); the judge NEVER sets a task done — closure belongs to the orchestrator.",
       "x-tier": "EMBEDDED",
@@ -1128,12 +907,6 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/CriterionVerdict"
-          }
-        },
-        "refuted": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RefutedAc"
           }
         },
         "bugs": {
@@ -1621,77 +1394,6 @@
       }
     },
     "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
-    "RequirementClause": {
-      "description": "One atomic customer requirement, frozen with a STABLE id — the covers-closure input truth (spine v1.3). Extracted from the REQ source (pitch / customer-requirements doc / use-case bodies) by the planner — extraction is judgment (LLM), but ids are assigned ONCE and never renumber (they behave like scope_id, not TASK-NNN — every covers: link would rot otherwise). Supersede-never-delete: a dropped clause is marked CUT (PO-approved), never removed, so the registry stays auditable on a fresh clone. The original REQ source is never edited — the registry is a separate derived, committed file.",
-      "x-tier": "SHARED",
-      "x-location": "shapeup/<slug>/requirements.md",
-      "x-writer": "the loop's plan activity, requirements substep — extraction only; CUT status is a PO governance edit (same class as a round-ledger Decision)",
-      "x-readers": "the loop's planning read-back (covers-closure), the loop (the L1b REQ → AC table), human (coverage/cut audit)",
-      "type": "object",
-      "required": [
-        "id",
-        "clause",
-        "status"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^REQ-[0-9]+$",
-          "description": "REQ-N — assigned once, frozen; the stable cross-machine key every covers[] / traces_to[] link resolves against."
-        },
-        "clause": {
-          "type": "string",
-          "description": "The requirement text, VERBATIM from the source — the deletion this closure catches is a clause that no AC covers."
-        },
-        "source": {
-          "type": "string",
-          "description": "Where the clause came from (e.g. \"pitch §2.2\", \"req-doc.md#L14\", \"UC-04 body\") — the provenance an auditor traces back."
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "covered",
-            "CUT (PO-approved)"
-          ],
-          "description": "covered = must be named by ≥1 AC's covers[] or the planning read-back finds it; CUT (PO-approved) = a Betting-Table decision to drop it, kept for audit (never deleted)."
-        },
-        "note": {
-          "type": "string",
-          "description": "Optional rationale — required in spirit for a CUT (why the clause was dropped)."
-        }
-      }
-    },
-    "WiringEntry": {
-      "description": "One use-case's reachability chain inside a WiringMap: engine → wiring seam → entry-point call site → player-visible affordance. The declaration front-loads the integration seam the scopes substep needs at slicing time (the missing input behind the round-1 main.js substrate-expansion escalations).",
-      "x-tier": "EMBEDDED (inside WiringMap.entries)",
-      "type": "object",
-      "required": [
-        "use_case",
-        "engine"
-      ],
-      "properties": {
-        "use_case": {
-          "type": "string",
-          "description": "UC id this chain realizes (e.g. UC-04) — resolves against the committed usecases/ tree."
-        },
-        "engine": {
-          "type": "string",
-          "description": "Repo-relative path of the module implementing the UC's core logic — the file the use case's affordance must reach from the entry point."
-        },
-        "wiring_seam": {
-          "type": "string",
-          "description": "How the engine is meant to attach (event handler, route registration, init hook) — prose the slicer reads."
-        },
-        "entry_call_site": {
-          "type": "string",
-          "description": "DESIGN INTENT (spine v1.3): the composition-root attachment this engine registers into, named from ProjectProfile.entry_point + the mechanism — e.g. 'src/server.ts — POST /checkout route', 'main.js — game-loop init hook'. Symbolic, authored at L1a.5 before the code exists; NEVER an invented file:line. The concrete coordinate is a build-time fact; the evaluator checks it against the running app and nothing parses this field."
-        },
-        "affordance": {
-          "type": "string",
-          "description": "The player-visible affordance this UC exposes when wired — the human-facing end of the chain."
-        }
-      }
-    },
     "Seam": {
       "description": "How one use case's engine attaches to the entry point — the `wiring_seam` value of a WiringEntry, Not a file: it exists only as a cell in the committed wiring map.",
       "x-tier": "EMBEDDED (a WiringEntry.wiring_seam value)",
@@ -1709,41 +1411,6 @@
         "entry_point": {
           "type": "string",
           "description": "The call site the seam reaches from."
-        }
-      }
-    },
-    "WiringMap": {
-      "description": "The reachability map — per UC, the chain from engine to a player-visible affordance (spine v1.3). Written DIRECTLY by the plan activity's wire substep before gate L1a.5 (precedent: ScopeContract is written directly by the scopes substep, bypassing the loop). Its purpose: no engine ships orphaned from the running application — the evaluator and the loop's build and launch check that against the built app. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
-      "x-tier": "SHARED",
-      "x-location": "shapeup/<slug>/wiring-map.md",
-      "x-writer": "the loop's plan activity, wire substep (SOLE writer, direct — like the scopes substep writes scopes/*.md)",
-      "x-readers": "the plan activity (scopes: integration seam at slicing time), spec-evaluator",
-      "type": "object",
-      "required": [
-        "schema_version",
-        "feature",
-        "entries"
-      ],
-      "properties": {
-        "schema_version": {
-          "type": "integer",
-          "enum": [
-            1
-          ]
-        },
-        "feature": {
-          "type": "string",
-          "description": "The feature slug."
-        },
-        "entry_point": {
-          "type": "string",
-          "description": "OPTIONAL echo of ProjectProfile.entry_point at authoring time (informational — the profile stays the source of truth)."
-        },
-        "entries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/WiringEntry"
-          }
         }
       }
     },
@@ -1805,13 +1472,6 @@
           "anyOf": [{ "type": "string", "pattern": "\\.md$" }, { "$ref": "#/$defs/ScopeContract" }],
           "description": "task-executor: the path of the active scope's contract (scopes/<id>.md), which the worker reads. The parsed object is accepted too."
         },
-        "tasks": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/TaskRef"
-          },
-          "description": "task-executor: what to implement · spec-evaluator: traceability ONLY (never a grading source)."
-        },
         "decisions": {
           "type": "array",
           "items": {
@@ -1841,7 +1501,7 @@
         },
         "kb_rules_path": {
           "type": "string",
-          "description": "Coachable workers (task-executor, qa-edge-hunter, orient): shapeup/knowledge-base/<skill>.md — steering, never spec and never a gate; conflict → the AC, the contract or the gate wins, noted in deviations. The judge and the census are not coachable."
+          "description": "Coachable workers (task-executor, qa-edge-hunter): shapeup/knowledge-base/<skill>.md — steering, never spec and never a gate; conflict → the AC, the contract or the gate wins, noted in deviations. The judge and the census are not coachable."
         },
         "verify": {
           "$ref": "#/$defs/VerifySpec",
@@ -1857,7 +1517,7 @@
         },
         "spec_folder": {
           "type": "string",
-          "description": "Planner/judge/QA/architect/orient: the committed spec tree (shapeup/<slug>/spec/). The judge's grading truth."
+          "description": "Judge and QA: the committed spec tree (shapeup/<slug>/spec/). The judge's grading truth."
         },
         "feature": {
           "type": "string",
@@ -1865,15 +1525,11 @@
         },
         "pitch": {
           "type": "string",
-          "description": "orient: the kicked-off pitch path (shaped + bet; frontmatter appetite/status/bet)."
+          "description": "The kicked-off pitch path (shaped + bet; frontmatter appetite/status/bet)."
         },
         "breadboard": {
           "type": "string",
-          "description": "orient: the run's staged breadboard — Places (P#), UI and code affordances (U#, N#), stores (S#), slices (V#). Absent = the pitch has no separate breadboard (it may carry one inline); never inferred from the pitch's folder."
-        },
-        "stack": {
-          "type": "string",
-          "description": "orient: stack hint aiming the code-surface sweeps (e.g. \"pnpm, Next 16 web :3000\")."
+          "description": "The run's staged breadboard — Places (P#), UI and code affordances (U#, N#), stores (S#), slices (V#). Absent = the pitch has no separate breadboard (it may carry one inline); never inferred from the pitch's folder."
         },
         "step": {
           "type": "string",

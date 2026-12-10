@@ -16,7 +16,7 @@
 .claude/worktrees/
 
 # ShapeUp SDLC local workspace (LOCAL tier): per-slug run trace — board, orders/,
-# results/, t0/, evaluation/, qa/, orient/, trace/, discovery/, working/, receipt.json — plus
+# results/, t0/, evaluation/, qa/, trace/, discovery/, working/, receipt.json — plus
 # the checkout-wide active-scope pointer, decisions.jsonl, safety-overrides.json and metrics/.
 # The deliverable (shapeup/ — shaping, spec, contracts, requirements, REPORT.md,
 # knowledge-base/) stays tracked; only the hidden local root is ignored.

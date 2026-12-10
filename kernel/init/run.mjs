@@ -388,6 +388,6 @@ export function cli(rawArgv) {
     config,
     launch_record: globLocal(slug, "run-args.json"),
     launch,
-    next: "GATE L0 — put the run config to the gate agent, then orient.",
+    next: "GATE L0 — put the run config to the gate agent, then write the plan.",
   }, null, 2));
 }

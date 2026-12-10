@@ -2,7 +2,7 @@
   "name": "shapeup-sdlc-plugin",
   "displayName": "ShapeUp SDLC Plugin",
   "version": "6.1.2",
-  "description": "Shape Up SDLC harness for Claude Code: shaping, intake, orient, scope-mapping, building (T0-verified, sandboxed, scope-contracted), evaluation and QA skills, driven by one loop in your own session.",
+  "description": "Shape Up SDLC harness for Claude Code: shaping, intake, planning, building (T0-verified, sandboxed, sliced), evaluation and QA skills, driven by one loop in your own session.",
   "author": {
     "name": "Liberty Nguyen",
     "email": "nguyenvanphituoc.developer@gmail.com"

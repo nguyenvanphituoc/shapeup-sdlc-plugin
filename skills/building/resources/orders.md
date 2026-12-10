@@ -14,9 +14,9 @@ template for the operation and filling the bracketed fields from the files named
   "kernel": "<absolute path of this plugin copy's kernel entry point>",
   "run_id": "<run_id from .shapeup/<slug>/receipt.json>",
   "compiled_at": "<any ISO time; `order open` replaces it with the real one>",
-  "worker": "<orient | task-executor | spec-evaluator | qa-edge-hunter | building>",
+  "worker": "<task-executor | spec-evaluator | qa-edge-hunter | building>",
   "mode": "orchestrated",
-  "operation": "<orient | execute | fix | evaluate | hunt | plan>",
+  "operation": "<execute | fix | evaluate | hunt | plan>",
   "interaction": { "pause_gates": false },
   "substrate": { },
   "payload": { }
@@ -39,7 +39,6 @@ re-opened with `--force` or the result lands.
 
 | Operation | `allowed` | `frozen` | `own` |
 |---|---|---|---|
-| `orient` | `.shapeup/<slug>/orient/**` | `shapeup/<slug>/spec/**` | `.shapeup/<slug>/results/orient.json` |
 | `execute` / `fix` | exactly the slice's `files` in `<spec>plan.md` | `.shapeup/<slug>/**` | `results/<stem>.json`, `.shapeup/<slug>/discovery/**` |
 | `evaluate` | none | `shapeup/<slug>/spec/**`, `.shapeup/<slug>/**` | `.shapeup/<slug>/evaluation/**`, `results/evaluate-r<R>.json` |
 | `hunt` | none | `shapeup/<slug>/spec/**`, `.shapeup/<slug>/**` | `.shapeup/<slug>/qa/**`, `results/hunt.json` |
@@ -57,8 +56,7 @@ Pass a path wherever a path will do; a worker reads files, and an embedded copy 
 
 | Operation | Payload | Where each field comes from |
 |---|---|---|
-| `orient` | `pitch`, `feature`, `spec_folder` | the intake path; the slug; the launch record's spec folder. The kernel adds `kb_rules_path` and `kb_load_set` when the order opens |
-| `execute` | `slice`, `scope_contract` (path of `<spec>plan.md`), `tasks` (`[]`: the slice's requirement and case rows are the work), `verify.test_cmd`, `round` | the plan's Slices table; the checks of the slice's cases. The kernel adds `kb_rules_path` and `kb_load_set` when the order opens |
+| `execute` | `slice`, `scope_contract` (path of `<spec>plan.md`), `verify.test_cmd`, `round` | the plan's Slices table; the checks of the slice's cases. The kernel adds `kb_rules_path` and `kb_load_set` when the order opens |
 | `fix` | as `execute`, plus `bugs`, `digested_errors`, `trial_history` | the last verdict's FAIL criteria addressed to this slice's files; the failing lines of the last T0 verdict; the slice's rows in `t0/trials.jsonl`, oldest first, at most 8 |
 | `evaluate` | `spec_folder`, `feature`, `dimensions`, `run_cmd`, `t0_artifacts`, `build_gate`, `round` | the spec path; the slug; the dimensions the PO named at L0, else none (the judge takes its defaults); the project profile's run command; the paths of each slice's latest `t0/verdicts/*.json` for the round; the note you wrote from your own build and launch this round (`.shapeup/<slug>/build/r<R>.md`: each step's command, exit code and output tail), omitted when you ran none |
 | `hunt` | `feature`, `spec_folder`, `eval_report`, `app_url`, `round` | the slug; the spec path; the PASS evaluation report; the running app, or `null` for a deliverable that is not served |

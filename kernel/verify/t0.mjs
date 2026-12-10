@@ -27,7 +27,7 @@ function slugFromContractPath(contractPath) {
   const parts = String(contractPath).split(/[/\\]/);
   const i = parts.lastIndexOf("scopes");
   if (i > 0) return parts[i - 1];
-  // The lean run's plan is the one scope contract and sits directly under the slug: `shapeup/<slug>/plan.md`.
+  // A plan sits directly under the slug: `shapeup/<slug>/plan.md`.
   return parts.length > 1 && parts.at(-1) === "plan.md" ? parts.at(-2) : "";
 }
 

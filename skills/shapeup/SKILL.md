@@ -372,7 +372,7 @@ Two roots, separated by artifact **nature** (full design →
 |---|---|---|---|
 | `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
 | `shapeup/[slug]/spec/` | domain model · UC · contracts · tasks (the plan activity's output) | **durable deliverable** | commit, shared |
-| `.shapeup/[slug]/` | run-state · gate log · **digest.md** · orient/ · evaluation/ · qa/ · ledger | **ephemeral / derived** | **gitignore (hidden)** |
+| `.shapeup/[slug]/` | run-state · gate log · **digest.md** · evaluation/ · qa/ · ledger | **ephemeral / derived** | **gitignore (hidden)** |
 
 - **Shared** root `shapeup/[slug]/` = what the team contributes to
   (source + deliverable). **Local** root `.shapeup/[slug]/` = per-run scratch,

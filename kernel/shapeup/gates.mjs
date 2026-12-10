@@ -8,7 +8,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { trials as trialsPath, sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { trials as trialsPath, sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
@@ -127,7 +127,7 @@ export function qaProblem(cwd, slug) {
 }
 
 /** The launch-record role each worker runs under; `qa` is never held to the floor. */
-export const WORKER_ROLE = { orient: "exec", "task-executor": "exec", "spec-evaluator": "eval", "qa-edge-hunter": "qa" };
+export const WORKER_ROLE = { "task-executor": "exec", "spec-evaluator": "eval", "qa-edge-hunter": "qa" };
 
 /**
  * Whether a launch record's model names the model a receipt says ran.
@@ -222,44 +222,22 @@ export function modelEvidence(cwd, slug) {
 const ask = (r, extra) => ({ gate: r.gate, status: "ask", source: r.source, decision: "ask", note: r.note, ...extra });
 
 /**
- * Round Close over a five-table plan reads the T0 witness, not a board: the slices are the work and a kept green
- * trial is what "done" means. Nothing green is refused, as an empty board is; some still red is crossed and says
- * which, as unfinished tasks are. Null when the run has no sliced plan.
+ * Round Close reads the T0 witness: the slices are the work and a kept green trial is what "done" means. Nothing
+ * green is refused — a hundred percent of nothing proves nothing; some still red is crossed and says which.
  */
-function slicedClose(r, { cwd, slug }) {
-  let plan;
-  try { plan = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")); } catch { return null; }
-  if (!hasSlices(plan)) return null;
+export function roundClose(r, { cwd, slug }) {
+  if (r?.gate !== "L2" || r?.status !== "ok" || r?.decision !== "proceed" || !slug) return undefined;
+  let plan = null;
+  try { plan = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")); } catch { /* no plan */ }
   const runId = readRunId(cwd, slug);
-  const { green, red } = sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId));
+  const { green, red } = plan && hasSlices(plan)
+    ? sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId))
+    : { green: [], red: [] };
   if (!green.length) {
     return ask(r, { refused: "proceed", unfinished_slices: red,
-      reason: `GATE L2 cannot be answered "proceed": no slice of the plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });
+      reason: `GATE L2 cannot be answered "proceed": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });
   }
   return red.length ? { ...r, unfinished_slices: red } : r;
-}
-
-/**
- * Round Close will not proceed over a board with no tasks.
- *
- * The question is "is the board done", and a preset used to answer it over a board with zero tasks —
- * 100% of nothing. Measured on a consumer: a committed spec fast-forwarded ANALYZE, the per-machine board
- * was never regenerated, the gate crossed `proceed` and the frozen report printed `Board 0/0 tasks done`.
- */
-export function emptyBoard(r, { cwd, slug }) {
-  if (r?.gate !== "L2" || r?.status !== "ok" || r?.decision !== "proceed" || !slug) return undefined;
-  const sliced = slicedClose(r, { cwd, slug });
-  if (sliced) return sliced;
-  let tasks = 0;
-  try { tasks = readdirSync(tasksDir(cwd, slug)).filter((f) => /^TASK-[\w.-]+\.md$/i.test(f)).length; } catch { tasks = 0; }
-  if (tasks > 0) return r;
-  return ask(r, {
-    refused: "proceed", board_tasks: 0,
-    reason: `GATE L2 cannot be answered "proceed": the board has no tasks, so "board 100%" is a ` +
-            `hundred percent of nothing. A committed spec with no per-machine board needs the board ` +
-            `regenerated (operation \`board\`) before this gate means anything. Put the block to ` +
-            `the PO, or regenerate the board first.`,
-  });
 }
 
 const shipping = (r) => r?.gate === "L4" && r?.status === "ok" && r?.decision === "ship";
@@ -331,7 +309,7 @@ export function retroRule(r, { cwd, slug }) {
   return { ...r, candidates: kept.map((c) => c.id), dropped_candidates: dropped };
 }
 
-export const RULES = [emptyBoard, censusRule, qaRule, modelRule, retroRule];
+export const RULES = [roundClose, censusRule, qaRule, modelRule, retroRule];
 
 /** Narrow a resolved gate answer to what the run's own evidence supports. */
 export const narrowToEvidence = (r, cwd, slug) => narrow(r, RULES, { cwd, slug });

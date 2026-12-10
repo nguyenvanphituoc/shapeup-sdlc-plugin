@@ -74,7 +74,7 @@ export async function run(ctx) {
       const guard = (p) => fire(ROOT, "hooks/sandbox-guard.mjs", { tool_name: "Write", tool_input: { file_path: join(t.cwd, p), content: "x" }, cwd: t.cwd });
       const inside = guard("shapeup/knowledge-base/rules/task-executor/x.md"); const outside = guard("src/app.js");
       check(!denied(inside) && denied(outside) && outside.rows.at(-1)?.rule === "outside-substrate", "under a learn order a write to the rule table is allowed and a write anywhere else is denied, with the decision on the ledger");
-      check(t.k(["kb", "add", "--reader", "orient", "--body", "A rule."]).status === 1, "kb add is refused while a run is open");
+      check(t.k(["kb", "add", "--reader", "plan", "--body", "A rule."]).status === 1, "kb add is refused while a run is open");
     } finally { t.s.done(); }
   }
 
@@ -90,7 +90,7 @@ export async function run(ctx) {
       check(before.status === 0 && c.status === 0 && rows.length === 1 && rows[0].status === "escalated" && rows[0].classes.includes("pathology.PA3") && rows[0].attempts_cost === 1, "the close writes the index row, from the ledgers, with the class and the cost");
       const after = t.k(["gate", "--resolve", "COACH-1", "--slug", SLUG, "--answer", "skip", "--by", "agent:gate-agent"]);
       check(after.status === 0, "the gate still answers after an escalated close");
-      const add = t.k(["kb", "add", "--reader", "orient", "--body", "Check the entry point before the spike."]);
+      const add = t.k(["kb", "add", "--reader", "plan", "--body", "Check the entry point before the spike."]);
       check(add.status === 0 && existsSync(join(t.cwd, add.out.file)) && /status: active/.test(readFileSync(join(t.cwd, add.out.file), "utf8")), "after the close, kb add files a person's rule, active");
     } finally { t.s.done(); }
   }

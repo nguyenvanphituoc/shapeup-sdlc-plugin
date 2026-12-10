@@ -24,7 +24,7 @@ $ claude
      Write fence — no live order's substrate covers these writes:
      src/billing/charge.ts is outside every live order's allowed
      scopes If this write belongs to this order, widening it is the
-     PO's decision: amend the scope contract's substrate, then write
+     PO's decision: amend the slice's files in the plan, then write
      the order again.
 
   ↑ verbatim stdout from hooks/sandbox-guard.mjs.
@@ -39,6 +39,6 @@ $ claude
 ------------------------------------------------------------------------
 
 Raw hook stdout (write to src/billing/charge.ts):
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Write fence — no live order's substrate covers these writes:\nsrc/billing/charge.ts is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Write fence — no live order's substrate covers these writes:\nsrc/billing/charge.ts is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."}}
 
 Raw hook stdout (write to src/theme/tokens.ts): permitted — no deny payload.

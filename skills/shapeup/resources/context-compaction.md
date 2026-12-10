@@ -174,7 +174,7 @@ Everything keys off the feature `<slug>`. Two roots, split by **who needs it**:
 |---|---|---|---|
 | `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
 | `shapeup/[slug]/spec/` | domain model · UC · contracts · tasks | **durable deliverable** | commit, shared |
-| `.shapeup/[slug]/` | run-state · round ledger · gate log · **digest.md** · orient/ · evaluation/ · qa/ · discovery/ledger.md · harness-run.md | **ephemeral / derived** | **gitignore (hidden)** |
+| `.shapeup/[slug]/` | run-state · round ledger · gate log · **digest.md** · evaluation/ · qa/ · discovery/ledger.md · harness-run.md | **ephemeral / derived** | **gitignore (hidden)** |
 
 - The **shared** root `shapeup/[slug]/` holds what the team contributes
   to and reviews — source (shaping) + deliverable (spec). One feature folder, two

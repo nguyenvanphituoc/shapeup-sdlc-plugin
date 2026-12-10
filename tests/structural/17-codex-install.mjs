@@ -45,7 +45,7 @@ export async function run(ctx) {
     check(/^name = "task-executor"/m.test(exec) && /developer_instructions = '''/.test(exec) && /load the skill \$task-executor/.test(exec) && !/^tools\s*=/m.test(exec), "a worker's TOML names its skill in the instructions and carries no tool list");
     check(exec.includes(`${rt}/kernel/harness.mjs" attest skill task-executor --order`), "a worker's TOML tells it to attest its skill through the installed kernel");
     const skills = readdirSync(join(home, ".agents/skills"));
-    check(["building", "orient", "task-executor", "ship", "retro", "init"].every((s) => skills.includes(s)), "the skills, the slash commands among them, are installed under .agents/skills");
+    check(["building", "task-executor", "ship", "retro", "init"].every((s) => skills.includes(s)), "the skills, the slash commands among them, are installed under .agents/skills");
     check(/^name: ship$/m.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")) && /whatever the user typed after the skill's name/.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")), "the ship skill says what its arguments are on a host without an argument list");
 
     section("init --target codex — the rendered skills find the kernel");

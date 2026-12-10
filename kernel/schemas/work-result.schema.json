@@ -31,13 +31,6 @@
         "failed"
       ]
     },
-    "task_results": {
-      "type": "array",
-      "description": "Per-task outcome. ingest-result flips the board row, ticks GATE-verified AC boxes, and appends the Execution Log from these entries.",
-      "items": {
-        "$ref": "domain.schema.json#/$defs/TaskResult"
-      }
-    },
     "files_touched": {
       "type": "array",
       "items": {
@@ -56,7 +49,7 @@
     },
     "artifacts": {
       "type": "array",
-      "description": "Domain artifacts the worker wrote inside its substrate (spec docs, orient/ files, reports).",
+      "description": "Domain artifacts the worker wrote inside its substrate (the plan, reports, evidence).",
       "items": {
         "type": "string"
       }

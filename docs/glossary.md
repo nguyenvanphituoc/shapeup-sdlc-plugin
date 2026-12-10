@@ -16,7 +16,6 @@ it.
 | **plan** | The one committed planning file: requirements, cases, flows, slices, risks. |
 | **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
-| **hill / hill phase** | How much of a scope is still *unknown* versus merely *unfinished*. The Scout reports a signal at orient; nothing derives it after that. |
 | **gate agent** | The agent that stands in for the PO during a run, started anew at every gate and every question the loop cannot settle from a file. It reads the decision log first, decides, appends a baseline and a decision, and records the gate's answer under its own name. |
 | **decision log** | `decision-log.md` in the run's trace: one entry per gate and per question, written only by the gate agent, printed at the top of the ship report with the entries to review first on top. It is how a later gate knows what an earlier one decided. |
 | **gate** | A checkpoint in a run, called by its plain name (Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off, Retro Ownership). The kernel answers when the evidence is enough, the gate agent otherwise; Round Close is advisory: it can be crossed over unfinished work, recorded as a flagged `warn`. |
@@ -62,7 +61,4 @@ mechanically true rather than aspirational.
 
 | Pattern | Meaning |
 |---|---|
-| `UC-NN` | Use case |
-| `TS-*` | A row in the Test Surface |
-| `TS-INV-NN` | A Test Surface row created by a newly discovered invariant |
 | QA finding | A hunt result that does not block ship; the ledger marks it with `~` |

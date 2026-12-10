@@ -81,7 +81,7 @@ place of running it. A probe that throws, cannot spawn, or cannot reach the deli
 observed output; `no_crash: true` requires no stack-trace/panic signature; `json` is a subset match
 on the parsed response body.
 
-The `ba` Test Surface emits the `oracle` per row; for a non-UI deliverable the rows are already
+For a non-UI deliverable the rows are already
 tagged `process`/`test`/`snapshot`/`http`, so do not fall back to driving a browser that does not
 exist.
 

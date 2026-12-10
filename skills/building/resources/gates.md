@@ -13,7 +13,7 @@ What each gate decides, and the answers it may give, are in the gate agent's ski
 | `L1` Plan Review | the pitch, the breadboard, `<spec>plan.md`, the output of `K plan check`, and the open risks it listed |
 | `L2` Round Close | the block (`green_scopes`, `hammer_proposals`, the build gate: `green`, `red — <step>` or `undeclared`), `<run>/t0/verdicts/`. A board with no tasks at all forces a stop whatever the answer |
 | `L3` Verdict | `<run>/results/evaluate-rR.json`, the verdict file, the rounds used and left; progress by hill position per scope, never "N of M tasks" |
-| `QA` QA Edge Hunt | the verdict's coverage, the Test Surface |
+| `QA` QA Edge Hunt | the verdict's coverage, the plan's cases |
 | `H` Cut-List Review | `<run>/reports/hammer-census.json`, `<run>/discovery/ledger.md` (see `resources/ship/census.md`) |
 | `L4` Ship Sign-off | the census, the run's QA record, the ship report, and the status line the block carries: the feature as `SHIPPED (deployed)` or `BUILT & VERIFIED — deploy pending`, the dimensions evaluated **and** not evaluated, the QA findings, and the `Requirements:` line transcribed from the report's table. The loop never deploys |
 | `COACH-1` Retro Ownership | nothing: a run has no PO feedback to categorise |

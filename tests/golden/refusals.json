@@ -36,8 +36,8 @@
       "decision": "ask",
       "note": "answered by agent:gate-agent",
       "refused": "proceed",
-      "board_tasks": 0,
-      "reason": "GATE L2 cannot be answered \"proceed\": the board has no tasks, so \"board 100%\" is a hundred percent of nothing. A committed spec with no per-machine board needs the board regenerated (operation `board`) before this gate means anything. Put the block to the PO, or regenerate the board first.",
+      "unfinished_slices": [],
+      "reason": "GATE L2 cannot be answered \"proceed\": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.",
       "ok": false
     },
     "err": ""
@@ -102,7 +102,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nlib/outside.js is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nlib/outside.js is outside every live order's allowed scopes\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -114,7 +114,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nsrc/frozen/x.js is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\nsrc/frozen/x.js is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -126,7 +126,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\n.shapeup/w/orders/other.json is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the scope contract's substrate, then write the order again."
+        "permissionDecisionReason": "Write fence — no live order's substrate covers these writes:\n.shapeup/w/orders/other.json is frozen by w/b1\nIf this write belongs to this order, widening it is the PO's decision: amend the slice's files in the plan, then write the order again."
       }
     },
     "err": "",
@@ -195,7 +195,7 @@
       "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, orient, hunt, plan, learn]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
+        "permissionDecisionReason": "WorkOrder gate — <DIR>/.shapeup/demo/orders/spike.json fails schema validation: $.operation: value \"spike\" not in enum [execute, fix, evaluate, hunt, plan, learn]. A malformed order never reaches a worker; fix the order, open it and re-dispatch."
       }
     },
     "err": ""

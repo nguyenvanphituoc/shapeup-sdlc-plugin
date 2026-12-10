@@ -5,8 +5,8 @@
 // string literal and a `join(cwd, "…", …)` chain) is a rename that no single search completes.
 //
 // This is the adapter: the two root names, the run-trace builders the core mechanism produces for
-// them, and the paths that are Shape Up's own artifacts (spec tree, scope contracts, wiring map,
-// task board, evaluation, QA, the knowledge base). The mechanism lives in `../core/runtrace.mjs`.
+// them, and the paths that are Shape Up's own artifacts (the plan, the report, evaluation, QA, the
+// knowledge base). The mechanism lives in `../core/runtrace.mjs`.
 //
 // TIER DISCIPLINE, the reason there are two roots:
 //   SHARED (committed) — prose a teammate reads: shaping, spec, contracts, requirements, report.
@@ -90,8 +90,6 @@ export const intake = (cwd, slug) => join(localRoot(cwd, slug), "intake.md");
 export const breadboard = (cwd, slug) => join(localRoot(cwd, slug), "breadboard.md");
 /** The run ledger — rounds, decisions, status frontmatter. */
 export const harnessRun = (cwd, slug) => join(localRoot(cwd, slug), "harness-run.md");
-/** The task board directory. */
-export const tasksDir = (cwd, slug) => join(localRoot(cwd, slug), "tasks");
 /** QA hunt output. */
 export const qaDir = (cwd, slug) => join(localRoot(cwd, slug), "qa");
 /**

@@ -27,12 +27,9 @@ dispatch it, build and launch the feature yourself with the project profile's ru
 launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
 round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
 
-**Regression rule (r > 1).** A fix changes code, and a fix can break what passed. So a fix round's evaluation
-is the fixed bugs' criteria, plus a full re-run of the Test Surface rows of every use case a re-opened scope
-touches, plus a cheap static completeness re-check. Untouched use cases are not re-run: re-probing everything
-every round would turn a cheap end-of-round check into a full-suite tax. A spec with no Test Surface anywhere
-degrades to bug-criteria-only, and the verdict says `regression coverage: none (no test surface)` — honest
-reporting over a silent coverage claim.
+**Regression rule (r > 1).** A fix changes code, and a fix can break what passed. So a fix round's evaluation is the
+fixed bugs' cases plus every case of each slice that was re-opened. Untouched slices are not re-run: re-probing
+everything every round would turn a cheap end-of-round check into a full-suite tax.
 
 **QA** runs once, after the first PASS and never after a FAIL: a build that has not passed conformance is not
 worth edge-hunting. It discovers; it has no verdict and no score. Its findings stay `~` and carry over as raw
@@ -82,5 +79,5 @@ is in `<run>/receipts/dispatch.jsonl`: a compiled order and a T0 verdict are bot
 A worker has no port for "I cannot decide this": a WorkResult carries no escalation field. A phase that cannot finish leaves
 no artifact, and you stop the run at that phase, naming it. A worker that left its artifacts and no WorkResult is dispatched
 again once, told its artifacts stand, and a result that fails the envelope check goes back once with the reason. Read the
-phase's result to find what it could not complete and resolve it yourself — amend the spec, widen the scope contract, put
+phase's result to find what it could not complete and resolve it yourself — amend the plan, widen the slice, put
 the ambiguity to the gate agent as a question — then dispatch again; only the unfinished work is dispatched.
