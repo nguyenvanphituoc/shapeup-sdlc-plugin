@@ -385,7 +385,7 @@ async function main() {
   const live = new Set(orders.map((o) => ordersPrefix + o.file));
   const isDraft = (rel) => !writer && rel.startsWith(ordersPrefix) && rel.endsWith(".json") && !live.has(rel);
   // With one live order the write is attributable to it; with several, only the writer's agent id is known.
-  const whoWrote = { ...(writer ? { agent: writer } : {}), ...(orders.length === 1 ? { order_id: orders[0].order_id, ...(orders[0].scope_id ? { scope_id: orders[0].scope_id } : {}) } : {}) };
+  const whoWrote = { ...(writer ? { agent: writer } : {}), ...(orders.length === 1 ? { order_id: orders[0].order_id, ...(orders[0].payload?.slice ? { scope_id: orders[0].payload.slice } : {}) } : {}) };
   const { violations, blockReasons, frozenHits, fold } = judgeWrites({
     isDraft, paths: targetPaths.map((t) => resolve(cwd, t)), realRoot, contracts, agents, tool: p.tool_name, writer, tracePrefix: runTracePrefix,
   });

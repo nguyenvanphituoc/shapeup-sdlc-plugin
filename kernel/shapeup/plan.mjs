@@ -5,7 +5,7 @@
 // could sink it (Risks). One rule runs through them: an absence is stated, `n/a: <reason>`, never left blank.
 //
 // Pure over its inputs. Nothing here reads the disk or exits.
-import { parseContract } from "../core/contract.mjs";
+import { parseContract, unreadableReason } from "../core/contract.mjs";
 import { LOCAL } from "../lib/paths.mjs";
 
 /** Every requirement answers each of these, with a runnable check or a stated reason it does not apply. */
@@ -70,6 +70,8 @@ export function planProblems(md, { breadboard = null } = {}) {
   for (const [field, heading] of Object.entries(PLAN_TABLES)) {
     if (!list_(plan[field]).length) bad("table-missing", `no rows under "## ${heading}"; a table that does not apply holds one row starting "n/a: <reason>"`);
   }
+  const unreadable = unreadableReason(plan);
+  if (unreadable) bad("table-unreadable", unreadable);
   const reqs = list_(plan.requirements), cases = list_(plan.cases), flows = list_(plan.flows), slices = list_(plan.slices);
 
   const reqIds = new Set();

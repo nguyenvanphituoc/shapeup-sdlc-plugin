@@ -61,13 +61,6 @@ export const UNREADABLE = "$unreadable_tables";
 /** `found_under` marker: a table field that was also declared in the frontmatter, where nothing reads it. */
 export const FRONTMATTER_COPY = "the frontmatter, where it is silently discarded";
 
-/**
- * Marks a contract that parsed only via a MIGRATION reader — readable, but not in the canonical
- * shape. Without it the fallback is permanent by silence: the file works, nothing says it is the
- * old form, and one artifact quietly keeps two formats forever. Readers surface it as a warn so a
- * regeneration converges the file instead of the reader carrying it indefinitely.
- */
-export const LEGACY_LAYOUT = "$legacy_layout";
 
 // Scalars
 
@@ -152,32 +145,6 @@ export function coerce(raw) {
   if (v === "~" || v === "null" || v === "") return null;
   if (/^-?\d+$/.test(v)) return Number(v);
   return v;
-}
-
-/**
- * Render a value back into the frontmatter/cell dialect `coerce` reads.
- * @param {*} v - The value.
- * @returns {string} Its textual form; `null`/`undefined` become `~`.
- */
-export function uncoerce(v) {
-  if (v === null || v === undefined) return "~";
-  // The other half of the comma defect. A member containing the delimiter must go back out QUOTED, or the round
-  // trip that wrote it re-reads as several members — the same shredding, arriving from the writer's
-  // side instead of the reader's.
-  if (Array.isArray(v)) return `[${v.map((x) => (/[,"]/.test(String(x)) ? JSON.stringify(String(x)) : String(x))).join(", ")}]`;
-  const s = String(v);
-  // THE READER IS THE ORACLE. Anything whose plain text would come back as a DIFFERENT VALUE goes
-  // out quoted — and the only honest test of that is to ask `coerce` itself.
-  //
-  // This subsumes the older rule (a scalar that begins AND ends with a quote) and closes the family
-  // it missed: a string whose text is a bareword literal changed TYPE on a round trip. The string
-  // "false" re-read as the boolean false, "123" as the number 123, "[a, b]" as a two-member list,
-  // "~" as null. Each is a value an author can legitimately write in a cell, and each silently
-  // became something else the first time the contract was rewritten. `coerce(s) !== v` catches all
-  // of them at once and leaves every value that already round-trips untouched — a path, a sentence,
-  // a real boolean, a real number.
-  if (coerce(s) !== v) return JSON.stringify(s);
-  return s;
 }
 
 /**
@@ -375,54 +342,6 @@ export function parseTables(body) {
   return out;
 }
 
-/**
- * Fold per-entity `| Field | Value |` sections into the row array a horizontal table would give.
- *
- * The legacy wiring-map layout (see the wiring-map layout the caller declares): one `### UC-xx — title` subsection per use
- * case, each holding a vertical two-column table. The entity id comes from the HEADING, the fields
- * from the rows. Field names are unwrapped from backticks and snake-cased so they land on the same
- * keys the canonical horizontal table produces — the two layouts must yield identical objects or
- * this is a second format rather than a second spelling of one.
- *
- * @param {Object<string, Array<Object>>} tables - `parseTables` output, keyed by heading.
- * @param {{field:string, key:string, idPattern:RegExp}} desc - The `perSection` descriptor.
- * @returns {Array<Object>} One row per matching section, in document order; [] when none match.
- */
-export function perSectionRows(tables, desc) {
-  const out = [];
-  for (const [heading, rows] of Object.entries(tables)) {
-    const id = heading.match(desc.idPattern)?.[1];
-    if (!id || !rows.length) continue;
-    const cols = new Set(Object.keys(rows[0]));
-    if (!cols.has("field") || !cols.has("value")) continue; // not a Field/Value table — prose, skip
-    const entry = { [desc.key]: id };
-    for (const r of rows) {
-      const k = String(r.field ?? "").replace(/`/g, "").trim().toLowerCase().replace(/\s+/g, "_");
-      if (k && r.value !== undefined) entry[k] = r.value;
-    }
-    out.push(entry);
-  }
-  return out;
-}
-
-/**
- * Render rows as a markdown table.
- * @param {Array<Object>} rows - Row objects.
- * @param {string[]} [columns] - Column order; defaults to the union of keys in first-seen order.
- * @returns {string} The table, or "" when there are no rows.
- */
-export function renderTable(rows, columns) {
-  if (!rows?.length) return "";
-  const cols = columns?.length ? columns : [...new Set(rows.flatMap((r) => Object.keys(r)))];
-  // A literal `|` inside a cell would end it; escaping is the only way a value survives.
-  const cell = (v) => uncoerce(v).replace(/\|/g, "\\|");
-  return [
-    `| ${cols.join(" | ")} |`,
-    `|${cols.map(() => "---").join("|")}|`,
-    ...rows.map((r) => `| ${cols.map((c) => (c in r ? cell(r[c]) : "")).join(" | ")} |`),
-  ].join("\n");
-}
-
 // The contract API
 
 /**
@@ -486,29 +405,6 @@ export function parseContract(md, spec) {
       }
     }
   }
-  // THE PER-SECTION LAYOUT, read only when the canonical table is genuinely absent.
-  //
-  // Ordering matters: the canonical `## Wiring` table always wins, so a map carrying both shapes
-  // never has the migration reader override the current one. If neither yields rows but the body
-  // DOES carry sections this descriptor recognises, that is a parse failure and not an empty
-  // field — the whole point of the banner above — so it is reported rather than returned as
-  // silence. That case is what let 9 of 9 committed maps read as clean while holding nothing.
-  const ps = spec.perSection;
-  if (ps && !(ps.field in out)) {
-    const rows = perSectionRows(tables, ps);
-    if (rows.length) { out[ps.field] = rows; out[LEGACY_LAYOUT] = true; }
-    // The headings come from the BODY, not from `tables` — `parseTables` only records a heading
-    // that has a table under it, so a section whose table is missing or malformed leaves no trace
-    // there. Looking for the evidence in the parsed output is looking where the failure already
-    // erased it, which is the same mistake this whole diagnostic exists to correct.
-    else if ([...String(body).matchAll(/^#{1,6}\s+(.*)$/gm)].some((m) => ps.idPattern.test(m[1].trim()))) {
-      unreadable.push({
-        field: ps.field, expected_heading: Object.entries(spec.tables || {}).find(([f]) => f === ps.field)?.[1] || ps.field,
-        found_under: "per-entity sections whose tables this dialect could not read", rows: 0,
-      });
-    }
-  }
-
   // A NON-TABLE FIELD WRITTEN AS A `## SECTION` VANISHES, and the loop above cannot see it.
   //
   // Everything above answers "was a declared TABLE written under the wrong heading". It says
@@ -578,39 +474,6 @@ export function unreadableReason(contract) {
 }
 
 /**
- * Render a contract object as markdown.
- *
- * Prose is preserved: pass the previous file's text as `existing` and any narrative under a
- * heading this spec does not own survives the round-trip. A generator that silently deleted a
- * teammate's "Why this slice" paragraph on every regeneration would make the format worse than
- * the JSON it replaced.
- *
- * @param {Object} obj - The contract object.
- * @param {{tables:Object<string,string>}} spec - Field → heading map.
- * @param {{existing?:string, title?:string}} [opts] - existing: prior file text to keep prose from;
- *   title: an `# ` heading for a new file.
- * @returns {string} The markdown document, newline-terminated.
- */
-export function renderContract(obj, spec, opts = {}) {
-  const tableFields = new Set(Object.keys(spec.tables || {}));
-  const fm = Object.entries(obj)
-    .filter(([k, v]) => !tableFields.has(k) && v !== undefined)
-    .map(([k, v]) => `${k}: ${uncoerce(v)}`);
-
-  const kept = opts.existing ? keepProse(opts.existing, spec) : "";
-  const parts = ["---", ...fm, "---", ""];
-  if (opts.title && !kept.includes("# ")) parts.push(`# ${opts.title}`, "");
-  if (kept) parts.push(kept.trimEnd(), "");
-
-  for (const [field, heading] of Object.entries(spec.tables || {})) {
-    const rows = obj[field];
-    if (!rows?.length) continue;
-    parts.push(`## ${heading}`, "", renderTable(rows), "");
-  }
-  return parts.join("\n").replace(/\n{3,}/g, "\n\n");
-}
-
-/**
  * Read a contract from disk, markdown first, legacy JSON second.
  *
  * THE FALLBACK IS NOT PERMANENT KINDNESS — it is what makes the format change safe to roll out.
@@ -639,22 +502,3 @@ export function readContract(path, spec) {
   return null;
 }
 
-/**
- * Extract the prose a regeneration must not destroy — everything in the body except the sections
- * this spec owns.
- * @param {string} md - The prior file text.
- * @param {{tables:Object<string,string>}} spec - Field → heading map; those headings are dropped.
- * @returns {string} The surviving prose.
- */
-export function keepProse(md, spec) {
-  const owned = new Set(Object.values(spec.tables || {}));
-  const { body } = splitFrontmatter(md);
-  const out = [];
-  let skipping = false;
-  for (const line of String(body ?? "").split(/\r?\n/)) {
-    const h = line.trim().match(/^#{1,6}\s+(.*)$/);
-    if (h) skipping = owned.has(h[1].trim());
-    if (!skipping) out.push(line);
-  }
-  return out.join("\n").trim();
-}

@@ -8,7 +8,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
@@ -47,9 +47,7 @@ export const HAMMER_VERDICTS = ["ship-now", "ship-after-fixes", "cannot-ship"];
  */
 export function censusVerdict(cwd, slug) {
   if (!slug) return null;
-  // The census artifact — written by the stop step. The WorkResult fallback below is kept for a lane
-  // that wrote one the old way; a WorkResult may not carry a verdict under the schema, so in practice
-  // the artifact is the only source.
+  // The census artifact — written by the stop step, and the only source.
   try {
     const c = hammerCensus(cwd, slug);
     if (existsSync(c)) {
@@ -58,13 +56,7 @@ export function censusVerdict(cwd, slug) {
       if (HAMMER_VERDICTS.includes(v)) return v;
     }
   } catch { /* unreadable census proves nothing — fall through */ }
-  try {
-    const p = join(resultsDir(cwd, slug), "hammer.json");
-    if (!existsSync(p)) return null;
-    const r = JSON.parse(readFileSync(p, "utf8"));
-    const v = r?.payload?.verdict ?? r?.verdict ?? null;
-    return HAMMER_VERDICTS.includes(v) ? v : null;
-  } catch { return null; }
+  return null;
 }
 
 /**
@@ -335,35 +327,6 @@ export const resolve = (gate, decision, source, note) => resolveGate({ ids: GATE
 export function appendGateLedger(cwd, slug, row) {
   try { return appendLedger(gatesPath(cwd, slug), row); } catch { return false; }
 }
-
-/**
- * This run's earlier ship sign-off, if it already has one.
- *
- * A launched run crosses L4 itself and then closes, and the orchestrator's own closing step resolved
- * it again afterwards — a second `ship` row, after the close, for a decision already taken. Once the
- * run is closed, its decided L4 row is returned instead of resolving again. An open run still
- * re-resolves (the census it reads may have changed), a reopened run has no close, and a paused or
- * aborted row is not a sign-off.
- *
- * @param {string} cwd - Project root.
- * @param {string} slug - Feature slug.
- * @param {string|null} runId - The run the resolve belongs to.
- * @returns {(object|null)} The earlier L4 row, or null.
- */
-export function priorSignOff(cwd, slug, runId) {
-  if (!runId) return null;
-  let ledger = "";
-  try { ledger = readFileSync(harnessRun(cwd, slug), "utf8"); } catch { return null; }
-  if (!/^closed_status:[ \t]*[^\s~]/m.test(ledger)) return null;
-  let text = "";
-  try { text = readFileSync(gatesPath(cwd, slug), "utf8"); } catch { return null; }
-  for (const line of text.split("\n")) {
-    let row; try { row = JSON.parse(line); } catch { continue; }
-    if (row?.gate === "L4" && row.run_id === runId && row.status === "ok") return row;
-  }
-  return null;
-}
-
 
 /**
  * The note a gate row carries — the answer's own, unless the verdict it was crossed over makes that

@@ -34,7 +34,7 @@ import { mechanicalAnswer } from "./shapeup/auto.mjs";
 
 // The gate table and the evidence helpers, under the path the router and the tests import them from.
 export const { GATE_IDS, VALID_BY_GATE, HAMMER_VERDICTS, censusVerdict, chartersRun, qaProblem, WORKER_ROLE, sameModel,
-  modelEvidence, narrowToEvidence, resolve, appendGateLedger, priorSignOff, gateNote } = gates;
+  modelEvidence, narrowToEvidence, resolve, appendGateLedger, gateNote } = gates;
 
 // ---- CLI -------------------------------------------------------------------
 
@@ -102,11 +102,6 @@ export function cli(rawArgv) {
   if (args.auto && (args.answer !== undefined || !args.slug)) die("--auto takes no --answer and needs --slug");
   const found = { source: args.auto ? "mechanical" : args.by ?? "PO (live)" };
 
-
-  if (gate === "L4" && args.slug) {
-    const prior = priorSignOff(cwd, args.slug, readRunId(cwd, args.slug));
-    if (prior) out({ ok: true, gate: "L4", status: prior.status, decision: prior.decision, source: prior.source, already_resolved_at: prior.at }, 0);
-  }
   let answer = args.answer, note = args.note ?? (args.by ? `answered by ${args.by}` : "answered live by the PO"), verdictArg = args.verdict;
   if (args.auto) {
     const a = mechanicalAnswer(cwd, args.slug, gate, { round: args.round ?? 1, verdict: args.verdict });

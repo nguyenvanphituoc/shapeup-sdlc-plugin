@@ -34,7 +34,6 @@ Invoked as `--order <path>`. Absent means unknown, never inferred.
 | `payload.build_gate` | The round's build note: each step's command, exit code, output tail. A launch that succeeded means the app can be probed |
 | `payload.t0_artifacts[]` | Each slice's latest T0 verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
 | `payload.scopes_without_t0[]` | Slices with no green T0 while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
-| `payload.revised_checks[]` | Checks that failed and then passed after their own file changed. Read each against what its case expects; a check that no longer asserts it makes the case FAIL |
 | `payload.browser` | `cli` (default) \| `mcp` \| `none` |
 | `substrate.allowed` | Your only write surface: `.shapeup/<slug>/evaluation/**` |
 

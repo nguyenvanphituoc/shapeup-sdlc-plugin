@@ -66,6 +66,7 @@ export async function run(ctx) {
   check(openRisks(parsePlan(GOOD)).length === 0 && openRisks(parsePlan(swap("accepted: tests compare exact halves", ""))).join() === "float drift", "a risk with neither an answer nor a cut is open");
 
   const BROKEN = {
+    "table-unreadable": swap("## Risks", "## Dangers"),
     "table-missing": swap("| float drift | accepted: tests compare exact halves | |", ""),
     "req-id": swap("| REQ-2 | the page shows it |", "| REQ-2: the page shows it | the page |"),
     "req-clause": swap("the page shows it", ""),

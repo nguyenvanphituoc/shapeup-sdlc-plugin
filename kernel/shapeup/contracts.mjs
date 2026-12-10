@@ -3,6 +3,5 @@
 
 /** `ScopeContract` — the substrate whitelist and fixtures for one vertical slice. */
 export const SCOPE_CONTRACT = {
-  tables: { affordance_manifest: "Affordances" },
-  signatures: { affordance_manifest: ["test_id", "role"] },
+  tables: {},
 };

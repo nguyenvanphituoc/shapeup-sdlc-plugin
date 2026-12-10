@@ -48,25 +48,19 @@ export const LEGACY = { shared: "docs/shapeup-sdlc", local: ".shapeup-sdlc" };
 export const shapeupTrace = runTrace({ shared: SHARED, local: LOCAL, decisionsEnv: "SHAPEUP_DECISIONS_PATH" });
 export const {
   sharedDir, localDir, sharedRoot, localRoot, insideRunTrace, receipt, runArgsPath, ordersDir, resultsDir,
-  dispatchReceipts, openedOrders, t0Dir, verdictsDir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
-  metricsShard, relLocal, relShared, globLocal, globShared, readRunId, resolveRun, resolveRunId, projectRoot, decisionsPath,
+  dispatchReceipts, openedOrders, t0Dir, trials, gates, activeScope, activeOrder, lastRun, decisions, metricsDir,
+  metricsShard, globLocal, globShared, readRunId, resolveRun, projectRoot, decisionsPath,
   RECEIPT_FILE, RUN_ARGS_FILE, RUN_ID_PATTERN, compactStamp, mintRunId, runIdFromReceipt, readReceipt, runIdFromRoot,
 } = shapeupTrace;
 
 // SHARED — the deliverable
 
-/** The committed spec tree — the evaluator's grading truth. */
-export const specDir = (cwd, slug) => join(sharedRoot(cwd, slug), "spec");
 // The three contracts are markdown on disk and JSON on the wire — see
 // `core/contract.mjs`. `readContract()` accepts either extension, so a project mid-migration
 // keeps working; these builders name the form the harness WRITES.
 
-/** Scope contracts, one markdown file per vertical slice. */
-export const scopesDir = (cwd, slug) => join(sharedRoot(cwd, slug), "scopes");
 /** Archetype + entry_point + the build and launch probes. */
 export const projectProfile = (cwd, slug) => join(sharedRoot(cwd, slug), "project-profile.md");
-/** The REQ clause registry that covers-closure checks against. */
-export const requirements = (cwd, slug) => join(sharedRoot(cwd, slug), "requirements.md");
 /** The frozen ship report, written once at GATE L4. */
 export const report = (cwd, slug) => join(sharedRoot(cwd, slug), "REPORT.md");
 /** Team-shared coaching rules, read back by the coachable workers, the plan activity and the loop at GATE L0. */
@@ -88,8 +82,6 @@ export const learnCandidates = (cwd, slug) => join(localRoot(cwd, slug), "learni
 export const intake = (cwd, slug) => join(localRoot(cwd, slug), "intake.md");
 /** The breadboard the pitch was shaped with, verbatim, next to its digest in the receipt. */
 export const breadboard = (cwd, slug) => join(localRoot(cwd, slug), "breadboard.md");
-/** The run ledger — rounds, decisions, status frontmatter. */
-export const harnessRun = (cwd, slug) => join(localRoot(cwd, slug), "harness-run.md");
 /** QA hunt output. */
 export const qaDir = (cwd, slug) => join(localRoot(cwd, slug), "qa");
 /**
