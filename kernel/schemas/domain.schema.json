@@ -309,7 +309,7 @@
       "x-tier": "EMBEDDED (projection into the LOCAL discovery ledger)",
       "x-location": ".shapeup/<slug>/discovery/ledger.md",
       "x-writer": "the loop",
-      "x-readers": "the plan activity (spec reconcile mode, scopes), the stop census, qa-edge-hunter (covered-territory context)",
+      "x-readers": "the plan activity (spec reconcile mode, scopes), the stop census, qa-edge-hunter (behaviour noticed and not yet run)",
       "type": "object",
       "required": [
         "marker",

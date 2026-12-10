@@ -11,6 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** Assumptions and deviations go into the discovery ledger, and a build order points at it.
 - **Changed.** A case names the values to try; a decided behaviour has a case; a fix tests every way into the faulty state.
 - **Changed.** A planning choice may not narrow a requirement; where it would, the gate agent is asked first.
+- **Changed.** QA runs what a builder noticed and nobody tried, instead of skipping it as already known.
 
 ## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
 

@@ -41,8 +41,8 @@ The plan (`shapeup/<slug>/plan.md`) is what was promised: read its requirements,
 
 Pure worker (harness rule: stateless workers, one stateful orchestrator). Its WorkOrder
 carries `payload.feature`, `payload.eval_report`, `payload.app_url`,
-`payload.launch_cmd`, `payload.build_gate`, `payload.kb_rules_path`, and `payload.ledger` (the discovery ledger, READ-ONLY — covered-territory
-context so a hunt does not re-report what is already known). **`app_url` is null when the
+`payload.launch_cmd`, `payload.build_gate`, `payload.kb_rules_path`, and `payload.ledger` (the discovery ledger, READ-ONLY — what
+earlier workers noticed). Being written there does not make a behaviour covered: only a graded case does. **`app_url` is null when the
 deliverable is not served over HTTP** — a CLI, a library, a batch job, a mobile app. That is a normal
 order, not a malformed one: drive the built entry point instead, exactly as the plan's checks do. When the order carries `launch_cmd`, that is how the app is brought up — run it, and treat a
 zero exit as the deliverable reached; `build_gate` records that the round's gate already launched it.
@@ -141,12 +141,16 @@ Q1.0  Read team guidelines: the file at `payload.kb_rules_path` (if present; abs
       covered-territory subtraction, or promote a finding on their say-so. Absent = none recorded.
 Q1.1  Parse EVAL-*.md and the plan → covered set: every case the evaluator graded, and every
       case the plan marks n/a with its reason (a reason you can break is a charter).
-Q1.2  Per requirement × lens: draft a charter ONLY where the covered set leaves territory.
+Q1.2  Read the ledger for behaviour a user could meet that someone noticed and nobody ran (a builder's
+      discovery or deviation, with no repro). Each gets a charter, drafted first, under whichever lens
+      fits: its mission is to run it and see how far the damage goes. Entries about the code or the
+      process, with nothing to see in the running app, get none.
+Q1.3  Per requirement × lens: draft a charter ONLY where the covered set leaves territory.
       Lens ⑤: the plan's cases probe a no-go AS SPECIFIED; the charter hunts UNSPECIFIED breach
       routes (other URLs, API bypass, role tricks) — overlap with a graded case = drop the charter.
-Q1.3  Drop charters touching Q0 out-of-bounds areas; list them in the report as
+Q1.4  Drop charters touching Q0 out-of-bounds areas; list them in the report as
       "excluded (out of bounds)".
-Q1.4  Time-box each charter (default 1 session unit ≈ one focused pass; a charter that
+Q1.5  Time-box each charter (default 1 session unit ≈ one focused pass; a charter that
       wants more must say why).
 ```
 
@@ -169,7 +173,7 @@ Question (max 1): "Cut or add any charters? (ids / add <desc> / none)"
 ```
 
 Cut charters appear in the report under "Hammered out (not hunted)" — visible cuts, never
-silent ones.
+silent ones. "Already in the ledger" is not a reason to cut one.
 
 ---
 
@@ -193,6 +197,8 @@ Per charter:
          once after relaunching. Diff it against what a fresh instance shows from its own
          seed/reset state first. A value that matches the seed is the app re-seeding
          correctly, not evidence that anything persisted.
+       - A ledger entry you confirmed is a finding even though the ledger already names it: the
+         `line` says what the user meets, which the entry only guessed at, and names the entry.
   H.3  Confirmed → record it IMMEDIATELY (in the growing WorkResult, not batched to the end
        of the hunt — a crashed session must not lose confirmed findings):
 
