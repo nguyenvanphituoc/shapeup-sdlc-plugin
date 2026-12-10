@@ -14,7 +14,7 @@ first PR will get read quickly, and there is a lot of low-hanging fruit.
 ## Ways to help
 
 **Easiest and most valuable: tell us where it confused you.** This harness has invented
-vocabulary and ten gates. If you bounced off the README, or a gate denied something you
+vocabulary and eight gates. If you bounced off the README, or a gate denied something you
 thought was reasonable, that is a bug report — open an issue with the
 *Onboarding friction* template. We would rather fix the twentieth confusing sentence than add
 the seventh skill.
@@ -58,7 +58,7 @@ skills/building/resources/  one file per activity, grouped by phase: intake/ pla
 kernel/                   the deterministic half: t0, the gate resolver, the envelope check, init run, order
 kernel/schemas/           domain.schema.json + the envelope schemas
 hooks/                    three .mjs hooks and the envelope check; hooks.json wires them
-tests/structural.mjs      the test entrypoint (eleven modules, each executing shipped code)
+tests/structural.mjs      the test entrypoint (twenty-six modules, each executing shipped code)
 ```
 
 The one architectural thing worth knowing before you change anything: **the orchestrator owns
@@ -83,7 +83,7 @@ highest friction today (we know; help welcome):
    phase table, a line on the index that ends its `SKILL.md`, and its order to
    `skills/building/resources/orders.md`. Step 1 alone yields a skill the loop has no way to dispatch.
 
-An activity the loop does itself (a planning substep, the census, the retro) has no agent and no schema
+An activity the loop does itself (a plan, the census, the retro) has no agent and no schema
 entry. It is one file under the phase folder that reads it, opening with the four-row contract that
 `skills/building/resources/contract.md` describes, plus its line on the index and the phase row or
 sub-command that reaches it. `npm test` reads the three against each other.

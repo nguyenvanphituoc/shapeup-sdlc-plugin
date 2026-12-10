@@ -136,7 +136,7 @@ npx shapeup-sdlc init --target codex --check   # reports what is missing or stal
 npx shapeup-sdlc init --target codex --dry-run # writes nothing
 ```
 
-The runtime is copied to `~/.shapeup-sdlc/<version>/`, the two guard hooks are merged into
+The runtime is copied to `~/.shapeup-sdlc/<version>/`, the the plugin's hooks are merged into
 `~/.codex/hooks.json`, the workers become `~/.codex/agents/*.toml`, and the skills (with `ship` and `retro`
 rewritten as skills) go under `~/.agents/skills/`. Your project receives only the harness block in `AGENTS.md`
 and the ignore rules — no path of your machine is written into it. Pass `--home <dir>` to install somewhere else.

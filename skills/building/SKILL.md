@@ -35,8 +35,8 @@ around it or hand-build the feature.
 Resolve the intake and open it as `resources/intake/open-run.md` says: language check (a non-English pitch is made
 English by you, right there: `<name>.en.md` and the glossary, and the run opens on the copy), the L0 collect-list,
 `init run` — with every switch the operator typed, because it writes the launch record in the same act
-as the receipt and refuses a model below the floor (exit 3 = a run is already open, or the worker roster is
-missing: the record is kept and the loop continues from the files), the shared `project-profile.md`, and the
+as the receipt and refuses a model below the floor (exit 3 = a run is already open: the record is kept and the loop continues from the files; or the worker
+roster is missing: nothing was opened, so stop and say so), the shared `project-profile.md`, and the
 L0 gate.
 
 ## Where the facts are
@@ -111,8 +111,8 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
 failed it). Dispatch `task-executor` with that operation, `payload.slice` = the slice, `payload.scope_contract` =
 `<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`; a `fix` also carries the failures
 `K plan trace --slug <slug> --round <R-1>` lands on this slice, as `payload.bugs`. `K order open` refuses an order that
-reaches outside the slice or whose `depends_on` is not green. The worker runs
-`K verify t0 "<spec>plan.md" --slice S --round R --attempt A` itself. After its result lands, **run the same command yourself** and read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
+reaches outside the slice or whose `depends_on` is not green. The worker looks at its own work with
+`K verify t0 "<spec>plan.md" --slice S --round R --attempt A --no-ratchet`, which records no attempt. After its result lands, **run the command yourself, without `--no-ratchet`** and read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
 
 | `status` | You |
 |---|---|
@@ -122,7 +122,7 @@ reaches outside the slice or whose `depends_on` is not green. The worker runs
 
 `K plan next` counts the attempts: a slice at `attemptBudget` without a green, and every slice behind it, is listed
 `exhausted`. It never stops the round. Slices that are ready together share no file, so they build at once, up to
-`maxParallelScopes`. An attempt counts only when the dispatch receipts in `<run>/receipts/dispatch.jsonl` attest it.
+`maxParallelScopes`. Check that `<run>/receipts/dispatch.jsonl` attests each dispatch: one with no receipt did not run the shipped worker.
 
 ## The breakers
 

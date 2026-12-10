@@ -14,7 +14,7 @@ Every run is unattended: a gate agent answers each gate in the PO's place and lo
 after the run.
 
 A sub-command as the first word does one activity instead of the whole run: `plan` (through Plan Review), `stop`
-(the census at the Cut-List Review gate), `retro` (feedback, `--scan` or `--research <stack>`), `intake <path>` (the
+(the census at the Cut-List Review gate), `status` (who answered what, and the head of the decision log), `retro` (feedback, `--scan` or `--research <stack>`), `intake <path>` (the
 language gate alone; `--check` writes nothing).
 
 **Retired flags.** `--tiny` and `--lane` are refused by `init run` (removed in 4.0): say so plainly and run the full

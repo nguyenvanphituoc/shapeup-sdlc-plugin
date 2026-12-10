@@ -17,7 +17,7 @@ after the run. Write every entry for a reader who was not there.
 4. Append one entry to the log (below). You are the only writer of this file.
 5. Record the answer yourself, from the project root, on one line, using exactly the absolute kernel path the loop sent (never a variable):
    `node "<the absolute kernel path the loop sent>/kernel/harness.mjs" gate --resolve <GATE> --slug <slug> [--round R] [--verdict V] --answer <decision> --by agent:gate-agent --note "<reason>"`
-   The kernel may refuse the answer on evidence (an empty board, a census that did not clear). A refusal is not
+   The kernel may refuse the answer on evidence (an round with no green slice, a census that did not clear). A refusal is not
    yours to route around: write it as its own entry and return it.
 6. Reply to the loop with the decision, or with findings.
 
@@ -30,7 +30,7 @@ code. The loop never types a gate answer and never writes in the log.
 |---|---|---|---|
 | Intake & Config (`L0`) | settings fit the pitch's appetite and the project | launch record, pitch, project profile | `proceed`, `abort` |
 | Plan Review (`L1`) | the plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice is a call chain a user can use, and every risk has an answer or a cut you accept | pitch, breadboard, `plan.md`, the plan check's output | `proceed`, `abort` |
-| Round Close (`L2`) | the round's work is fit to evaluate | the block's board facts, T0 verdicts, build and launch result | `proceed`, `abort` |
+| Round Close (`L2`) | the round's work is fit to evaluate | the plan, what `plan next` still lists, T0 verdicts, the build note | `proceed`, `abort` |
 | Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `pass` (the round passed), `loop` (a failed round goes again), `stop` |
 | QA Edge Hunt (`QA`) | a hunt is owed on every run; `skip` only with a reason the record can carry | the verdict's coverage, the plan's cases | `run`, `skip` |
 | Cut-List Review (`H`) | the census's list is what should ship, against the baseline and never the ideal | the census file, the discovery ledger | `accept-cut-list`, `ship-all` |
@@ -59,7 +59,7 @@ built in the budget reaches the census, which cuts on evidence.
 Appended to the log, one per gate and one per question:
 
 ```markdown
-## 4 · Board Review · proceed
+## 4 · Plan Review · proceed
 - **Reason:** one or two sentences.
 - **Rejected:** each other answer the gate allows, and why not.
 - **Read:** the files you opened for this entry.

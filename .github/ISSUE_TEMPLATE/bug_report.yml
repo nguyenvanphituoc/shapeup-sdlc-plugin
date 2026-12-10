@@ -43,7 +43,7 @@ body:
       options:
         - A hook denied something (sandbox-guard, safety-spine, verify envelope)
         - A skill produced a wrong or malformed result
-        - The orchestrator (tech-lead) — dispatch, rounds, circuit breaker
+        - The orchestrator (building) — dispatch, rounds, circuit breaker
         - Install / upgrade / scaffolding scripts
         - Somewhere else / not sure
     validations:

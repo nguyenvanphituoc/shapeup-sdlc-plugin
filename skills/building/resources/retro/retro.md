@@ -33,20 +33,20 @@ act on them looks on its **next** run, so a lesson is learned once and applied b
 - **Guidance never decides a gate.** A rule may add a question, a check or a warning line to a gate block, tell
   a worker what to look at first, or name a spike worth running. It may never answer, skip, reorder or relax a
   gate, change how the answer set resolves, widen a substrate, alter a mechanical field (a probe, a fixture,
-  `done_when`), or move a hill dot. A rule that would only work by overriding one of those is a
+  `done_when`), or move a status. A rule that would only work by overriding one of those is a
   `harness-defect`: the mechanism is wrong, and steering someone around it hides that.
 
 ## The categories — the only valid ones
 
-A rule is only useful if someone reads it back. These five have a read-side hook; they are the **complete** set
+A rule is only useful if someone reads it back. These four have a read-side hook; they are the **complete** set
 the gate may offer.
 
 | Category | File | Read at | Good for |
 |---|---|---|---|
 | `task-executor` | `shapeup/knowledge-base/rules/task-executor/` | the worker's own context load (`payload.kb_rules_path`, compiled by the kernel when the order opens) | implementation discipline, code style, surgical-change habits, platform idioms the model gets wrong, what to run before reporting done |
-| `plan` | `shapeup/knowledge-base/plan.md` | every plan step (`guidance`, and `payload.kb_rules_paths` on its order) | scoping, task decomposition, DDD/spec habits, missed test-surface patterns, test APIs the platform lacks; slicing habits, config files that must have exactly one owner, fixtures that have proved vacuous; the seams this codebase wires through, entry points that are not where the template says |
-| `qa-edge-hunter` | `shapeup/knowledge-base/qa-edge-hunter.md` | the hunter's Charter Map (`payload.kb_rules_path`) | recurring edge classes, lenses that keep finding bugs, areas worth probing |
-| `building` | `shapeup/knowledge-base/building.md` | GATE L0, before the launch (`resources/intake/open-run.md`) | **workflow guidance**: what to pin at L0 for this project (stack hint, probes, dimensions), which spike to insist on at L1a, which question to add at a gate — never how to answer one |
+| `plan` | `shapeup/knowledge-base/rules/plan/` | every plan step (`guidance`, and `payload.kb_rules_paths` on its order) | scoping, task decomposition, DDD/spec habits, missed case patterns, test APIs the platform lacks; slicing habits, config files that must have exactly one owner, fixtures that have proved vacuous; the seams this codebase wires through, entry points that are not where the template says |
+| `qa-edge-hunter` | `shapeup/knowledge-base/rules/qa-edge-hunter/` | the hunter's Charter Map (`payload.kb_rules_path`) | recurring edge classes, lenses that keep finding bugs, areas worth probing |
+| `building` | `shapeup/knowledge-base/rules/building/` | GATE L0, before the launch (`resources/intake/open-run.md`) | **workflow guidance**: what to pin at L0 for this project (stack hint, probes, dimensions), which spike to insist on at Plan Review, which question to add at a gate — never how to answer one |
 
 Which file is read where, and the old names still honoured (planning's three former names, the loop's old one),
 is `resources/guidance.md`. **New rules are filed under the activity name** — `plan`, `building`.

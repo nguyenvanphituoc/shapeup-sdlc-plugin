@@ -45,7 +45,7 @@ Workers never write boards, ledgers, or run-state. Everything a worker used to w
 
 | Field | Purpose |
 |---|---|
-| `worker` | One of the 4 enumerated worker skills — the order names its own destination — or `building`, the loop itself, on a fence-only `plan` order no sub-agent answers |
+| `worker` | One of the 3 enumerated worker skills — the order names its own destination — or `building`, the loop itself, on a fence-only `plan` order no sub-agent answers |
 | `operation` | The caller knows the pipeline position, the worker never re-derives it |
 | `substrate` | The write contract for this order — data the fence enforces, not prose asking the worker to behave |
 | `payload` | Worker-specific inputs, as paths where a path will do: the slice and its plan, prior decisions, digested errors, KB rules path |
@@ -78,15 +78,13 @@ All of them are deliberately **fail-open** when there is nothing to verify (no a
 
 `dispatch-receipt.mjs` has no deny path. After a dispatch that names an order, it appends `{order_id, run_id, worker_declared, skill_invoked, dispatch_ok, agent_id, agent_type, usage, model_requested, at}` to `.shapeup/<slug>/receipts/dispatch.jsonl`. The agent is the one the host reports (`agentType`), or, for a background launch whose result carries only an id, the name the accepted call carried; a failed launch names nobody and leaves no row. The host-measured tokens, duration and model are copied as given — a figure the host did not give stays null, never zero — and `model_requested` is the model the call itself asked for (null when it carried none and the agent inherited the session's). The Ship Sign-off gate reads `usage.model` per role against the launch record: an `exec` or `eval` worker that ran below the model floor refuses `ship`; any other difference is written into the gate's row. The row exists because a dispatch that fails is answered by the sub-agent improvising the craft, which every other check accepts: the receipt's *existence* is the only evidence the shipped worker ran, so the loop counts an attempt against it.
 
-## 3.2d — The run receipt and the gate answer set
+## 3.2d — The run receipt and the gate answers
 
-`harness init run` is the act that makes "a run started" a fact on disk. It refuses a model below the floor (`exec` and `eval`: sonnet or above) and a plugin copy whose worker roster does not resolve, then writes `receipt.json` (the run id, the intake's digest, the plugin copy), `run-args.json` (the launch record: models, budgets, answer set, skip switches), `intake.md`, the `active-scope` pointer, and the Intake & Config gate ledger row. A run already open is refused (exit 3) and keeps its record; `--force` resolves every order nobody answered with a self-labelled abandoned marker, retires the fence's pointer and writes a fresh record.
-
-`harness gate --resolve <id>` resolves a gate from an answer set — a preset (`ci`, `guarded`, `interactive`) or a file (`gate --init` writes one naming who authorised it) — or from a live PO answer, and appends a row naming the source to `gates.jsonl`. Exit 0 crossed, 4 stop for the PO, 5 abort. An answer set chooses among the answers a gate allows and never supplies the evidence that makes one allowed: The Round Close gate narrows `proceed` to `ask` over a board with no tasks, and the Ship Sign-off gate narrows `ship` to `ask` unless the census file on disk carries a verdict that clears the run.
+Opening a run writes the receipt and the launch record. A gate is resolved by `gate --resolve <id>` with either `--answer` (the gate agent, under its own name) or `--auto` (the kernel, over evidence nothing contests). Both go through the same evidence rules, and the row records the source.
 
 ## 3.2f — T0 and the ratchet
 
-`harness verify t0 <scope-contract> --round R --attempt A` runs the scope's fixture commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
+`harness verify t0 plan.md --slice <id> --round R --attempt A` runs the scope's fixture commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
 
 The ratchet decides whether the attempt's tree survives: the score (fixtures passed of total) is compared with the last kept attempt, and the tree moves forward only on strict improvement — **including red-but-improved**, which is the point. A kept attempt snapshots the working tree under a shadow ref (`git stash create`); a reverted one restores the scope's own files from it, bounded by the scope's substrate. The limit is real: the snapshot holds **tracked files only**, so a file an attempt *created* is not in it and a revert does not remove it — and an untracked edit is not rolled back. The exit code is not the branch selector: a kept red-but-improved attempt exits 1, so a caller reads `status` from the JSON.
 

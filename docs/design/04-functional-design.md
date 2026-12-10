@@ -47,9 +47,9 @@ nothing contests it. Otherwise the gate agent answers, and its entry goes to the
 |---|---|---|
 | Intake & Config | never | gate agent |
 | Plan Review | the plan check is clean and no risk is open | gate agent |
-| Round Close | every slice is green | gate agent; refused outright with none green |
+| Round Close | every slice is built and witnessed for this round | gate agent; refused outright with none green |
 | Verdict | a verdict is on disk; a pass also grades every runnable case and fails none | gate agent |
-| QA Edge Hunt | always: run, or skip under `--no-qa` | — |
-| Cut-List Review | the census exists, no finding, every slice green | gate agent |
-| Ship Sign-off | the census cleared, the hunt was paid, no worker ran below the model floor | gate agent |
+| QA Edge Hunt | the last verdict passed (skip under `--no-qa`) | gate agent |
+| Cut-List Review | the last verdict passed, the census exists, no finding, every slice done | gate agent |
+| Ship Sign-off | the last verdict passed, the census cleared, the hunt was paid, no worker ran below the model floor | gate agent |
 | Retro Ownership | no attempt was spent | gate agent |

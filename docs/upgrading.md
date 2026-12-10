@@ -122,7 +122,7 @@ worth making before your next run rather than at a gate.
 ### The knowledge base is per-reader and committed
 
 `/retro` files each rule **by reader** under committed `shapeup/knowledge-base/<reader>.md`, read
-back by `task-executor` / `qa-edge-hunter` / `orient` at the top of their next run, and by the loop's plan step (`plan.md`, plus the `ba-pitch-analyzer.md`, `scope-architect.md` and `solution-architect.md` files you already have). If
+back by `task-executor` / `qa-edge-hunter` at the top of their next run, and by the loop's plan step (`plan.md`, plus the `ba-pitch-analyzer.md`, `scope-architect.md` and `solution-architect.md` files you already have). If
 you still carry a single flat `.shapeup/knowledge-base.md`, it is gitignored, reaches no teammate
 and is read by nothing. Move its rules into `shapeup/knowledge-base/_INBOX.md` and run `/retro`
 to assign each one — the Retro Ownership gate asks which skill owns a rule, it never assumes — then commit

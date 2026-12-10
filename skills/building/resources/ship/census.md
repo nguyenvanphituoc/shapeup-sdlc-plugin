@@ -78,7 +78,7 @@ Carry-forward : [slices/items proposed for the next cycle's raw-idea list, debt-
 Verdict       : [SHIP now | SHIP after fixing ship-blocking items | CANNOT SHIP — escalate to PO]
 ```
 
-The PO confirms every cut ("approve all / list ids to keep / none"); you never override a kept item. Whatever
+The gate agent confirms every cut ("approve all / list ids to keep / none"); you never override a kept item. Whatever
 is not kept is carried to the discovery ledger as a raw idea — debt-free, never silently dropped, never
 silently promoted back into scope. A ship-blocking item the PO overrides is logged as a known gap in the ship
 report, never hidden.
@@ -90,7 +90,7 @@ human-readable report, to `.shapeup/<slug>/reports/hammer-census.json`:
 
 ```json
 { "schema_version": 1, "verdict": "ship-now | ship-after-fixes | cannot-ship",
-  "cut_list": ["…"], "ship_blocking": ["…"], "breaker": "outer | inner | deadline | null", "baseline": "<path or null>" }
+  "cut_list": ["…"], "ship_blocking": ["…"], "breaker": "outer | inner | null", "baseline": "<path or null>" }
 ```
 
 `ship_blocking` is non-empty exactly when the verdict is `cannot-ship`. **GATE L4's resolver reads this file —

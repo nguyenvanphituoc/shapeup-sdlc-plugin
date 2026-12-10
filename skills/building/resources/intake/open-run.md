@@ -31,7 +31,7 @@ Never inferred from nothing: read what the pitch, the command line and the setti
 | | |
 |---|---|
 | Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so at L0 and again at Plan Review. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
-| Stack hint | aims the Scout's sweeps and the run commands (e.g. "pnpm, Next 16 web :3000") |
+| Stack hint | aims the plan's reading of the code and the run commands (e.g. "pnpm, Next 16 web :3000") |
 | Eval dimensions | default: none named, and the judge takes its defaults. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported at the ship gate as not evaluated. |
 | Rounds, attempts | default 3 rounds, 5 attempts per slice per round. `resources/build/round.md` says why there are two breakers |
 | Auto level | none: every run is unattended and the gate agent answers each gate. `--auto-level`, `--auto`, `--unattended` and `--gate-answers` are retired: accepted, ignored |
@@ -100,7 +100,7 @@ Emit the block, then put it to the gate agent like every other gate (it sees the
 Feature      : <slug>   (kicked-off pitch: <path>)
 Intake lang  : English | translated → <name>.en.md
 Appetite     : ~1 week | ~2 weeks | ~6 weeks | ⚠ missing — scope uncapped
-Eval dims    : auto | the named set        Rounds: <N>     Auto: <level>
+Eval dims    : auto | the named set        Rounds: <N>
 Run commands : <run_cmd> · build_probe <set|—> · launch_probe <set|— ⚠ mobile>
 Model matrix : exec=<m> eval=<m> qa=<m>   (source: flags | settings.local | settings.json | default)
 Budgets      : round_budget=<N> (outer)   attempt_budget=<N> (inner, per slice)

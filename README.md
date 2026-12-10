@@ -207,7 +207,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
 | `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `pitch.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |
-| `/spec-evaluator` | Verdict | The skill. The single judge. Its feature-level form crosses the Round Close gate first. |
+| `/spec-evaluator` | Verdict | The skill. The single judge. By hand it grades the plan of the feature named. |
 | `/qa-edge-hunter` | post-PASS | The skill. Exploratory edge hunt; findings never block ship. |
 
 ### What is enforced, and by what
@@ -226,7 +226,7 @@ the layer that carries it, and the three layers here fail differently:
 - `PreToolUse` (`Skill|Agent`) — **`harness verify envelope` denies any worker dispatch whose order
   file is missing or fails the WorkOrder schema.** A malformed envelope never reaches a worker.
 - `PreToolUse` (`Edit|Write|MultiEdit`) — **`hooks/sandbox-guard.mjs` blocks a write that no LIVE
-  order's substrate permits.** It reads every order that is written and not yet answered rather than
+  order's substrate permits.** It reads every order that is opened and not yet answered rather than
   a pointer to one, so scopes building concurrently are each held to their own contract and a finished
   run fences nothing. `frozen` is checked first and outranks everything, across every live contract,
   and an order's own result answers to the sub-agent that took its dispatch, so with two legs live
@@ -241,7 +241,7 @@ the layer that carries it, and the three layers here fail differently:
   no lesson across a dispatch; the remedy is a refusal the writer can act on while it still knows what
   it meant to say. The knowledge base is outside it — those files are instructions, not references a
   reader has to resolve.
-- `PreToolUse` (`Bash|Read|Write|Edit|MultiEdit`) — **`hooks/safety-spine.mjs` denies destructive
+- `PreToolUse` (`Bash|Read|Write|Edit|MultiEdit|AskUserQuestion`) — **`hooks/safety-spine.mjs` denies destructive
   commands** (`rm -rf` on unrecoverable targets, force-push/push-to-main, `git reset --hard`,
   `DROP TABLE`) and secret-file reads. A machine guard, not a pipeline guard; the escape hatch is
   the human-authored `.shapeup/safety-overrides.json`.
@@ -277,7 +277,6 @@ No hook makes a network request, none has dependencies, and all are plain, reada
 files. **[SECURITY.md](SECURITY.md)** states what each hook reads, what it can deny, and what
 it never does — as claims written to be falsified, with the grep to check them.
 
-> A project-local `/gap-scan` command (navigator→driver gap tracking) lives under
 > `.claude/commands/` for this repo's own use. It is **not** bundled in the distributed
 > plugin.
 
@@ -366,7 +365,7 @@ scripts/install-harness.sh, migrate.sh   # stable public entrypoints (fresh inst
 scripts/shapeup-sdlc/lib/                # shell libs both entrypoints source
 tools/                # repo-only: demo/record-demo.mjs (regenerates docs/assets/demo-gate.svg),
                       #   verify-cross-dir.mjs and verify-learning-loop.mjs (release-candidate checks)
-tests/structural.mjs, tests/structural/*.mjs   # Tier 0 — twenty-three modules, zero LLM calls
+tests/structural.mjs, tests/structural/*.mjs   # Tier 0 — twenty-six modules, zero LLM calls
 tests/grant/          # the permission grant, executed rather than read
 docs/install.md, upgrading.md, glossary.md
 docs/design/          # the design document (pipeline, gates, circuit breaker, ERD)
@@ -390,7 +389,7 @@ a SLSA provenance attestation attached automatically.
   reuses material from [rjs/shaping-skills](https://github.com/rjs/shaping-skills) by Ryan Singer.
 - The Shape Up methodology is from [*Shape Up*](https://basecamp.com/shapeup) by Basecamp.
 
-This project carries Shape Up's *building* apparatus — appetite, hill charts, the scope hammer,
+This project carries Shape Up's *building* apparatus — appetite, slice state, the scope hammer,
 "QA is for the edges", comparing against baseline rather than the ideal — into a mechanized
 loop. The shaping half is Ryan Singer's work, gratefully used.
 

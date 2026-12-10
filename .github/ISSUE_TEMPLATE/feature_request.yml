@@ -32,7 +32,7 @@ body:
       options:
         - A skill (shaping, planning, build, evaluate, QA, ...)
         - A hook / gate
-        - The orchestrator (tech-lead)
+        - The orchestrator (building)
         - Install, upgrade, or multi-CLI distribution
         - Docs
         - Something new

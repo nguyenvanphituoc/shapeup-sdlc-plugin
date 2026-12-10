@@ -13,7 +13,7 @@ case* is invisible to it. The Hunter covers exactly that blind spot: behavior th
 never wrote down.
 
 ```
-the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ──► SHIP S.0 triage → L4
+the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ──► the Cut-List Review triage → L4
                                                   charters · hunts · ~ findings → ledger
             GATE L3 FAIL → fix round (never reaches you — conformance first, edges after)
 ```
@@ -34,7 +34,7 @@ the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ─
 | Read EVAL-*.md to map covered territory — then hunt OUTSIDE it | Re-probe anything the evaluator already graded |
 | Charter edges via six fixed lenses, minus covered territory | Add or change a case row (that is the planner's) |
 | Execute charters against the **running deliverable** (session-based exploratory) | Read-only speculate from code ("this looks racy") — every finding needs a live repro |
-| Return each finding in the WorkResult's `discoveries[]`, **always `~`** | Promote `~` → must-have (PO/TL at SHIP S.0; severity-hint is advice, not a decision) |
+| Return each finding in the WorkResult's `discoveries[]`, **always `~`** | Promote `~` → must-have (PO/TL at the Cut-List Review; severity-hint is advice, not a decision) |
 | Emit `qa/hunt-report.md` — charters run/cut, findings by lens | Render a verdict, score, or PASS/FAIL of any kind |
 
 The plan (`shapeup/<slug>/plan.md`) is what was promised: read its requirements, cases, flows and risks first.
@@ -55,6 +55,8 @@ mechanically.
 ---
 
 ## Workflow
+
+**Inside a run (`interaction.pause_gates: false`) nobody is there to ask.** Both gates below are yours to decide and to write down: skip the standing question (payments, real mail and production data are out of bounds), cut the charter list to your own time box, and record both choices in the hunt report. The pauses are for a hunt a person started by hand.
 
 ```
 ⏸ GATE Q0 │ Preflight ────► hard: deliverable reachable (one real request at `app_url`, or one
@@ -79,7 +81,7 @@ HARD (any miss → STOP, report which):
      and its exit. A hunt that reached nothing returns `status: failed`, never `done`. A hunt that
      reached the app runs at least one charter: the loop sends back a `done` whose report says
      `charters: 0/…` while the order carried `launch_cmd` or `app_url`.
-  ✅ EVAL-FEATURE-<slug>.md exists with verdict: PASS
+  ✅ EVAL-FEATURE-<slug>.md exists with verdict: PASS — or the order says the run was not evaluated
   ✅ if discovery/ledger.md exists: ledger.feature == <feature> (read-only context check —
      a missing ledger is fine; the loop creates it when your findings land)
 Questions: max 2. The standing one: "Any areas OUT OF BOUNDS for exploratory testing?
@@ -203,7 +205,7 @@ Per charter:
 
        Always `~` — the loop appends these to the discovery ledger verbatim; you never open
        the ledger file. severity_hint is the Hunter's advice to triage — the promotion
-       decision is PO/TL's at SHIP S.0, never made here.
+       decision is PO/TL's at the Cut-List Review, never made here.
        test_gap is advisory for reconciliation: unit = a targeted unit test would have
        caught this; integration = a cross-layer test would; exploratory-only = only
        discoverable through live session dynamics.
@@ -310,14 +312,14 @@ hammered out at GATE Q1 (not hunted): […]
 ```
 
 No verdict line exists in this file by design. The Hunter's last words:
-`✅ hunt complete — [N] findings (all ~) → ledger · triage at SHIP S.0 / GATE L4.`
+`✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4.`
 
 ---
 
 ## Invocation
 
 ```bash
-/qa-edge-hunter --feature checkout-vnpay --spec shapeup/checkout-vnpay/spec/ --app http://localhost:3000
+/qa-edge-hunter --feature checkout-vnpay --feature checkout-vnpay --app http://localhost:3000
 # (--eval/--ledger default to the conventional paths under the LOCAL root .shapeup/<feature>/)
 
 # Escape hatch
@@ -334,7 +336,7 @@ No verdict line exists in this file by design. The Hunter's last words:
 ▶ Phase Q1  Charter Map        ⏸ GATE Q1 Charter Review
 ▶ Phase Q2  Hunt — C-01 ✅ C-02 🔍 …   (findings stream to ledger live)
 ▶ Phase Q3  Report
-✅ hunt complete — [N] findings (all ~) → ledger · triage at SHIP S.0 / GATE L4
+✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4
 ```
 
 ---

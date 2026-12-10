@@ -7,7 +7,7 @@ A three-phase Shape Up loop driven by `/ship` — the `building` skill, in your 
 
 - **The receipt.** Opening a run writes a receipt (with the run's id, the intake's digest and the plugin copy that answered), the launch record, and the pointer every hook reads. A run that left no receipt did not happen.
 - **The gate resolver.** Every gate resolves from an answer the kernel gives on evidence or the gate agent records under its own name, and the decision's source is written to a ledger. An answer chooses among the answers a gate allows; it never supplies the evidence that makes one allowed.
-- **The T0 witness.** A slice's checks are run, scored against the last kept attempt, and the artifact is hashed. The tree moves forward only when the score strictly improves.
+- **The T0 witness.** A slice's checks are run, scored against the last kept attempt, and the artifact is hashed. The tree moves forward only when the score improves, or holds on a green one.
 - **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a board id is refused at the write.
 - **The dispatch receipts.** Each dispatch leaves a row naming the agent the host says ran, with the tokens, duration and model the host measured beside the model the call asked for, so "the artifact exists" is never mistaken for "the shipped worker produced it", and "the record asked for this model" is never mistaken for "this model ran". The row also names the rules the kernel chose for that order (by revision), so which rules a worker had is a record and not a recollection.
 

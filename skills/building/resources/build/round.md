@@ -23,13 +23,12 @@ PASS.
 | Passing areas | n/a | never touched |
 
 **Evaluation fires once per round.** It is never called per task, inside the build, or over a partly built board. Before you
-dispatch it, build and launch the feature yourself with the project profile's run command: a feature that does not build or
+dispatch it, build and launch the feature yourself with the run command collected at intake: a feature that does not build or
 launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
 round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
 
-**Regression rule (r > 1).** A fix changes code, and a fix can break what passed. So a fix round's evaluation is the
-fixed bugs' cases plus every case of each slice that was re-opened. Untouched slices are not re-run: re-probing
-everything every round would turn a cheap end-of-round check into a full-suite tax.
+**Regression rule (r > 1).** A fix changes code, and a fix can break what passed, so the evaluator grades every runnable
+case again each round; only the failed slices are rebuilt.
 
 **QA** runs once, after the first PASS and never after a FAIL: a build that has not passed conformance is not
 worth edge-hunting. It discovers; it has no verdict and no score. Its findings stay `~` and carry over as raw
@@ -71,7 +70,7 @@ works. Same budget, different ending.
 
 Nesting is deliberate: a struggling scope must not freeze the others, so only running out of *rounds* stops the
 whole run. A scope that trips its inner breaker is still judged at GATE H like any cut candidate — never silently dropped,
-never allowed to block scopes that are working. An attempt counts only when the dispatch receipt attests it, and the receipt
+never allowed to block scopes that are working. A dispatch is real only when its receipt attests it, and the receipt
 is in `<run>/receipts/dispatch.jsonl`: a compiled order and a T0 verdict are both writable by the scope being judged.
 
 ## What a worker cannot do
