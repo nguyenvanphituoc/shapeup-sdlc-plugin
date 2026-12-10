@@ -74,7 +74,7 @@ export async function run(ctx) {
       const r = kernel(ROOT, ["init", "run", "--slug", "w", "--intake-text", "Add a widgets page", "--auto-level", "unattended", "--cwd", run1.dir], { cwd: run1.dir });
       const launch = json(join(run1.dir, ".shapeup/w/run-args.json"));
       check(r.status === 0 && launch.kb?.load_set?.length === 1 && existsSync(join(run1.dir, launch.kb.path)) && /## L4/.test(readFileSync(join(run1.dir, launch.kb.path), "utf8")), "init run compiles the loop's rules by gate into the launch record");
-      const g = kernel(ROOT, ["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed", "--by", "agent:gate-agent", "--cwd", run1.dir], { cwd: run1.dir });
+      const g = kernel(ROOT, ["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed", "--by", "agent:gate-agent", "--cwd", run1.dir], { cwd: run1.dir });
       const last = readFileSync(join(run1.dir, ".shapeup/w/gates.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
       check(g.status === 0 && JSON.stringify(last.kb_load_set) === JSON.stringify(launch.kb.load_set), "a gate's ledger row carries the loop's load set");
     } finally { run1.done(); }

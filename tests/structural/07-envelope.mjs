@@ -50,7 +50,7 @@ export async function run(ctx) {
       fix: ["task-executor", { scope_contract: "shapeup/demo/spec/scopes/a.md", tasks: [], verify: { test_cmd: "node --test" }, round: 2, bugs: [], digested_errors: [], trial_history: [] }],
       evaluate: ["spec-evaluator", { spec_folder: "s/", feature: "demo", dimensions: ["spec-conformance"], run_cmd: "npm start", t0_artifacts: [], build_gate: "b.md", round: 1 }],
       hunt: ["qa-edge-hunter", { feature: "demo", spec_folder: "s/", eval_report: "e.md", app_url: null, round: 1 }],
-      plan: ["building", { step: "spec", feature: "demo", spec_folder: "s/" }],
+      plan: ["building", { step: "plan", feature: "demo", spec_folder: "s/" }],
       learn: ["building", { feature: "demo" }],
     };
     for (const [operation, [worker, payload]] of Object.entries(documented)) {

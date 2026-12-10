@@ -35,7 +35,7 @@ Invoked as `--order <path>`. Fields you may rely on (absent = unknown, never inf
 
 | Field | What it is |
 |---|---|
-| `payload.spec_folder` | The committed grading truth: `usecases/` + `domain-model.md` (+ `contracts/`, `scope-summary.md`, `_index.md`). No `usecases/` → HARD STOP, nothing to grade against — except in a lean run, where the scope contract is `plan.md` and the grading truth is its `## Requirements` table: each `REQ-n` row is one criterion, graded by running its `check` |
+| `payload.spec_folder` | The committed grading truth: `usecases/` + `domain-model.md` (+ `contracts/`, `scope-summary.md`, `_index.md`). No `usecases/` → HARD STOP, nothing to grade against — except where the feature has a `plan.md`: then that is the grading truth. Each row of its Cases table whose `check` is not `n/a` is one criterion, named by its case id and graded by running the check and reading what it expects; a requirement passes only when all its cases do |
 | `payload.feature` | Feature slug — scopes the probe and names the report |
 | `payload.dimensions[]` | The active dimension set. An orchestrated order always carries it: the set the PO named, or the one resolved from the spec with the auto-enable rules below. Grade exactly this set, at least one criterion under each (a PASS that leaves a named dimension ungraded is refused and sent back once). Absent (standalone only) → apply the rules below yourself |
 | `payload.run_cmd` | How to start the running app. On a stack where building and launching are different acts it is only the build — prefer `payload.launch_cmd` when the order carries one. Absent standalone → ask; absent orchestrated with no `launch_cmd` either → ESCALATE, do not guess |

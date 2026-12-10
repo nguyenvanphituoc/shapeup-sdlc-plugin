@@ -1,4 +1,4 @@
-// gates — Shape Up's ten gates, the answers each allows, and the evidence rules that narrow an answer.
+// gates — Shape Up's eight gates, the answers each allows, and the evidence rules that narrow an answer.
 //
 // This is the data and the file reads the core resolver (`../core/gate.mjs`) is handed: the gate table, the
 // census, the QA record and the models on the dispatch receipts. THE GATE RESOLVER records one answer,
@@ -21,9 +21,7 @@ export { GATE_IDS };
 // author did not know what L4 asks, so it is rejected rather than coerced.
 export const VALID_BY_GATE = {
   "L0": ["proceed", "abort"],
-  "L1a": ["proceed", "abort"],
-  "L1a.5": ["proceed", "abort"],
-  "L1b": ["proceed", "abort"],
+  "L1": ["proceed", "abort"],
   "L2": ["proceed", "abort"],
   "L3": ["pass", "loop", "stop"],
   "QA": ["run", "skip"],
@@ -255,8 +253,6 @@ export function emptyBoard(r, { cwd, slug }) {
   let tasks = 0;
   try { tasks = readdirSync(tasksDir(cwd, slug)).filter((f) => /^TASK-[\w.-]+\.md$/i.test(f)).length; } catch { tasks = 0; }
   if (tasks > 0) return r;
-  // The lean run has no board: its plan's requirement rows are the thing "done" is measured over.
-  try { if (/^\|\s*REQ-[\w.-]+\s*\|/m.test(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8"))) return r; } catch { /* no plan */ }
   return ask(r, {
     refused: "proceed", board_tasks: 0,
     reason: `GATE L2 cannot be answered "proceed": the board has no tasks, so "board 100%" is a ` +
@@ -340,7 +336,7 @@ export const RULES = [emptyBoard, censusRule, qaRule, modelRule, retroRule];
 /** Narrow a resolved gate answer to what the run's own evidence supports. */
 export const narrowToEvidence = (r, cwd, slug) => narrow(r, RULES, { cwd, slug });
 
-/** One gate's answer as a result, checked against the ten gates. */
+/** One gate's answer as a result, checked against the gate table. */
 export const resolve = (gate, decision, source, note) => resolveGate({ ids: GATE_IDS, valid: VALID_BY_GATE }, gate, decision, source, note);
 
 /**

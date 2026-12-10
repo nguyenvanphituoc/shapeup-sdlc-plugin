@@ -13,9 +13,7 @@ $ claude
 > /ship "add dark mode"
 
   Intake & Config: intake + config .......... ok
-  Orient Review: code surface, risk ......... ok
-  Wiring Review: 4 use cases ................ ok
-  Board Review: 4 tasks ..................... ok
+  Plan Review: 4 requirements, 2 slices ..... ok
 
   BUILD  scope tokens   substrate: src/theme/*.ts
 

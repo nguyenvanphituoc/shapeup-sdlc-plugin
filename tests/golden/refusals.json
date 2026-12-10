@@ -2,27 +2,27 @@
   "gate/no-answer": {
     "status": 2,
     "out": null,
-    "err": "gate L1a needs --answer <decision> — valid: proceed, abort\\n"
+    "err": "gate L1 needs --answer <decision> — valid: proceed, abort\\n"
   },
   "gate/ask": {
     "status": 2,
     "out": null,
-    "err": "\\\"ask\\\" is not a decision GATE L1a takes — valid: proceed, abort\\n"
+    "err": "\\\"ask\\\" is not a decision GATE L1 takes — valid: proceed, abort\\n"
   },
   "gate/unknown-gate": {
     "status": 2,
     "out": null,
-    "err": "unknown gate \\\"NOPE\\\" — known: L0, L1a, L1a.5, L1b, L2, L3, QA, H, L4, COACH-1\\n"
+    "err": "unknown gate \\\"NOPE\\\" — known: L0, L1, L2, L3, QA, H, L4, COACH-1\\n"
   },
   "gate/abort": {
     "status": 5,
     "out": {
-      "gate": "L1a",
+      "gate": "L1",
       "status": "abort",
       "source": "PO (live)",
       "decision": "abort",
       "note": "answered live by the PO",
-      "reason": "GATE L1a is answered \"abort\".",
+      "reason": "GATE L1 is answered \"abort\".",
       "ok": false
     },
     "err": ""

@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSy
 import { join, relative, dirname } from "node:path";
 import { parseRule, normalizeText, revOf, idOf, slugOf, canonicalWhen, whenMatches, specificity, tokensOf, sha } from "../core/rules.mjs";
 import { SCHEMAS_DIR } from "../verify/envelope.mjs";
-import { GATE_IDS } from "./gate-ids.mjs";
+import { GATE_IDS, RETIRED_GATES } from "./gate-ids.mjs";
 import { knowledgeBaseDir, knowledgeRulesDir, kbCompiledDir, projectProfile } from "./paths.mjs";
 import { checkNames, paramProblems } from "./checks.mjs";
 import { signalsFor } from "./signals.mjs";
@@ -78,6 +78,13 @@ export function loadRules(cwd) {
   return walk(root).map((file) => {
     const rel = relative(root, file).split("\\").join("/");
     const { meta, body, errors } = parseRule(readFileSync(file, "utf8"));
+    if (meta?.when?.gate !== undefined) {
+      const gate = meta.when.gate;
+      meta.when.gate = Array.isArray(gate) ? [...new Set(gate.map((g) => RETIRED_GATES[g] ?? g))] : RETIRED_GATES[gate] ?? gate;
+    }
+    // The planning substeps became one: a rule filed for any of them applies to the plan.
+    const planStep = (v) => (["requirements", "spec", "wire", "scopes", "lean"].includes(v) ? "plan" : v);
+    if (meta?.when?.step !== undefined) meta.when.step = Array.isArray(meta.when.step) ? [...new Set(meta.when.step.map(planStep))] : planStep(meta.when.step);
     const readers = [].concat(meta.reader ?? []).map((r) => String(r).trim()).filter(Boolean);
     return { file, rel, dir: rel.split("/")[0], meta, body, errors, readers, rev: errors.length ? null : revOf({ reader: readers, kind: meta.kind ?? "guide", when: meta.when ?? {}, body }) };
   });

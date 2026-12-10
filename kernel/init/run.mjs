@@ -137,13 +137,13 @@ export function resolveModels(a, env = process.env) {
  */
 export function buildLaunchRecord({
   slug, runId, models, maxRounds, attemptBudget, pluginRoot, startedAt,
-  noEval, noQa, full, maxParallelScopes, host, acceptUnrankedModels,
+  noEval, noQa, maxParallelScopes, host, acceptUnrankedModels,
 }) {
   return pruned({
     slug, runId,
     models, budgets: { maxRounds, attemptBudget },
     pluginRoot, startedAt,
-    noEval: noEval || undefined, noQa: noQa || undefined, full: full || undefined,
+    noEval: noEval || undefined, noQa: noQa || undefined,
     maxParallelScopes, host, acceptUnrankedModels: acceptUnrankedModels || undefined,
   });
 }
@@ -191,7 +191,7 @@ export const ARGV_SPEC = {
   usage: 'harness.mjs init run (--intake-file <path> | --intake-text "<req>" | --intake-stdin) ' +
          "[--slug <slug>] " +
          "[--max-rounds N] [--attempts N] [--spec-folder <dir>] " +
-         "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] [--full] " +
+         "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] " +
          "[--host claude|codex] [--accept-unranked-models] [--parallel-scopes N] [--cwd <dir>] [--plugin-root <dir>] [--force]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   cwd: { type: "path" },
@@ -295,6 +295,7 @@ export function cli(rawArgv) {
   const slug = (args.slug ?? null) || slugify(intake.split("\n").find((l) => l.trim()) || "run");
   const retired = [args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
   if (retired.length) console.error(`init run: ${retired.join(" and ")} retired and ignored: every run is unattended, and the gate agent answers each gate.`);
+  if (args.full) console.error("init run: --full retired and ignored: there is one workflow, and every pitch takes all of it.");
   const intakeSource = args.intakeStdin || intakeFile === "-" ? "stdin" : intakeFile ? repoRel(cwd, resolve(cwd, intakeFile)) : "text";
 
   const config = {
@@ -347,7 +348,7 @@ export function cli(rawArgv) {
     slug, runId: receipt.run_id, models,
     maxRounds: config.max_rounds, attemptBudget: config.attempt_budget,
     pluginRoot: plugin.root, startedAt,
-    noEval: args.noEval, noQa: args.noQa, full: args.full, maxParallelScopes: args.parallelScopes ?? undefined,
+    noEval: args.noEval, noQa: args.noQa, maxParallelScopes: args.parallelScopes ?? undefined,
     host: args.host ?? "claude", acceptUnrankedModels: Boolean(args.acceptUnrankedModels),
   });
   const unlaunchable = launchProblems(launch);

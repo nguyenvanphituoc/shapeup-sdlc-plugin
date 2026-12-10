@@ -1,16 +1,16 @@
 # The contract every activity file opens with
 
 An activity is one thing the loop does for one phase row, or for one sub-command: open the run, write the
-wiring map, do the census. Each has one file under `resources/intake/`, `resources/plan/`, `resources/build/`,
+plan, do the census. Each has one file under `resources/intake/`, `resources/plan/`, `resources/build/`,
 `resources/ship/` or `resources/retro/`, and that file opens with the same four rows, directly under its title:
 
 ```markdown
 | Contract | |
 |---|---|
-| Phase | `5` |
-| Order | `plan` · `wire` |
-| Gate | `L1a.5` |
-| Done when | `<spec>wiring-map.md` exists and `<run>/results/plan-wire.json` names it |
+| Phase | `1` |
+| Order | `plan` · `plan` |
+| Gate | `L1` |
+| Done when | `<spec>plan.md` exists and `<run>/results/plan-plan.json` names it |
 ```
 
 | Row | What it holds | Where the value is copied from |
@@ -29,8 +29,8 @@ which is what the write fence reads. A second copy here would be a second thing 
 
 **Which files do not carry it.** The files every activity shares (`resources/orders.md`, `resources/gates.md`,
 `resources/guidance.md`, this file), the files that explain how or why and run nothing themselves
-(`resources/plan/substep.md`, `resources/build/round.md`, `resources/intake/preservation.md`), and the two
-libraries under `resources/plan/references/` and `resources/plan/templates/`. The index in `SKILL.md` lists
+(`resources/build/round.md`, `resources/intake/preservation.md`), and the templates
+under `resources/plan/templates/`. The index in `SKILL.md` lists
 those with `—` where an activity has its rows.
 
 **Adding an activity** is one file with this header, one line on the index, and the phase row or sub-command

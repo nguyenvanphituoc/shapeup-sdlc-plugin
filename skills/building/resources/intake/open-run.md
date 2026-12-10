@@ -30,11 +30,10 @@ Never inferred from nothing: read what the pitch, the command line and the setti
 
 | | |
 |---|---|
-| Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so at L0 and again at the board gate. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
-| Lens | `lite` \| `standard` \| `cross-context` (default `standard`) — carried as `lens` in every `plan` order's payload |
+| Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so at L0 and again at Plan Review. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
 | Stack hint | aims the Scout's sweeps and the run commands (e.g. "pnpm, Next 16 web :3000") |
-| Eval dimensions | default `auto`: the order resolves the set from the spec. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported at the ship gate as not evaluated. |
-| Rounds, attempts | default 3 rounds, 5 attempts per scope per round. `resources/build/round.md` says why there are two breakers |
+| Eval dimensions | default: none named, and the judge takes its defaults. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported at the ship gate as not evaluated. |
+| Rounds, attempts | default 3 rounds, 5 attempts per slice per round. `resources/build/round.md` says why there are two breakers |
 | Auto level | none: every run is unattended and the gate agent answers each gate. `--auto-level`, `--auto`, `--unattended` and `--gate-answers` are retired: accepted, ignored |
 | Models | resolve once: flags, then `.claude/settings.local.json`, then `.claude/settings.json`, then defaults, and pass the result as `--exec-model` / `--eval-model` / `--qa-model`. Exec and eval must be sonnet or above — `init run` refuses a cheaper tier. A model the member's plan does not offer degrades one tier down, and the degrade is said at the L0 gate, never silent. |
 | Run commands | the build command (`run_cmd`), and the profile's `build_probe` and `launch_probe`. A `mobile` profile with no launch probe has nobody owning the install and launch risk: say so. |
@@ -82,13 +81,15 @@ wired without it, and a typo in the `archetype` enum must fail rather than silen
 | Field | Meaning |
 |---|---|
 | `archetype` | `client-only-game` · `web-service` · `mobile` · `library` · `data-pipeline` |
-| `entry_point` | the composition root the wiring map names its call sites against. Where some module composes the app, name that one rather than the file the platform happens to start |
+| `entry_point` | the composition root each slice's `entry_call_site` is named against. Where some module composes the app, name that one rather than the file the platform happens to start |
 | `build_probe` | asserts the BUILT ARTIFACT covers what the run wrote — a green exit code is not proof the feature compiled when the toolchain compiles only what an entry point reaches |
 | `launch_probe` | installs, starts and asserts the first screen. A `mobile` profile without one is worth saying at L0, because nothing else launches the app |
 
-The loop runs them itself, once per round before it dispatches the evaluator: a scope's fixture can be green while its
+The loop runs them itself, once per round before it dispatches the evaluator: a slice's check can be green while its
 code never compiles, on any toolchain that compiles only what the entry point reaches, so `build_probe` asserts the
 built artifact. A red step ends the round with no verdict, and its failure is the next round's bug.
+
+Run `K run setup --slug <slug>` once the profile is written: it runs the profile's `setup_probe`, and a failure refuses the run here, not inside an executor.
 
 ## 6. The L0 gate
 
@@ -102,7 +103,7 @@ Appetite     : ~1 week | ~2 weeks | ~6 weeks | ⚠ missing — scope uncapped
 Eval dims    : auto | the named set        Rounds: <N>     Auto: <level>
 Run commands : <run_cmd> · build_probe <set|—> · launch_probe <set|— ⚠ mobile>
 Model matrix : exec=<m> eval=<m> qa=<m>   (source: flags | settings.local | settings.json | default)
-Budgets      : round_budget=<N> (outer)   attempt_budget=<N> (inner, per scope)
+Budgets      : round_budget=<N> (outer)   attempt_budget=<N> (inner, per slice)
 Knowledge    : building.md — <N> rules | none
 ```
 
@@ -122,7 +123,7 @@ it is the only place a typed switch survives. The loop reads nothing but the rec
 | `--exec-model` `--eval-model` `--qa-model` | `models.{exec,eval,qa}` — a flag, else `SHAPEUP_EXEC_MODEL` / `SHAPEUP_EVAL_MODEL` / `SHAPEUP_QA_MODEL`, else `sonnet`; `qa` follows `exec` |
 | `--max-rounds` `--attempts` | `budgets.{maxRounds,attemptBudget}` |
 | `--no-eval` | `noEval` — skips the evaluation; the ship report says so in its first line and never reads as verified; you do not write PASS over a run launched with it |
-| `--no-qa` | `noQa` — skips the QA hunt |
-| `--parallel-scopes N` | `maxParallelScopes` — how many scopes build at once (default 4; `1` = sequential) |
+| `--no-qa` | `noQa` — skips the QA hunt, and the record says so |
+| `--parallel-scopes N` | `maxParallelScopes` — how many slices build at once (default 4; `1` = sequential) |
 
 Then go to the loop.

@@ -9,19 +9,17 @@ it.
 
 | Term | In plain English |
 |---|---|
-| **board** | The round's task list. "Green" means every task is done. The Round Close gate reads this before an evaluation; the unfinished scopes travel in the gate block, and a board with no tasks at all cannot cross it. |
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a scope must pass before it counts as built: its fixtures + a DB probe. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. In the lean run, `plan.md` is the one scope contract. |
-| **plan** | The lean run's one committed file: the files the work touches, a fixture, and a runnable check for every requirement. |
-| **signal** | A measured fact from the plan, the diff or the trial ledger that adds a heavier step to the lean run. A signal never answers a gate. |
-| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with no signal asking for the gate agent. |
+| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
+| **plan** | The one committed planning file: requirements, cases, flows, slices, risks. |
+| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **hill / hill phase** | How much of a scope is still *unknown* versus merely *unfinished*. The Scout reports a signal at orient; nothing derives it after that. |
 | **gate agent** | The agent that stands in for the PO during a run, started anew at every gate and every question the loop cannot settle from a file. It reads the decision log first, decides, appends a baseline and a decision, and records the gate's answer under its own name. |
 | **decision log** | `decision-log.md` in the run's trace: one entry per gate and per question, written only by the gate agent, printed at the top of the ship report with the entries to review first on top. It is how a later gate knows what an earlier one decided. |
-| **gate** | A checkpoint in a run, called by its plain name (Intake & Config, Orient Review, Wiring Review, Board Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off, Retro Ownership). The gate agent answers each of them for you; Round Close is advisory: it can be crossed over unfinished work, recorded as a flagged `warn`. |
+| **gate** | A checkpoint in a run, called by its plain name (Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off, Retro Ownership). The kernel answers when the evidence is enough, the gate agent otherwise; Round Close is advisory: it can be crossed over unfinished work, recorded as a flagged `warn`. |
 | **covers-closure** | Every requirement clause has at least one task claiming to cover it. Nothing silently drops. |
 | **wiring reachability** | Every engine has a call site reachable from the app's real entry point. Catches "built, but never wired up". Reports itself unchecked, with a reason, when the import walk cannot be rooted — an unfollowable import, or no reachable engine to control it. |
 | **discovery ledger** | The one file everything found mid-run gets written to, so nothing is lost between rounds. |
@@ -55,7 +53,6 @@ mechanically true rather than aspirational.
 | **single writer** | The loop performs *every* board and ledger write, so parallel scopes cannot corrupt shared state. |
 | **pure worker** | A skill containing craft only, with zero pipeline knowledge — it cannot know or care where it sits in a run. |
 | **zero-memory handoff** | Each build attempt is a fresh subagent that sees only what the order put in the envelope, never prior chat. |
-| **traceability spine** | The three committed artifacts (`requirements.md`, `wiring-map.md`, `project-profile.md`) that the board review and the evaluator read: the requirement registry for covers-closure, the wiring map for the seam each use case attaches through, and the profile for the build and launch probes. |
 | **substrate disjointness** | The rule that no two scopes may write the same file — what makes parallel building safe. The loop reads the contracts for it before releasing scopes together. |
 | **circuit breaker** | Two nested retry budgets — an outer one on rounds, an inner one on per-scope T0 attempts —  An exhausted scope queues a cut proposal rather than blocking the round; every other exhaustion routes to the ship gate so whatever is green still ships. |
 | **discovered task** | Anything found mid-run that is not in the current spec. It goes to the ledger, never silently into the build. |
@@ -66,7 +63,6 @@ mechanically true rather than aspirational.
 | Pattern | Meaning |
 |---|---|
 | `UC-NN` | Use case |
-| `TASK-NNN` | A task on the board |
 | `TS-*` | A row in the Test Surface |
 | `TS-INV-NN` | A Test Surface row created by a newly discovered invariant |
 | QA finding | A hunt result that does not block ship; the ledger marks it with `~` |

@@ -5,9 +5,9 @@ about one can be answered from it. If a file on disk disagrees with it, report t
 
 ## Cheap checks
 
-The check is the part with value, so it must be cheap. Before the first order, `K lean setup --slug <slug>` runs the profile's `setup_probe`
-once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd`, run `K lean warm --slug <slug>`
-once per round (it returns when `ready_probe` exits 0) and `K lean warm --gate stop --slug <slug>` after the evaluation; the executor, T0 and the evaluator
+The check is the part with value, so it must be cheap. Before the first order, `K run setup --slug <slug>` runs the profile's `setup_probe`
+once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd`, run `K run warm --slug <slug>`
+once per round (it returns when `ready_probe` exits 0) and `K run warm --stop --slug <slug>` after the evaluation; the executor, T0 and the evaluator
 share that one app. An executor checks what it is changing with the narrowest command, then runs `verify t0 --no-ratchet` once before it returns;
 it never polls with `until … sleep`. T0 runs a red fixture a second time: green on the rerun is `flaky` (it passes, and the ship report names it).
 
@@ -18,8 +18,8 @@ PASS.
 
 | | round 1 | round r > 1 |
 |---|---|---|
-| Input | every scope contract | the bugs the last verdict filed, plus every criterion it graded FAIL |
-| Builds | every scope, released as its dependencies settle | only the scopes those bugs and criteria are addressed to |
+| Input | every slice of the plan | the bugs the last verdict filed, plus every criterion it graded FAIL |
+| Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |
 
 **Evaluation fires once per round.** It is never called per task, inside the build, or over a partly built board. Before you

@@ -14,7 +14,7 @@ body:
       label: What happened
       description: What did you run, and what did the harness do?
       placeholder: |
-        I ran `/ship "..."`. At the Board Review gate the run stopped with ...
+        I ran `/ship "..."`. At the Plan Review gate the run stopped with ...
     validations:
       required: true
 

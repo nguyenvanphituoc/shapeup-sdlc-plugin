@@ -2,7 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `13` |
+| Phase | `8` |
 | Order | `none` |
 | Gate | `H` |
 | Done when | `<run>/reports/hammer-census.json` exists and reads back |
@@ -16,13 +16,13 @@ I imagined" is not a reason to keep building. You propose; the gate agent decide
 
 ```
 1. The loop ended well (a PASS, or a not-evaluated round) and QA is done — the normal stop.
-2. The outer breaker tripped: `maxRounds` spent — scopes may still be open.
-3. A scope exhausted its `attemptBudget` without a green T0 — you recorded it as a proposal; it is judged here
+2. The outer breaker tripped: `maxRounds` spent — slices may still be open.
+3. A slice exhausted its `attemptBudget` without a green T0 — you recorded it as a proposal; it is judged here
    instead of blocking the round.
 ```
 
-What the run knows is in its files: the QA report under `.shapeup/<slug>/qa/`, the proposals you recorded, the scopes
-with a green latest trial, and which breaker, if any, ended the run. Case 1 has no unresolved scopes; cases 2 and 3 do,
+What the run knows is in its files: the QA report under `.shapeup/<slug>/qa/`, the proposals you recorded, the slices
+with a green latest trial, and which breaker, if any, ended the run. Case 1 has no unresolved slices; cases 2 and 3 do,
 and each becomes an explicit CUT or CARRY candidate below.
 
 ## Census
@@ -33,27 +33,26 @@ Gather every open item into one list before judging any of them. A partial view 
 
 | Claim | Read | Rule |
 |---|---|---|
-| "no scope owns X" / "X is scope Y's" | the `allowed_file_substrate` and `shared_substrate` of every `<spec>scopes/*.md`, and the paths `<spec>wiring-map.md` names | Ownership is what the contracts say. A path no contract lists is an unowned seam; a path the wiring names that is not on disk is owned but never written. A census that narrated ownership from memory once told the PO no scope owned a directory a committed contract listed in plain sight. |
-| a pitch clause the run never showed working | `<spec>requirements.md`, and the verdict's criteria with their `covers:` anchors | A requirement with no passing criterion is a census item carrying its source clause (`REQ-12 ← shaping.md R12`). A clause the PO marked `CUT (PO-approved)` is an answer already given, not an item. No registry on disk → none. |
-| "scope S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the scope's attempts that have a dispatch receipt AND a result. A compiled order and a T0 verdict are both writable by the scope being judged, so neither counts alone. |
+| "no slice owns X" / "X is slice Y's" | the `files` column of `<spec>plan.md`'s Slices | Ownership is what the plan says. A path no slice lists is an unowned seam; a listed file that is not on disk is owned but never written. |
+| a requirement the run never showed working | `<spec>plan.md`'s Requirements and Cases, and the verdict's criteria | A requirement with no passing case is a census item carrying its source clause. One cut under Risks is an answer already given, not an item. |
+| "slice S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the slice's attempts that have a dispatch receipt AND a result. A compiled order and a T0 verdict are both writable by the slice being judged, so neither counts alone. |
 
 Then collect, from the run's own records:
 
-- Unresolved scopes (breaker cases): uphill/downhill scopes when the round budget hit 0, and scopes with a
-  proposal — **carry candidates**, each with its hill phase and open unknowns from `hill/<scope-id>.yml`.
+- Unresolved slices (breaker cases): every slice not green when the budget ran out, **carry candidates** with their last digested errors.
 - QA findings: `.shapeup/<slug>/qa/` report when present — all `~` by default.
 - Discovered-ledger entries still open (`.shapeup/<slug>/discovery/ledger.md`, `[+]` / `~` unresolved).
 - Requirements with no PASS evidence (above).
 
 **Classify every item.** MUST-HAVE: the pitch's core problem is unsolved without it. NICE-TO-HAVE (`~`): improves
 but does not block the core promise. **Default to NICE-TO-HAVE** unless the item traces directly to a pitch
-boundary or a scope's `business_goal` — a generous must-have list defeats the point of hammering.
+boundary or a requirement's clause — a generous must-have list defeats the point of hammering.
 
 ```
 ⏸ GATE H0 — Census
-Must-have (unresolved)  : [N] — [list, each with source: scope | QA | discovered | requirement | advisor-overflow]
+Must-have (unresolved)  : [N] — [list, each with source: slice | QA | discovered | requirement]
 Nice-to-have (~)        : [M]
-Carry candidates        : [scopes still uphill/downhill, or exhausted attempt budget]
+Carry candidates        : [slices not green, or out of attempts]
 ```
 
 ## Baseline comparison
@@ -75,7 +74,7 @@ Carry candidates        : [scopes still uphill/downhill, or exhausted attempt bu
 Baseline      : [shapeup/<slug>/shaping/baseline.md | approximate — pitch problem statement]
 Ship-blocking : [none | MUST-HAVE items that fail the comparison — NOT cuttable]
 Proposed cuts : [N nice-to-have + N cuttable must-have, each: item — source — one-line why safe]
-Carry-forward : [scopes/items proposed for the next cycle's raw-idea list, debt-free]
+Carry-forward : [slices/items proposed for the next cycle's raw-idea list, debt-free]
 Verdict       : [SHIP now | SHIP after fixing ship-blocking items | CANNOT SHIP — escalate to PO]
 ```
 

@@ -18,27 +18,27 @@ export async function run(ctx) {
     const k = (args) => kernel(ROOT, [...args, "--cwd", cwd], { cwd });
     // What a gate agent would answer at each gate on a clean run. A gate is answered with `--answer`,
     // by name; the evidence checks below narrow the answer exactly as they narrowed a preset's.
-    const AGENT_ANSWER = { L0: "proceed", L1a: "proceed", "L1a.5": "proceed", L1b: "proceed", L2: "proceed", L3: "loop", QA: "run", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
+    const AGENT_ANSWER = { L0: "proceed", L1: "proceed", L2: "proceed", L3: "loop", QA: "run", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
     const gate = (id, _unused, extra = []) => k(["gate", "--resolve", id, "--slug", "w", ...(extra.includes("--answer") ? [] : ["--answer", AGENT_ANSWER[id] ?? "proceed", "--by", "agent:gate-agent"]), "--round", "1", ...extra]);
     const rows = () => slurp(join(cwd, ".shapeup/w/gates.jsonl")).split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
     section("gate — a run opens with its L0 row, and an answer is ledgered under its source");
     const open = k(["init", "run", "--slug", "w", "--intake-text", "Add a widgets page", "--auto-level", "unattended"]);
     check(open.status === 0 && rows()[0]?.gate === "L0" && rows()[0].decision === "proceed", "opening a run ledgers GATE L0 as proceed");
-    let r = gate("L1a", "ci");
-    check(r.status === 0 && r.out?.decision === "proceed", "an answer of proceed crosses L1a (exit 0)");
+    let r = gate("L1", "ci");
+    check(r.status === 0 && r.out?.decision === "proceed", "an answer of proceed crosses L1 (exit 0)");
     check(rows().at(-1)?.source === "agent:gate-agent", "the ledger names who answered as the source of the decision");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w"]);
     check(r.status === 2, "a gate with no --answer is a usage error: nothing answers it by default");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w", "--answer", "ask"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w", "--answer", "ask"]);
     check(r.status === 2, "ask is not an answer any gate takes");
-    r = k(["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed", "--preset", "ci"]);
+    r = k(["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed", "--preset", "ci"]);
     check(r.status === 0 && /retired and ignored/.test(r.err), "a retired flag is accepted, ignored, and one line says so");
-    r = gate("L1a", "ci", ["--answer", "abort"]);
+    r = gate("L1", "ci", ["--answer", "abort"]);
     check(r.status === 5 && rows().at(-1)?.source === "PO (live)", "a live answer of abort exits 5 and is ledgered with the source PO (live)");
-    r = gate("L1a", "ci", ["--answer", "proceed", "--by", "agent:gate-agent", "--note", "map covers the pitch"]);
+    r = gate("L1", "ci", ["--answer", "proceed", "--by", "agent:gate-agent", "--note", "map covers the pitch"]);
     check(r.status === 0 && rows().at(-1)?.source === "agent:gate-agent" && rows().at(-1)?.note === "map covers the pitch", "--by and --note put the agent's name and reason in the row instead of PO (live)");
-    check(kernel(ROOT, ["gate", "--resolve", "L1a", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }).status === 2, "a gate resolved from inside a run trace is refused rather than ledgered in a nested one");
+    check(kernel(ROOT, ["gate", "--resolve", "L1", "--slug", "w", "--answer", "proceed"], { cwd: join(cwd, ".shapeup/w") }).status === 2, "a gate resolved from inside a run trace is refused rather than ledgered in a nested one");
     r = gate("NOPE", "ci");
     check(r.status === 2, "an unknown gate id is a usage error (exit 2)");
 

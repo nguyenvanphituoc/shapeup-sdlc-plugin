@@ -1877,7 +1877,7 @@
         },
         "step": {
           "type": "string",
-          "enum": ["requirements", "spec", "wire", "scopes", "lean"],
+          "enum": ["plan"],
           "description": "building (operation: plan): which planning substep this fence order covers. The order's id is plan-<step> and its substrate is that substep's write contract, so each substep leaves its own leg row and its own fence."
         },
         "mode": {
@@ -2059,10 +2059,6 @@
         "noQa": {
           "type": "boolean",
           "description": "If true, skips the QA Edge Hunt (`--no-qa`). Rides here for the same reason as noEval: no frontmatter line carries it. It is declared because the loop reads it — a switch the record omits is a documented flag that does nothing."
-        },
-        "full": {
-          "type": "boolean",
-          "description": "If true (`--full`), every step and every gate runs through the gate agent; absent, the run is the lean default and a step beyond plan, do, check and act is added only when `harness lean signals` asks for it."
         },
         "maxParallelScopes": {
           "type": "integer",

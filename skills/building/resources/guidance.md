@@ -13,7 +13,7 @@ order you write** — the kernel sets them, and the dispatch receipt copies the 
 | Reader | Loaded when | By |
 |---|---|---|
 | `task-executor`, `orient`, `qa-edge-hunter` | their order opens | the worker reads `payload.kb_rules_path` |
-| `plan` | each planning step's order opens (`worker: "building"`, with a `step`) | you read the one file `payload.kb_rules_paths` names |
+| `plan` | the plan's order opens (`worker: "building"`, `step: "plan"`) | you read the one file `payload.kb_rules_paths` names |
 | `building` | the run opens: the loop's own rules are compiled by section — a general one and one per gate — into the launch record (`kb.path`) | you read the general section at Intake & Config; the gate agent reads the section of the gate it answers |
 
 A rule's `when` names any of `operation`, `step`, `archetype`, `topology_type`, `gate` and `signal` — the failure classes the

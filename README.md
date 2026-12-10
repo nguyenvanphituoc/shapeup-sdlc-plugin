@@ -36,7 +36,7 @@ does not permit. A run that left no receipt did not happen.
 → *Prevents: an agent inventing its own brief, then reporting against it.*
 
 (The Round Close gate, the board-green check before evaluation, is advisory: it warns when a round's evaluation
-runs over unfinished tasks rather than denying it. The board is local to the machine running the
+runs over unfinished slices rather than denying it. The board is local to the machine running the
 harness.)
 
 **2. Progress is measured, not claimed.** A scope counts as built only when `verify t0` runs
@@ -144,18 +144,16 @@ rest of this README after this table and nothing will be a surprise.
 
 | Term | In plain English |
 |---|---|
-| **board** | The round's task list. "Green" means every task is done. The Round Close gate reads this before an evaluation and warns if it is not green. |
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a scope must pass before it counts as built: its fixtures and a DB probe. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **scope contract** | The file defining one vertical slice: its substrate, its fixtures, its affordances. In the lean run, `plan.md` is the one scope contract. |
-| **plan** | The lean run's one committed file: the files the work touches, a fixture, and a runnable check for every requirement. |
-| **signal** | A measured fact from the plan, the diff or the trial ledger that adds a heavier step to the lean run. A signal never answers a gate. |
-| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with no signal asking for the gate agent. |
+| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
+| **plan** | The one committed planning file: requirements, the cases each answers at its edges, the flows a user touches, the slices, the risks. |
+| **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **hill / hill phase** | How much of a scope is still *unknown* versus merely *unfinished*. The Scout reports a signal at orient; nothing later derives it. |
-| **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Orient Review, Wiring Review, Board Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. A gate agent answers each one for you and logs why; the Round Close gate is advisory: it can be crossed over unfinished work, recorded as a flagged `warn`. |
-| **covers-closure** | Every requirement clause is graded by at least one acceptance criterion or claimed by a scope, or the PO marks it `CUT`. The loop reads the plan back for this before the board review; nothing silently drops. |
+| **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. The kernel answers when the evidence is enough, a gate agent otherwise. |
+| **case** | One behaviour of a requirement (happy, boundary, invalid, state, failure) with the command that proves it, or the reason it does not apply. |
 | **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or retired by what later runs show. It never decides a gate. |
 | **discovery ledger** | The one file everything found mid-run gets written to, so nothing is lost between rounds. |
 
@@ -179,15 +177,7 @@ the outlined <b>Round Close</b> gate is advisory, the rest block. The dashed reg
 <code>/ship</code> drives end to end.
 </sub></p>
 
-**The default run is lean.** `/ship <pitch>` writes one `plan.md` (the files the work touches, and a command that proves each requirement), builds it, has T0 check it, has the evaluator judge it once, and ships. Orient, the spec tree, the wiring map, scope contracts, the QA hunt, the cut list and Retro Ownership are each added only when a measured signal asks for it: an unresolved risk, many files or layers, a risky path such as auth or payments, a scope out of attempts, an attempt spent. A gate whose evidence is on disk and that no signal contests is answered by the kernel itself and ledgered as `mechanical`; the rest still go to the gate agent. `/ship --full` takes every step and sends every gate to the gate agent. The ship report ends with a table of each step that ran and whether it changed anything, so a step that never changes a result becomes visible.
-
-The rest of this section describes the full loop (`--full`, or the steps a signal adds).
-
-Since v1.3 the pipeline carries a **traceability spine**: the plan activity's requirements
-substep writes a requirement registry (`requirements.md`), its wire substep commits a
-per-use-case wiring map (`wiring-map.md`, the Wiring Review gate) resolved against the Intake & Config `project-profile.md`, and the loop reads the plan back at the board review for a
-registered requirement that no acceptance criterion grades. It is advisory until `covers:` is
-populated; every arm is skipped when its artifact is absent, so older specs are unaffected.
+**There is one workflow.** `/ship <pitch>` reads the pitch and the code and writes one `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices to build and the risks. A script refuses a plan with a requirement that leaves a kind of case unanswered, an affordance with no flow, or two independent slices sharing a file. Then each slice is built and witnessed, the evaluator grades the cases once per round, the finished work is hunted for edge cases, and it ships. A large pitch has a longer plan and more slices, not more steps.
 
 ## What's included
 
@@ -198,7 +188,7 @@ populated; every arm is skipped when its artifact is absent, so older specs are 
 | Shaping | `shapeup` | Frame the problem, breadboard affordances, spike risks, write the pitch. Sub-commands: `full`, `shaping`, `spike`, `breadboarding`, `framing-doc`, `kickoff-doc`, `breadboard-reflection`. |
 | Intake & Config | `building` | The `intake` sub-command, done by the loop itself: a non-English intake (pitch/PRD/transcript) becomes a faithful English `<name>.en.md` plus a persisted glossary, verified (residual-language scan, structural diff) before the run opens on it. The harness is English-only downstream. |
 | Orient | `orient` | Builder-led recon: reads the code, spikes the single riskiest area, emits a code-surface map, spike findings, discovered-task seed, and a hill signal. Writes no production code. |
-| Plan (Wiring Review, Board Review) | `building` | The loop that drives a run in your session, reading the run's files to decide what comes next. Planning is its `plan` activity, done in the loop's own context — no sub-agent — under a write fence (a fence-only `plan` order): requirements registry (`requirements.md`) → linked DDD spec tree + board (use cases with BDD scenarios, a system flow and a derived `## Test Surface`) → the committed wiring map (`wiring-map.md`: per-UC engine → seam → entry-point call site → affordance, resolved against `project-profile.md`) → write-whitelisted scope contracts (`scopes/*.md`). The loop reads the plan back against each substep's checklist; no script lints it. |
+| Plan (Plan Review) | `building` | The loop that drives a run in your session, reading the run's files to decide what comes next. Planning is its `plan` activity, done in the loop's own context — no sub-agent — under a write fence: one `plan.md`, checked by `plan check`. |
 | Build | `task-executor` | Pure worker: work order in → code out. Assumption scan, minimum-code/surgical-change discipline, Layer 1/2/3 UI rules, substrate-sandboxed, zero-memory. Never writes boards/ledgers/run-state. |
 | Evaluate (Verdict) | `spec-evaluator` | The single judge (pure worker). Verifies spec-conformance, TDD surface, and integration against the running app — skeptical, files `file:line` bugs, runs exactly once per build round. Requires a T0 artifact citation, grades UI affordance-only; verdict + refuted boxes return as data. |
 | QA (post-PASS) | `qa-edge-hunter` | Exploratory edge hunt on the running app through six fixed lenses, charting edges *outside* what the evaluator probed. Findings go to the ledger as QA findings; never blocks ship. |
@@ -214,10 +204,9 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 
 | Type this | Phase | What it does |
 |-----------|-------|--------------|
-| `/ship` | all | Run the lean loop on a pitch: plan, build, check, ship (unattended; a gate agent answers any gate the kernel does not). |
-| `/ship --full` | all | Every step and every gate, as before the lean default. |
+| `/ship` | all | Run the whole workflow on a pitch (unattended: the kernel or a gate agent answers each gate). |
 | `/ship status` | any | The head of the decision log, the gates crossed and by whom, and a person's `override.md` if one was left. |
-| `/ship plan` | Wiring Review, Board Review | The planning steps alone: requirements, spec tree + board, the wiring map, then scope contracts. Stops once Board Review is crossed. |
+| `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
 | `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it. A run reflects on itself before it closes. |

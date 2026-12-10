@@ -13,26 +13,26 @@ over an open run resumes it from the files on disk.
 Every run is unattended: a gate agent answers each gate in the PO's place and logs why; the PO reads the decision log
 after the run.
 
-A sub-command as the first word does one activity instead of the whole run: `plan` (through Board Review), `stop`
+A sub-command as the first word does one activity instead of the whole run: `plan` (through Plan Review), `stop`
 (the census at the Cut-List Review gate), `retro` (feedback, `--scan` or `--research <stack>`), `intake <path>` (the
 language gate alone; `--check` writes nothing).
 
 **Retired flags.** `--tiny` and `--lane` are refused by `init run` (removed in 4.0): say so plainly and run the full
 loop with a small appetite instead (`~1 week` gives a two-round budget) — never a hand-built change outside the loop.
-`--auto`, `--unattended` and `--gate-answers` are accepted and ignored: a run is always unattended.
+`--auto`, `--unattended`, `--gate-answers` and `--full` are accepted and ignored: a run is always unattended, and there is one workflow.
 
 Additional flags, pass through to `building` only when the user names them:
 - `--breadboard <path>` → the pitch's breadboard, when it is not beside the pitch. A pitch shaped
   with `/shapeup` is `shaping.md` + `breadboard.md`; the loop finds a `breadboard.md` in the same
   folder (or in `shaping/`) on its own, and reads one written inline in a single `pitch.md`. Its
-  Places become the spec's screens, and the Board Review gate is where a missing or folded one is caught.
-- `--parallel-scopes N` → how many scopes build at once (default 4). Concurrency is a cost question
-  before it is a speed one — every extra leg is another worker's full context. `1` builds scopes one
+  affordances become the plan's Flows rows, and `plan check` refuses a plan that drops one.
+- `--parallel-scopes N` → how many slices build at once (default 4). Concurrency is a cost question
+  before it is a speed one — every extra leg is another worker's full context. `1` builds slices one
   at a time.
 - `--no-qa` → skip the QA Edge Hunt. QA is a level-up, not a gate.
 - `--no-eval` → skip the evaluator; the run ships as not evaluated, and says so.
 - `--rounds N` → override the outer circuit breaker (build+eval cycles, default 3). Passed to `init run` as `--max-rounds N`.
-- `--attempts N` → override the inner circuit breaker (per-scope T0 attempts, default 5). Passed to `init run` as `--attempts N`.
+- `--attempts N` → override the inner circuit breaker (per-slice T0 attempts, default 5). Passed to `init run` as `--attempts N`.
 - `--exec-model / --eval-model / --qa-model <name>` → override the resolved model matrix for this run
   only (highest precedence over `.claude/settings.local.json` / `.claude/settings.json` / skill defaults).
 

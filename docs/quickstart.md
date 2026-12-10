@@ -7,7 +7,7 @@ is a **non-UI** deliverable — no browser, no Playwright, nothing to install be
 Every command below is real, and every block of output marked **verbatim** was produced by
 running it. Nothing here is illustrative-only.
 
-**One convention before you start.** Slash commands are written short here — `/ship`, `/orient` —
+**One convention before you start.** Slash commands are written short here — `/ship`, `/retro` —
 and their real names carry the plugin's namespace: `/shapeup-sdlc-plugin:ship`. Typing the bare
 form answers `Unknown command`. Interactively `/`-completion supplies the prefix, so you will rarely
 notice; a script or a `claude -p` invocation has to spell it out.
@@ -67,8 +67,7 @@ downstream starts until you do.
 ## 3. Map it
 
 ```
-/orient          # recon: read the code, spike the riskiest part, write no production code
-/ship plan       # pitch → spec tree (domain model → use cases → tasks) + the board
+/ship plan       # pitch → one plan.md: requirements, cases, flows, slices, risks
 ```
 
 `/ship plan` produces the **Test Surface** — the rows the build will be graded against — derived
@@ -85,12 +84,12 @@ between a demo and a tool:
 | E5 | missing store, first run | creates it, exit 0 |
 | E6 | store with two items | lists both, exit 0 — proves the CLI reads the store it was given |
 
-**Board Review gate.** pauses here. Review the board before a line of code is written — this is the
+**Plan Review gate.** comes here. Review the plan before a line of code is written — this is the
 last cheap moment to change your mind.
 
 ## 4. Build it
 
-By default a run writes one `plan.md` before it builds: the files it will touch and a command that proves each requirement. `/ship` then builds it, checks it with T0, has the evaluator judge it once, and ships. A heavier step (the code-surface recon, the spec tree, the QA hunt) is added only when a measured signal asks for it, and `/ship --full` takes them all.
+`/ship` writes one `plan.md` before it builds, then builds and witnesses it slice by slice, has the evaluator grade its cases once per round, hunts the edges and ships.
 
 ```
 /task-executor   # or let /ship drive the whole loop

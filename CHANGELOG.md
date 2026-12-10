@@ -3,6 +3,13 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased — one workflow (breaking)
+
+- One plan file, `plan.md`, replaces the spec tree, wiring map, scope contracts and board. `plan check` reads it; T0 and orders work per slice.
+- Orient Review, Wiring Review and Board Review are one gate, Plan Review. A committed rule naming the old ids or planning steps is read as the new one.
+- `gate --auto` answers a gate the evidence settles; `--full` is accepted and ignored.
+- A project with a committed spec tree or scope contracts: they are no longer read; a new run writes a plan.
+
 ## [6.1.2] — 2026-12-08 · An order is live once it is opened
 
 - **Fixed.** A build order written as the instructions say, naming its scope contract by path, is accepted. The order schema still required the contract as an object, so the first build order of a run was refused.

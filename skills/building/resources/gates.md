@@ -10,9 +10,7 @@ What each gate decides, and the answers it may give, are in the gate agent's ski
 | Gate | Send the paths |
 |---|---|
 | `L0` Intake & Config | `<run>/run-args.json`, `<run>/intake.md`, `<spec>project-profile.md` |
-| `L1a` Orient Review | `<run>/orient/` (the code-surface map, `hill-signal.md`, the spike result), the breadboard source |
-| `L1a.5` Wiring Review | `<spec>wiring-map.md`, `<spec>spec/usecases/_index.md` |
-| `L1b` Board Review | the pitch, the breadboard, `<spec>requirements.md`, `<spec>scopes/*.md`, `<spec>spec/usecases/_index.md`, `ux-behavior.md`'s Deferred Places, and the REQ → AC table (one row per requirement: the criterion that grades it, the scope that claims it, or `CUT (PO-approved)`; omitted when the run has no registry). A breadboard Place with UI affordances is a screen: a run defers nothing |
+| `L1` Plan Review | the pitch, the breadboard, `<spec>plan.md`, the output of `K plan check`, and the open risks it listed |
 | `L2` Round Close | the block (`green_scopes`, `hammer_proposals`, the build gate: `green`, `red — <step>` or `undeclared`), `<run>/t0/verdicts/`. A board with no tasks at all forces a stop whatever the answer |
 | `L3` Verdict | `<run>/results/evaluate-rR.json`, the verdict file, the rounds used and left; progress by hill position per scope, never "N of M tasks" |
 | `QA` QA Edge Hunt | the verdict's coverage, the Test Surface |
