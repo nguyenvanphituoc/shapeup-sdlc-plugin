@@ -23,7 +23,7 @@ rely on (anything absent = **unknown**; never invent it):
 
 | Field | What it is |
 |---|---|
-| `payload.slice` + `payload.scope_contract` | Inside a run: the slice to build in `plan.md`. Its work is that slice's requirements and every one of their Cases rows (each says what should happen and the check that proves it); `payload.tasks` is then `[]`. Run `verify t0 <plan> --slice <id> --no-ratchet` once before you return |
+| `payload.slice` + `payload.scope_contract` | Inside a run: the slice to build in `plan.md`. Its work is that slice's requirements and every one of their Cases rows (each says what should happen and the check that proves it); `payload.tasks` is then `[]`. Run `verify t0 <plan> --slice <id> --round <R> --attempt <A> --no-ratchet` once before you return |
 | `payload.tasks[]` | Standalone: the task(s) to implement: `id` and `body_path` — read the file fully; its acceptance criteria are in it |
 | `payload.scope_contract` | The path of the active scope's contract (`scopes/<id>.md`) — read it: `affordance_manifest`, `e2e_verification_fixtures`, topology |
 | `substrate.allowed` / `substrate.shared` | The ONLY globs you may write. A needed file outside them → ESCALATE, never a write (a sandbox hook blocks it anyway) |

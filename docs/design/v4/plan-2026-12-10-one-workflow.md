@@ -131,3 +131,20 @@ Ghi thời gian từng run, cạnh số cũ (561 s, 910 s, 689 s, và 1657 s c�
 | 2 | QA luôn chạy? | có, số charter theo số case |
 | 3 | Gộp ba gate thành Plan Review? | có |
 | 4 | Có cắt tiếp để đạt một nửa mã ship (shaping, knowledge base, Codex)? | không, trong plan này |
+
+## 10. Run thật đầu tiên trên một quy trình (`lerp`, sonnet, 2026-12-10, n = 1)
+
+| | Quy trình mới | Lean cũ | `--full` cũ |
+|---|---|---|---|
+| Thời gian | 500 s | 561 s | 1657 s |
+| `NaN` | quyết định trong Cases và Risks trước khi build, ném `RangeError` | lọt, vào cut list | Orient bắt |
+| Gate do gate agent trả lời | Intake & Config, Cut-List Review (QA có 3 finding) | Intake & Config | mọi gate |
+| Dispatch | executor, evaluator, QA | executor, evaluator | orient, executor, evaluator ×2 |
+| Kết quả | ship, 6/6 test, evaluator PASS 10 tiêu chí ngay round 1 | ship | ship |
+
+**Giả thuyết ở §4 đúng trên mẫu này**: câu hỏi `invalid` buộc plan nói `NaN` ra sao, và không cần worker mới đọc. Một mẫu chưa phải bằng chứng chung. Phần plan không hỏi tới thì vẫn lọt: `t = null` được hiểu là 0, và QA là bước tìm ra.
+
+Lỗi harness run này lộ ra, đã sửa: `order open` từ chối order id viết hoa trong khi template đặt slice là `S1`; hướng dẫn `verify t0 --no-ratchet` thiếu `--round` và `--attempt`; bảng report ghi bước build không đổi gì.
+
+Còn nợ: S4, và các pitch còn lại của S5 (`stats`, `auth`, và một pitch có UI, breadboard, nhiều slice).
+

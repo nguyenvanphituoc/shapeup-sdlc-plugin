@@ -87,6 +87,11 @@ export async function run(ctx) {
     put(cwd, ".shapeup/w/override.md", "prefer the smaller diff");
     const st = K(["run", "status", "--slug", "w"]).out;
     check(st?.override === "prefer the smaller diff" && st.gates.some((g) => /L1 proceed \(mechanical\)/.test(g)), "status shows a person's override and who answered each gate");
+    const receipt = (order_id, skill_invoked) => JSON.stringify({ order_id, skill_invoked, usage: { duration_ms: 60000, tokens_total: 10 } });
+    put(cwd, ".shapeup/w/receipts/dispatch.jsonl", `${receipt("w/S1-r1-a1", "task-executor")}\n${receipt("w/hunt", "qa-edge-hunter")}\n`);
+    const bought = K(["run", "report", "--slug", "w"]).out?.rows ?? [];
+    check(bought.find((x) => x.by === "task-executor")?.changed === "yes" && bought.find((x) => x.by === "qa-edge-hunter")?.changed === "no", "a build that kept an attempt changed the run; a hunt that filed nothing did not");
+    check(K(["order", "open", "--slug", "w", "--order", put(cwd, ".shapeup/w/orders/S1-r1-a1.json", { schema_version: 1, order_id: "w/S1-r1-a1", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: { slice: "S1" }, substrate: { allowed: ["a.mjs"] } })]).status === 0, "an order id may carry the slice's own name, capital and all");
     const rep = K(["run", "report", "--slug", "w"]).out;
     check(rep?.rows?.some((x) => x.step === "gate L1" && x.by === "mechanical" && x.changed === "no") && rep.rows.some((x) => x.step === "T0 witness"), "the report lists each step that ran, from the ledgers");
     put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 1\n---\n");

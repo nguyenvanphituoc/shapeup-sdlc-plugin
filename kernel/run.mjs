@@ -12,7 +12,9 @@ import { join } from "node:path";
 import { spawnSync, spawn } from "node:child_process";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
-import { projectProfile, dispatchReceipts, localRoot, gates as gatesLedger, readRunId, trials as trialsPath } from "./shapeup/paths.mjs";
+import { projectProfile, dispatchReceipts, localRoot, gates as gatesLedger, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
+
+const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 
 /** A person's note to the run, read by the gate agent at the next gate. */
 export const overridePath = (cwd, slug) => join(localRoot(cwd, slug), "override.md");
@@ -38,8 +40,18 @@ export function report(cwd, slug) {
   if (t.length) rows.push({ step: "T0 witness", by: "kernel", minutes: +(t.reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 60000).toFixed(1), tokens: 0,
     changed: t.some((r) => r.status === "reverted") ? "yes" : "no", evidence: `trials.jsonl: ${t.length} attempt(s), ${t.filter((r) => r.status === "reverted").length} reverted${t.some((r) => r.flaky) ? ", flaky fixture" : ""}` });
   const stops = jsonl(dispatchReceipts(cwd, slug)).filter(mine).filter((r) => r.usage && (r.usage.duration_ms || r.usage.tokens_total));
+  const failed = jsonl(gatesLedger(cwd, slug)).some((g) => g.gate === "L3" && g.verdict === "fail");
+  // What a dispatch changed depends on what it was for: a build changed the tree when an attempt was kept, a judge
+  // changed the run when it failed a round, a hunt when it filed something.
+  const changedBy = (r) => {
+    const worker = r.skill_invoked ?? r.worker_declared;
+    if (worker === "task-executor") return t.some((x) => x.status === "kept" || x.status === "rebased");
+    if (worker === "spec-evaluator") return failed;
+    if (worker === "qa-edge-hunter") return Boolean(readJson(join(resultsDir(cwd, slug), "hunt.json"))?.discoveries?.length);
+    return false;
+  };
   for (const r of stops) rows.push({ step: `dispatch ${r.order_id}`, by: r.skill_invoked ?? r.worker_declared ?? "worker", minutes: r.usage.duration_ms ? +(r.usage.duration_ms / 60000).toFixed(1) : null, tokens: r.usage.tokens_total ?? null,
-    changed: /evaluat/.test(String(r.order_id)) && jsonl(gatesLedger(cwd, slug)).some((g) => g.gate === "L3" && g.verdict === "fail") ? "yes" : "no", evidence: "receipts/dispatch.jsonl" });
+    changed: changedBy(r) ? "yes" : "no", evidence: "receipts/dispatch.jsonl" });
   const md = ["| step | by | minutes | tokens | changed anything | evidence |", "|---|---|---|---|---|---|",
     ...rows.map((r) => `| ${r.step} | ${r.by} | ${r.minutes ?? "—"} | ${r.tokens ?? "—"} | ${r.changed} | ${r.evidence} |`)].join("\n");
   return { rows, markdown: md };
