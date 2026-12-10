@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** The loop starts earlier features' end-to-end scenarios beside the evaluator instead of waiting for them first.
 - **Changed.** Assumptions and deviations go into the discovery ledger, and a build order points at it.
 - **Changed.** A case names the values to try; a decided behaviour has a case; a fix tests every way into the faulty state.
+- **Changed.** A planning choice may not narrow a requirement; where it would, the gate agent is asked first.
 
 ## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
 

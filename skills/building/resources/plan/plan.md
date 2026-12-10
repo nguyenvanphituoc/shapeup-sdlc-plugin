@@ -17,6 +17,12 @@ modules that call them, how they are tested, and where the entry point reaches t
 behaviour open and the code cannot answer, spike it in your own context or put it to the gate agent as a question,
 and record the answer under Risks.
 
+**A choice fills what a requirement leaves open; it never makes the requirement narrower.** Read each choice back
+against the requirement's own words and look for a way they happen where your answer does nothing: the same event a
+second time, after a pause or a restart, from another way in. A case expecting that nothing happens there would pass
+the very fault it describes. Plan the behaviour the words ask for; where you cannot, put it to the gate agent as a
+question, naming the way left out, before you write the case.
+
 ## Write the five tables
 
 | Table | From | The rule |
