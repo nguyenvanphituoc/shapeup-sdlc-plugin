@@ -42,7 +42,8 @@ examples/                worked fixtures and negative controls for the oracles
   another's job.
 - **Two circuit breakers, one exit.** An exhausted slice queues a proposal and never blocks the
   round; the outer round budget ends the loop. Both route to the Cut-List Review gate — the run's ending is a ship
-  decision made against what is green, never a kill.
+  decision made against what is green, never a kill. A plan of one slice has no partial ship:
+  until it is green the round cannot close.
 - **The witness is mechanical.** A T0 verdict is a command's exit code and a hash, never a worker's
   account of its own progress.
 - **Envelope port.** Every dispatch is WorkOrder in / WorkResult out; shared state is written

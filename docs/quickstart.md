@@ -88,7 +88,8 @@ otherwise a gate agent decides and logs why. This is the last cheap moment to ch
 /ship <pitch>    # drives the whole loop
 ```
 
-Each slice is a separate dispatch with a fresh worker: it receives a work order, writes code, and returns a result. It
+A plan normally has one slice; it has more only for work that can be built at the same time. Each slice is a
+separate dispatch with a fresh worker: it receives a work order, writes code, and returns a result. It
 cannot write outside its slice's files; a hook denies it. After each attempt the slice's checks run, and the tree moves
 forward only when the score improves.
 
@@ -106,8 +107,8 @@ node oracles/process-oracle.mjs examples/todo-cli/todo.contract.json "node $PWD/
 ```
 
 A verdict is a **command that was run**, an **exit code** and **observed output** — not "looks good". A criterion that
-could not be probed is a FAIL. A FAIL names the case, the requirement and the slice, and the next round rebuilds only
-those slices. After the last round, a build that still fails is never shipped by the kernel on its own.
+could not be probed is a FAIL. A FAIL names the case, the requirement and the slice. What failed and had no case is added to the plan as one,
+and the next round rebuilds only those slices. After the last round, a build that still fails is never shipped by the kernel on its own.
 
 ## 6. Hunt the edges, then ship
 

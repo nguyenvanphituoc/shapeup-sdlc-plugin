@@ -56,7 +56,7 @@ On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `
 
 ## The phases — do the first one whose condition holds, then read the files again
 
-There is one workflow: every pitch takes every row. A large one has a longer plan and more slices, not more rows.
+There is one workflow: every pitch takes every row. A large one has a longer plan, not more rows.
 **The round R** is 1 plus the number of this run's Verdict rows answered `loop`: read it, never remember it.
 
 **Every gate is put to the kernel first, then to the gate agent. Never answer one yourself.** Run
@@ -74,7 +74,7 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | 2 | `K plan next --slug <slug> --round R` lists a slice under `ready` | **build** each (below), then ask again: finishing one frees the slices waiting on it |
 | 3 | `ready` is empty and GATE L2 not crossed for R | when the profile declares `round_checks`, `K run checks --slug <slug> --round R` once; then GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
 | 4 | no `results/evaluate-rR.json` (skipped under `noEval`, and when this round's checks are red) | **dispatch** `spec-evaluator`, with the earlier features' scenarios started in the background beside it (`resources/build/round.md`). With red round checks go to row 5 instead: there is nothing worth judging |
-| 5 | GATE L3 not crossed for R | read the background scenarios into the build note, then GATE L3 (Verdict, round R). `loop` starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
+| 5 | GATE L3 not crossed for R | read the background scenarios into the build note, then GATE L3 (Verdict, round R). `loop` puts the feedback into the plan (**Between rounds**, below) and starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
 | 6 | the last Verdict is a pass (or `not-evaluated` under `noEval`) and GATE QA not crossed | GATE QA (QA Edge Hunt). A failed build is not hunted |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |
 | 8 | no census file, or GATE H not crossed | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review) |
@@ -106,6 +106,22 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
    reads it, and what is not there is lost to it — append the
    evaluator's verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`, and state what the result changed. Nobody else writes these.
 
+## Between rounds — the feedback goes into the plan
+
+A round is plan, build, test. After a `loop`, and before the first order of the new round:
+
+1. **Read what failed first**: `K plan trace --slug <slug> --round <R-1>` (when a judge ran), the round checks, the build
+   note and the gate agent's entry. Keep that list: once a case is added, the same trace also calls it ungraded.
+2. **Add a case for each behaviour no case row names yet** — a bug filed beyond its case, an earlier scenario this round
+   broke, a reason the gate agent gave for looping over a PASS. It goes under the requirement it breaks, with a new id,
+   the values that failed, and the check. Rows already there stay as they are, and a red lint, typecheck, build or
+   launch gets no row: it travels in the fix order.
+3. **Name a check the slice already runs** where the test belongs in that file. A new command changes the score's
+   denominator, so that attempt is kept whatever it scores.
+4. `K plan check --slug <slug>` exits 0. Plan Review is not crossed again.
+
+Then build what `K plan next` lists: a slice that owns a case the last verdict did not grade is offered again, green or not.
+
 ## Build a slice
 
 `K plan next` names each ready slice with its attempt `A` and its operation (`execute`, or `fix` when the last verdict
@@ -119,6 +135,7 @@ reaches outside the slice or whose `depends_on` is not green. The worker looks a
 |---|---|
 | `kept`, overall green | the slice is done for this round |
 | `kept`, red | the next attempt builds on this tree; fold the digested errors into its order |
+| `rebased` | the checks changed, so there was nothing to compare with: the tree is kept. Green is done; red takes the next attempt |
 | `reverted` or `crash` | the tree was restored; try again. `left_unreverted` names files kept as they are because another slice worked on them since: put them in the next order's `digested_errors` |
 
 `K plan next` counts the attempts: a slice at `attemptBudget` without a green, and every slice behind it, is listed

@@ -11,7 +11,7 @@ A three-phase Shape Up loop driven by `/ship` — the `building` skill, in your 
 - **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a board id is refused at the write.
 - **The dispatch receipts.** Each dispatch leaves a row naming the agent the host says ran, with the tokens, duration and model the host measured beside the model the call asked for, so "the artifact exists" is never mistaken for "the shipped worker produced it", and "the record asked for this model" is never mistaken for "this model ran". The row also names the rules the kernel chose for that order (by revision), so which rules a worker had is a record and not a recollection.
 
-**There is one workflow.** Every pitch takes every step; a large one has a longer plan and more slices, not more steps. The plan is one committed file, `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices that get built, and the risks. A gate whose evidence is on disk and that nothing contests is answered by the kernel, and the ledger records it with the source `mechanical`; every other gate is answered by the gate agent.
+**There is one workflow.** Every pitch takes every step; a large one has a longer plan, not more steps. It is built as one slice unless some of the work shares no file with the rest and needs nothing from it, which then builds beside it. The plan is one committed file, `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices that get built, and the risks. A gate whose evidence is on disk and that nothing contests is answered by the kernel, and the ledger records it with the source `mechanical`; every other gate is answered by the gate agent.
 
 Everything else in the workflow below — sequencing the phases, applying a worker's result, counting attempts against the budget, the census, the ship report — is the loop's own discipline, written down in the skill and checked by nothing but the PO and the evaluator. Where this file says "the loop does X", no script verifies it.
 
@@ -21,7 +21,7 @@ Everything else in the workflow below — sequencing the phases, applying a work
 - A run is unattended: the kernel or the gate agent answers each gate in the PO's place, and the decision's source is ledgered. The Round Close gate is advisory over unfinished slices and warns instead of blocking, but a round with no green slice at all can never cross it; a later `hold` withdraws an earlier `ship`; the Ship Sign-off gate reads the census file, the run's QA record (was a hunt owed, and did it run a charter or get an explicit `skip`) and the models on the dispatch receipts (no `exec` or `eval` worker ran below the floor; a model other than the one the launch record asked for is written into the gate's row, not refused) and nothing else before any answer may say `ship`.
 - **Every run ends on a record.** Closing a run writes its status, its cause and its timestamp, and retires the fence's pointer, so an ended run stops fencing the checkout. A `shipped` ending is refused unless a Ship Sign-off row of the same run says `ship`, and the record names that sign-off; `escalated` and `aborted` need none. No gate waits for a person: the gate agent answers it in the session that reached it, and a run that cannot go on closes `escalated` or `aborted` with its reason. A run reflects on itself *before* it closes, at every ending, and the close writes the run's row in a local cross-run index from the kernel's own records — the counts a lesson must clear are never the loop's own.
 - **Your slices decide your concurrency.** Two slices that share a file never build at the same time: an edit is read-modify-write and concurrent writers silently drop each other's work. The plan check refuses a shared file between slices that do not depend on each other, and an order is refused until the slices it depends on are green.
-- The build+eval loop breaks only two ways: the evaluation passes → QA → Ship; or the outer `round_budget` is exhausted. A slice exhausting its per-slice `attempt_budget` queues a Cut-List Review proposal and never blocks the round; budget trips route to the Cut-List Review, so what is green ships and the run is never killed from outside.
+- The build+eval loop breaks only two ways: the evaluation passes → QA → Ship; or the outer `round_budget` is exhausted. A slice exhausting its per-slice `attempt_budget` queues a Cut-List Review proposal and never blocks the round; budget trips route to the Cut-List Review, so what is green ships and the run is never killed from outside. A plan of one slice has nothing else to ship: until that slice is green, the round cannot close.
 
 ### Enforcement by host
 
@@ -50,7 +50,7 @@ flowchart TD
     Betting{"Phase 2 — Betting\nPO decides"}
     Intake["Intake & Config"]
     Plan["Plan Review\n(one plan.md)"]
-    Round["BUILD round\n(per slice, T0-verified)"]
+    Round["BUILD round\n(one slice by default, T0-verified)"]
     Close["Round Close"]
     Verdict["Verdict"]
     QA["QA Edge Hunt"]
@@ -63,7 +63,7 @@ flowchart TD
     Betting -- reject --> Shaping
     Intake --> Plan --> Round
     Round --> Close --> Verdict
-    Verdict -- FAIL --> Round
+    Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA --> Cut
     Round -- "round_budget exhausted" --> Cut
     Cut --> Ship --> Retro
@@ -116,7 +116,7 @@ that skill's phase table and nowhere else; this block keeps only the shape and w
 | Kick-off (`/ship intake` alone: a non-English pitch gets an English copy and a glossary, and the run opens on the copy) | **Intake & Config** (preflight first: the worker roster and the model floor) | the loop |
 | Plan — read the pitch and the code, write `plan.md` (`/ship plan` stops here) | **Plan Review** | the loop (**plan**, no sub-agent) |
 | Build — per slice, T0-verified per attempt, substrate-fenced, then the project's whole-tree checks once; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
-| Evaluation, once per round — the plan's cases, T0 citation | **Verdict** (FAIL → the next round fixes the bugs in the slices they name) | `spec-evaluator` worker |
+| Evaluation, once per round — the plan's cases, T0 citation | **Verdict** (FAIL → what failed goes into the plan as cases, then the next round fixes the slices they name) | `spec-evaluator` worker |
 | QA Edge Hunt, after the first PASS — six lenses minus what the evaluation covered; findings with a repro, no verdict (`--no-qa` skips it, on the record) | **QA Edge Hunt** | `qa-edge-hunter` worker |
 | Census — QA findings, the discovery ledger, slices out of attempts, compared with the baseline, never the ideal | **Cut-List Review** (a finding or a red slice sends it to the gate agent), then **Ship Sign-off** | the loop (`/ship stop`) |
 | Ship report (`REPORT.md`, frozen at Ship Sign-off), then reflection at every ending, then close | **Retro Ownership** | the loop |

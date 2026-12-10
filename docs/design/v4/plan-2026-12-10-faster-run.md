@@ -1,9 +1,10 @@
 # Plan: a run that does not wait
 
-Status: implemented on 2026-12-10, against 8.0.0; not released. Of the checks under
-"Done when", only the one for D1 and D2 has been met. The others need real runs.
+Status: implemented on 2026-12-10, against 8.0.0; not released. A later change the same day, **one slice by default**
+(last section), reverses the rule that builders are not merged. Of the checks under "Done when", the one for D1 and D2
+is met by tests; the others still need more real runs.
 
-Rule for this plan: no new step, no new artifact, no new gate. Builders are not merged.
+Rule for this plan: no new step, no new artifact, no new gate.
 
 ## Before
 
@@ -17,7 +18,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    P[Plan] --> B[Builders, one per slice] --> C[Round checks] --> L[Build and launch] --> E[Evaluator] --> V{Verdict} --> H[Hunt] --> S[Sign-off]
+    P[Plan] --> B["One builder (more only for independent slices)"] --> C[Round checks] --> L[Build and launch] --> E[Evaluator] --> V{Verdict} --> H[Hunt] --> S[Sign-off]
     L --> R["Earlier scenarios, in the background"] --> V
     V -- FAIL --> B
 ```
@@ -77,6 +78,66 @@ rounds it removes is unknown.
 
 ## Dropped
 
-Merging builders (owner's decision). Adding the scenarios to the round checks (the evaluator would still wait for
+Merging builders (dropped at first on the owner's decision, taken up below). Adding the scenarios to the round checks (the evaluator would still wait for
 them). A separate handoff file, a new profile key for scenarios and a new `plan check` rule (more machinery for
 little time). Judge beside hunter, hunting before a fix, and partial re-grading (each breaks a guarantee).
+
+## Later: one slice by default
+
+The plans of the trial runs chained their slices, each depending on the one before and sharing files with it. A chain
+builds nothing at the same time, and every link reads the code and checks it again.
+
+Before:
+
+```mermaid
+flowchart LR
+    P[Plan] --> S1[Builder S1] --> S2[Builder S2] --> S3[Builder S3] --> S4[Builder S4] --> C[Round checks]
+```
+
+After:
+
+```mermaid
+flowchart LR
+    P[Plan] --> S1["One builder, every requirement"] --> C[Round checks]
+    P -. "only work that shares no file and needs nothing from S1" .-> S2[Second builder, at the same time] --> C
+```
+
+The change is instruction only: the planning text, and the texts that describe slicing. `plan check` does not
+enforce it.
+
+### Measured
+
+One pitch, Sonnet 5.5 at medium effort, 2026-12-10, one run of each. The one-slice run was stopped and resumed twice.
+The plain session was handed an earlier plan whose 55 cases are also what the grading used, which favours it.
+
+| | Four chained slices | One slice | Plain session, no harness |
+|---|---|---|---|
+| Whole run | 74 min, 41.7M tokens | about 51 min, 24M tokens | about 59 min, 22.6M tokens |
+| Build | about 35 min | about 20 min | |
+| Independent grade, 55 cases | 48 pass, 4 fail, 3 other choice | 48 pass, 1 fail, 6 other choice | 54 pass |
+| Of 10 known defects, still present | 10 | 7 | 6 |
+
+The difference between the two harness runs is not all the slicing: the planning and hunting rules also changed
+between them. One run each is not a rate.
+
+### What it costs
+
+- **No partial ship.** A round with no green slice cannot cross Round Close, so one check that stays red past the
+  attempt budget ships nothing.
+- **Findings are still cut.** The hunt found three of the seven defects that shipped. Nothing here changes that.
+- **Plan size still varies.** The same pitch was planned with 46 to 74 cases, and the builder proves each one.
+
+## Later still: one cycle of plan, build, test
+
+A failed round fed the builder directly, so what failed lived in a bug list and a decision log. Now it feeds the plan
+first: a behaviour no case names becomes one, and the next judge grades it. The hunt stays outside the cycle.
+
+```mermaid
+flowchart LR
+    P[Plan] --> B[Build] --> T[Test] --> V{Verdict}
+    V -- "FAIL: feedback" --> P
+    V -- PASS --> H[Hunt, once] --> S[Sign-off]
+```
+
+Instructions, plus one kernel change: a slice that owns a case the last verdict did not grade is offered again by
+`plan next`, even when the round was looped over a PASS. No real run has gone through a second round this way yet.

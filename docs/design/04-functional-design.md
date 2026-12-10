@@ -25,6 +25,9 @@ with no flow and no cut, and a line naming something that resolves on one machin
 
 ## 4.3 — The build round
 
+The plan is one slice unless part of the work shares no file with the rest and needs nothing it builds. A slice that
+only waits for another costs a second reading of the code and a second check, and saves no time.
+
 For each slice, in dependency order and at once where independent: write the order (its substrate is the slice's
 files), open it (refused if it reaches outside the slice or a dependency is not green), dispatch the builder, then
 witness with T0: the checks of the slice's requirements run, the score is compared with the last kept attempt, and
@@ -33,12 +36,16 @@ the tree moves forward only when it improves. A red check is run once more; gree
 The project's whole-tree commands (`round_checks`) then run once, not once per slice.
 
 When every slice is green or out of attempts, the round closes and the evaluator grades the cases once. `plan trace`
-reads the verdict back through case, requirement and slice, so the next round fixes the slices that failed.
+reads the verdict back through case, requirement and slice, so the next round fixes the slices that failed. Before it does, each behaviour that
+failed and has no case yet is added to the plan as one, which also puts its slice back in the build; Plan Review is not
+repeated. The hunt stays outside this loop:
+it runs once, after the first PASS, and its findings go to the census.
 
 ## 4.4 — The circuit breakers
 
 `round_budget` ends the run; `attempt_budget` ends one slice. Neither stops the run from outside: both route to the
-census, which ships what is green and names what is not.
+census, which ships what is green and names what is not. With one slice there is no partial ship: a round with no
+green slice cannot cross Round Close.
 
 ## 4.5 — Gates
 

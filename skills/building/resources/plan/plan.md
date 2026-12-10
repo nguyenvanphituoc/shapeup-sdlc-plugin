@@ -30,7 +30,7 @@ question, naming the way left out, before you write the case.
 | Requirements | the shaping document's `R` list, or the pitch's clauses | one atomic clause per `REQ-<n>`; ids are assigned once and never renumbered; the first cell is the id alone |
 | Cases | the code you read | every requirement answers `happy`, `boundary`, `invalid`, `state` and `failure`, each with a check or `n/a: <reason>`. Ask of each input: missing, wrong type, empty, extreme, not a number. `given` names the actual values to try (the id, the character, the count), not the kind of value. A behaviour you have to choose is a Risks row, and a case as well |
 | Flows | the breadboard's Places and affordances | every `U#` has a row, or is cut under Risks; work with no user surface says `n/a: <reason>` |
-| Slices | the tables above | one call chain per slice (what a user can do, not a layer); name files, never a glob; a requirement belongs to one slice; two slices share a file only when one depends on the other; each names the call site that reaches it |
+| Slices | the tables above | start with one slice holding every requirement. Add another only for work that shares no file with it and needs nothing it builds, so both build at once: work that has to wait for other work, or edits its files, is the same slice. Name files, never a glob; a requirement belongs to one slice; each names the call site that reaches it |
 | Risks | the pitch's rabbit holes and no-gos, and your own open questions | every row has an answer or a recorded cut before the plan is done |
 
 Never put a command the profile lists under `round_checks` in a case: those run once per round over the whole tree,

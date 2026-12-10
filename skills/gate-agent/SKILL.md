@@ -29,7 +29,7 @@ code. The loop never types a gate answer and never writes in the log.
 | Gate (id) | Goal | Read | Answers |
 |---|---|---|---|
 | Intake & Config (`L0`) | settings fit the pitch's appetite and the project | launch record, pitch, project profile | `proceed`, `abort` |
-| Plan Review (`L1`) | the plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice is a call chain a user can use, and every risk has an answer or a cut you accept | pitch, breadboard, `plan.md`, the plan check's output | `proceed`, `abort` |
+| Plan Review (`L1`) | the plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice names where a user reaches it and none merely waits for another, and every risk has an answer or a cut you accept | pitch, breadboard, `plan.md`, the plan check's output | `proceed`, `abort` |
 | Round Close (`L2`) | the round's work is fit to evaluate | the plan, what `plan next` still lists, T0 verdicts, the build note | `proceed`, `abort` |
 | Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `pass` (the round passed), `loop` (a failed round goes again), `stop` |
 | QA Edge Hunt (`QA`) | a hunt is owed on every run; `skip` only with a reason the record can carry | the verdict's coverage, the plan's cases | `run`, `skip` |

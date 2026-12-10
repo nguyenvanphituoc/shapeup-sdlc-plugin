@@ -18,11 +18,13 @@ failing output as `payload.bugs`. No mechanical gate passes over a red or stale 
 
 ## A round
 
-A round is one build phase followed by exactly one evaluation. The feature is done when an evaluation returns
-PASS.
+A round is plan, build, test: one build phase followed by exactly one evaluation. The feature is done when an evaluation
+returns PASS. A failed round feeds the plan before it feeds the builder, so the next judge grades what went wrong as a
+case and does not rely on somebody remembering it.
 
 | | round 1 | round r > 1 |
 |---|---|---|
+| Plan | written, then Plan Review | the cases the last round showed were missing; no second review |
 | Input | every slice of the plan | the bugs the last verdict filed, plus every criterion it graded FAIL |
 | Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |

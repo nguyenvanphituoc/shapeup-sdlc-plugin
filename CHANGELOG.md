@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Changed.** After a failed round the feedback goes into the plan, as cases, before the builder is dispatched again, and the slice owning a new case is offered again even over a PASS. The hunt stays outside the loop.
 - **Fixed.** A revert restores only from a snapshot its own run took. The snapshot ref was named by slice id alone, so the first trial of a new run could restore files from an earlier feature.
 - **Fixed.** A revert leaves a file another slice has worked on since the snapshot, and names it (`left_unreverted`), instead of deleting that slice's edits.
 - **Changed.** The loop starts earlier features' end-to-end scenarios beside the evaluator instead of waiting for them first.
@@ -12,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** A case names the values to try; a decided behaviour has a case; a fix tests every way into the faulty state.
 - **Changed.** A planning choice may not narrow a requirement; where it would, the gate agent is asked first.
 - **Changed.** QA runs what a builder noticed and nobody tried, instead of skipping it as already known.
+- **Changed.** The plan is one slice unless part of the work can be built at the same time; slices that waited on each other each paid for reading the code and checking it again.
 
 ## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
 
