@@ -5,7 +5,7 @@
 | **Ngày** | 2026-12-10 |
 | **Baseline** | nhánh `docs/lean-loop-plan` tại `dbedc8b`. `npm test`: 623 check, 0 lỗi |
 | **Thay cho** | [plan vòng lặp lean](plan-2026-12-09-lean-loop.md): bỏ hai đường lean và `--full` |
-| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1 xong (`verify t0 --slice`, `order open` kiểm slice và phụ thuộc, Round Close đọc T0 theo slice). S2 xong (một phase table, gate Plan Review `L1`, `gate --auto`, bỏ `lean` và `--full`; các substep planning cùng template của chúng đã xoá, sớm hơn S4). S3 xong (evaluator chấm theo Cases, `plan trace`, kernel không ghi pass khi còn case chưa chấm). S4 xong (xoá skill và worker `orient`, board, schema của spec tree, `docs/visualize`; viết lại executor, evaluator và tài liệu thiết kế 02, 04, 07). S5 mới có `lerp` (§10). Chưa tăng version lên 7.0 |
+| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1 xong (`verify t0 --slice`, `order open` kiểm slice và phụ thuộc, Round Close đọc T0 theo slice). S2 xong (một phase table, gate Plan Review `L1`, `gate --auto`, bỏ `lean` và `--full`; các substep planning cùng template của chúng đã xoá, sớm hơn S4). S3 xong (evaluator chấm theo Cases, `plan trace`, kernel không ghi pass khi còn case chưa chấm). S4 xong (xoá skill và worker `orient`, board, schema của spec tree, `docs/visualize`; viết lại executor, evaluator và tài liệu thiết kế 02, 04, 07). S5 đã chạy bốn pitch (§10, §11), thiếu phép thử build song song. Chưa tăng version lên 7.0 |
 
 ## 1. Vấn đề
 
@@ -147,4 +147,18 @@ Ghi thời gian từng run, cạnh số cũ (561 s, 910 s, 689 s, và 1657 s c�
 Lỗi harness run này lộ ra, đã sửa: `order open` từ chối order id viết hoa trong khi template đặt slice là `S1`; hướng dẫn `verify t0 --no-ratchet` thiếu `--round` và `--attempt`; bảng report ghi bước build không đổi gì.
 
 Còn nợ: S4, và các pitch còn lại của S5 (`stats`, `auth`, và một pitch có UI, breadboard, nhiều slice).
+
+## 11. Ba pitch còn lại của S5 (sonnet, 2026-12-10, n = 1 mỗi pitch, sau S4)
+
+| Pitch | Thời gian | Cổng ở §8 | Kết quả |
+|---|---|---|---|
+| `auth` | 590 s (lean cũ: 910 s) | finding của QA vào entry Cut-List Review của gate agent: **đạt** | ship, 16/16 tiêu chí, 12 test mới |
+| `stats` | 707 s (lean cũ: 689 s) | 20 file được nêu tên, không glob: **đạt** | ship, 2 slice nối tiếp, 46/46 tiêu chí, 34 test |
+| `notes` (web, breadboard, 2 màn hình, U1–U4) | 808 s (không có số cũ) | mỗi `U#` truy được tới slice và verdict: **đạt**; ≥ 3 slice và hai slice độc lập build song song: **không đạt** | ship, 2 slice nối tiếp, 43/43 tiêu chí, 33 test, `plan trace` không còn case nào chưa chấm |
+
+**Kiểm ngoài run:** tôi tự gọi app `notes` qua HTTP: danh sách rỗng báo đúng, thêm rồi chuyển về danh sách, `<script>` được escape, id lạ trả 404, tiêu đề 101 ký tự trả 400, xoá rồi trả 404. Không dùng trình duyệt, cả trong run lẫn ở đây.
+
+**Không run nào báo lỗi harness.** Mọi gate lập kế hoạch và kiểm do kernel trả lời; gate agent trả lời Intake & Config và Cut-List Review (vì có finding).
+
+**Chưa được kiểm:** build song song. Với `notes`, plan chọn hai slice dùng chung `server.mjs` nên phải nối tiếp. Cần một pitch mà các slice thật sự không chung file. Cũng chưa có run nào đi qua round 2: evaluator chưa FAIL lần nào trong bốn run, nên đường `loop` và `plan trace` sau FAIL mới được kiểm bằng test.
 
