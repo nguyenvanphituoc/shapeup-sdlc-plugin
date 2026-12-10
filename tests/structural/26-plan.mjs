@@ -3,7 +3,7 @@
 // added without a broken fixture fails here.
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
-import { scratch, put, kernel } from "../lib/fixture.mjs";
+import { scratch, put, kernel, slurp } from "../lib/fixture.mjs";
 
 const GOOD = `---
 schema_version: 1
@@ -49,6 +49,9 @@ entry_point: index.mjs
 | float drift | accepted: tests compare exact halves | |
 `;
 
+// Two slices, S2 waiting on S1, with checks a scratch project can really run.
+const SLICED = GOOD.replaceAll("node --test a.test.mjs", "test -f a.mjs").replaceAll("node --test b.test.mjs", "test -f b.mjs");
+
 export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
   const check = (c, m) => (c ? ok(m) : fail(m));
@@ -77,6 +80,8 @@ export async function run(ctx) {
     "slice-req": swap("[REQ-2] |", "[REQ-2, REQ-7] |"),
     "slice-entry": swap("index.mjs renders it", ""),
     "req-unsliced": swap("[REQ-2] |", "[REQ-1] |"),
+    "req-multislice": swap("[REQ-2] |", "[REQ-1, REQ-2] |"),
+    "slice-empty": swap("[REQ-2] |", " |"),
     "slice-depends": swap("[S1] |", "[S9] |"),
     "slice-cycle": swap("| [a.mjs, a.test.mjs] | |", "| [a.mjs, a.test.mjs] | [S2] |"),
     "slice-overlap": swap("[b.mjs, b.test.mjs] | [S1]", "[a.mjs, b.mjs] | "),
@@ -105,4 +110,42 @@ export async function run(ctx) {
     put(s.dir, "shapeup/w/shaping/breadboard.md", "U1 and U2");
     check(cmd().status === 1 && cmd().out?.problems?.some((p) => p.rule === "flow-affordance" && /U2/.test(p.detail)), "an affordance the plan drops is named");
   } finally { s.done(); }
+
+  section("plan — T0, the order and Round Close work one slice at a time");
+  const w = scratch("slices", { git: true });
+  try {
+    const cwd = w.dir;
+    put(cwd, ".gitignore", ".shapeup/\n");
+    kernel(ROOT, ["init", "run", "--slug", "w", "--intake-text", "t"], { cwd });
+    put(cwd, "shapeup/w/plan.md", SLICED);
+    const t0 = (extra) => kernel(ROOT, ["verify", "t0", "shapeup/w/plan.md", "--round", "1", "--attempt", "1", "--cwd", cwd, ...extra], { cwd });
+    const gate = () => kernel(ROOT, ["gate", "--resolve", "L2", "--slug", "w", "--answer", "proceed", "--by", "agent:gate-agent", "--round", "1", "--cwd", cwd], { cwd });
+    const open = (slice, allowed) => {
+      const p = put(cwd, `.shapeup/w/orders/build-${slice}.json`, { schema_version: 1, order_id: `w/build-${slice}`, worker: "task-executor", mode: "orchestrated", operation: "execute", payload: slice ? { slice, scope_contract: "shapeup/w/plan.md" } : {}, substrate: { allowed } });
+      return kernel(ROOT, ["order", "open", "--slug", "w", "--order", p, "--cwd", cwd], { cwd });
+    };
+
+    check(t0([]).status === 2 && /--slice/.test(t0([]).err), "T0 over a sliced plan needs the slice named");
+    check(t0(["--slice", "S9"]).status === 2, "and refuses a slice the plan does not have");
+    check(gate().status === 4, "Round Close refuses proceed while no slice is green, with no board anywhere");
+    let r = open(null, ["a.mjs"]);
+    check(r.status === 1 && /payload\.slice/.test(r.err), "a build order that names no slice does not open");
+    r = open("S1", ["a.mjs", "b.mjs"]);
+    check(r.status === 1 && /b\.mjs/.test(r.err), "an order reaching outside its slice's files does not open");
+    r = open("S2", ["b.mjs"]);
+    check(r.status === 1 && /depends on S1/.test(r.err), "the later slice waits for the earlier one");
+    check(open("S1", ["a.mjs", "a.test.mjs"]).status === 0, "the first slice opens over its own files");
+
+    put(cwd, "a.mjs", "export const a = 1;\n");
+    const green = t0(["--slice", "S1"]);
+    const row = () => slurp(join(cwd, ".shapeup/w/t0/trials.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    check(green.status === 0 && row().scope_id === "S1" && row().score.fixtures_total === 1, "T0 runs only the slice's checks and files its trial under the slice's id");
+    check(open("S2", ["b.mjs"]).status === 0, "with S1 green, S2 opens");
+    const g = gate();
+    const crossed = slurp(join(cwd, ".shapeup/w/gates.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    check(g.status === 0 && /not green: S2/.test(crossed.note ?? ""), "Round Close crosses over an unfinished slice and the row says which");
+
+    put(cwd, "shapeup/w/plan.md", SLICED.replace("[b.mjs, b.test.mjs] | [S1]", "[a.mjs, b.mjs] | "));
+    check(t0(["--slice", "S1"]).status === 2 && open("S1", ["a.mjs"]).status === 1, "two independent slices sharing a file: neither T0 nor the order accepts the plan");
+  } finally { w.done(); }
 }

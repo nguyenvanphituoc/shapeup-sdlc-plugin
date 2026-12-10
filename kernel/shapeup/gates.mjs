@@ -8,10 +8,12 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { trials as trialsPath, sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, tasksDir, hammerCensus, readRunId, harnessRun, runArgsPath, dispatchReceipts } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
+import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
+import { readTrials } from "../core/t0.mjs";
 
 export { GATE_IDS };
 
@@ -222,6 +224,24 @@ export function modelEvidence(cwd, slug) {
 const ask = (r, extra) => ({ gate: r.gate, status: "ask", source: r.source, decision: "ask", note: r.note, ...extra });
 
 /**
+ * Round Close over a five-table plan reads the T0 witness, not a board: the slices are the work and a kept green
+ * trial is what "done" means. Nothing green is refused, as an empty board is; some still red is crossed and says
+ * which, as unfinished tasks are. Null when the run has no sliced plan.
+ */
+function slicedClose(r, { cwd, slug }) {
+  let plan;
+  try { plan = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")); } catch { return null; }
+  if (!hasSlices(plan)) return null;
+  const runId = readRunId(cwd, slug);
+  const { green, red } = sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId));
+  if (!green.length) {
+    return ask(r, { refused: "proceed", unfinished_slices: red,
+      reason: `GATE L2 cannot be answered "proceed": no slice of the plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });
+  }
+  return red.length ? { ...r, unfinished_slices: red } : r;
+}
+
+/**
  * Round Close will not proceed over a board with no tasks.
  *
  * The question is "is the board done", and a preset used to answer it over a board with zero tasks —
@@ -230,6 +250,8 @@ const ask = (r, extra) => ({ gate: r.gate, status: "ask", source: r.source, deci
  */
 export function emptyBoard(r, { cwd, slug }) {
   if (r?.gate !== "L2" || r?.status !== "ok" || r?.decision !== "proceed" || !slug) return undefined;
+  const sliced = slicedClose(r, { cwd, slug });
+  if (sliced) return sliced;
   let tasks = 0;
   try { tasks = readdirSync(tasksDir(cwd, slug)).filter((f) => /^TASK-[\w.-]+\.md$/i.test(f)).length; } catch { tasks = 0; }
   if (tasks > 0) return r;
@@ -392,6 +414,7 @@ export function gateNote(r, verdict) {
   // A ship over workers that ran on a model other than the launch record's says so in the row itself,
   // where whoever reads the ledger for a cost or a verdict will see it.
   const notes = [];
+  if (r.gate === "L2" && r.unfinished_slices?.length) notes.push(`warn: crossed over slices that are not green: ${r.unfinished_slices.join(", ")}`);
   if (r.gate === "L4" && r.decision === "ship" && r.models?.mismatch?.length) {
     notes.push(`model differs from the launch record: ${r.models.mismatch.join("; ")}`);
   }

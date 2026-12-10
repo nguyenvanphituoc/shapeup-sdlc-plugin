@@ -528,11 +528,12 @@ export function writeArtifact(outDir, round, attempt, verdictBody) {
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs verify t0 <scope-contract.json> --round N --attempt M [--cwd <dir>] [--out <dir>] " +
+  usage: "harness.mjs verify t0 <scope-contract.json> --round N --attempt M [--slice <id>] [--cwd <dir>] [--out <dir>] " +
          "[--no-ratchet]",
   _: { arity: 1, max: 1, name: "scope-contract.json" },
   round: { type: "int", min: 1, required: true },
   attempt: { type: "int", min: 1, required: true },
+  slice: { type: "str" },
   cwd: { type: "path" },
   out: { type: "path" },
   "no-ratchet": { type: "flag" },
@@ -550,7 +551,9 @@ export async function cli(rawArgv, profile) {
   const args = runArgs(ARGV_SPEC, rawArgv);
   const contractPath = args._[0];
   // Markdown first, legacy JSON second (core/contract.mjs).
-  const found = readContract(contractPath, spec);
+  // A workflow whose contract file holds several units supplies `load`, which picks the one `--slice` names or refuses.
+  const found = profile.load ? profile.load(contractPath, args, () => readContract(contractPath, spec)) : readContract(contractPath, spec);
+  if (found?.error) { console.error(`t0-verify: ${found.error}`); process.exit(2); }
   if (!found) { console.error(`t0-verify: no scope contract at ${contractPath} (.md or .json)`); process.exit(2); }
   const contract = found.contract;
   const { id: unitId, fixtures: unitFixtures, dbProbe: unitDbProbe, substrate } = unit(found.contract);

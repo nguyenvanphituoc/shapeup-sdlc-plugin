@@ -5,7 +5,7 @@
 | **Ngày** | 2026-12-10 |
 | **Baseline** | nhánh `docs/lean-loop-plan` tại `dbedc8b`. `npm test`: 623 check, 0 lỗi |
 | **Thay cho** | [plan vòng lặp lean](plan-2026-12-09-lean-loop.md): bỏ hai đường lean và `--full` |
-| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1–S5 chưa làm; workflow đang chạy chưa đổi |
+| **Trạng thái** | Duyệt 2026-12-10, cả bốn đề xuất ở §9. S0 xong (`plan check`, schema, template; thêm luật: mỗi REQ phải có ít nhất một check chạy được). S1 xong (`verify t0 --slice`, `order open` kiểm slice và phụ thuộc, Round Close đọc T0 theo slice). S2–S5 chưa làm; skill `building` chưa gọi đường này |
 
 ## 1. Vấn đề
 
@@ -59,7 +59,7 @@ Frontmatter giữ: `schema_version`, `feature`, `entry_point`. Còn lại là b�
 Lệnh `plan check` thay phần lint mà hiện loop tự đọc và không script nào kiểm:
 
 - Mỗi REQ có đủ năm `kind`; mỗi dòng case có `check` hoặc `n/a` kèm lý do.
-- Mỗi REQ thuộc ít nhất một slice.
+- Mỗi REQ thuộc đúng một slice, và slice nào cũng nhận ít nhất một REQ. (Sửa khi làm S1: check của slice là check của các REQ nó nhận, nên một REQ chung hai slice làm slice đầu chờ mã của slice sau, và slice không REQ thì không bao giờ xanh.)
 - Mỗi `U#` của breadboard có một dòng Flows, hoặc nằm trong no-go.
 - `files` là tên file, không phải glob; hai slice không phụ thuộc nhau thì không chung file.
 - Slice nào cũng có `entry_call_site` hoặc `n/a: <lý do>`.

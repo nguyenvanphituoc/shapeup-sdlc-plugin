@@ -105,7 +105,14 @@ export function planProblems(md, { breadboard = null } = {}) {
     for (const r of list(s.reqs)) if (!reqIds.has(r)) bad("slice-req", `slice ${id} claims ${r}, which is not in Requirements`);
     if (blankish(s.entry_call_site) || (NA.test(text(s.entry_call_site)) && !reasoned(s.entry_call_site))) bad("slice-entry", `slice ${id} needs the call site that reaches it from the entry point, or "n/a: <reason>"`);
   }
-  for (const req of reqIds) if (!slices.some((s) => list(s.reqs).includes(req))) bad("req-unsliced", `${req} belongs to no slice, so nothing builds it`);
+  // A slice's fixtures are its requirements' checks. A requirement in two slices would make the first wait on code
+  // the second writes, and a slice with none would have nothing to be green about: both can never close.
+  for (const s of slices) if (!list(s.reqs).length) bad("slice-empty", `slice ${text(s.slice)} claims no requirement, so no check can ever turn it green`);
+  for (const req of reqIds) {
+    const claimants = slices.filter((s) => list(s.reqs).includes(req)).map((s) => text(s.slice));
+    if (!claimants.length) bad("req-unsliced", `${req} belongs to no slice, so nothing builds it`);
+    else if (claimants.length > 1) bad("req-multislice", `${req} is claimed by ${claimants.join(" and ")}: one slice owns a requirement (split the clause, or merge the slices)`);
+  }
 
   const { direct, all, cycle } = closure(slices);
   for (const [id, deps] of direct) for (const d of deps) if (!sliceIds.has(d)) bad("slice-depends", `slice ${id} depends on ${d}, which is not a slice here`);
@@ -138,4 +145,41 @@ export function planProblems(md, { breadboard = null } = {}) {
     if (line.includes(`${LOCAL}/`) || /\bTASK-\d/.test(line)) bad("tier", `line ${i + 1} names a run-trace path or a board id; the plan is committed and neither resolves on another clone`);
   });
   return out;
+}
+
+/** Whether a parsed contract is the five-table plan: the slices are what tells it from a single scope contract. */
+export const hasSlices = (plan) => list_(plan?.slices).length > 0;
+
+export const sliceIds = (plan) => list_(plan?.slices).map((s) => text(s.slice)).filter(Boolean);
+
+/** What a slice depends on directly. */
+export const sliceDeps = (plan, id) => list(list_(plan?.slices).find((s) => text(s.slice) === id)?.depends_on).filter((d) => !NA.test(d));
+
+/**
+ * One slice as the scope contract T0 and the write fence already read: its files are the substrate, and the
+ * runnable checks of its requirements' cases are the fixtures.
+ * @returns {(object|null)} The contract, or null when the plan has no such slice.
+ */
+export function sliceContract(plan, id) {
+  const slice = list_(plan?.slices).find((s) => text(s.slice) === id);
+  if (!slice) return null;
+  const reqs = new Set(list(slice.reqs));
+  const checks = list_(plan.cases).filter((c) => reqs.has(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check)).map((c) => text(c.check));
+  return { schema_version: 1, scope_id: id, allowed_file_substrate: list(slice.files), depends_on: sliceDeps(plan, id), e2e_verification_fixtures: [...new Set(checks)] };
+}
+
+/**
+ * Which slices are green: the tree on disk is the last attempt that was kept, so that attempt's score is the slice's state.
+ * @param {object} plan - A parsed plan.
+ * @param {object[]} trials - This run's T0 trial rows, in file order.
+ * @returns {{green: string[], red: string[]}}
+ */
+export function sliceStates(plan, trials) {
+  const green = [], red = [];
+  for (const id of sliceIds(plan)) {
+    const kept = trials.filter((t) => t.scope_id === id && (t.status === "kept" || t.status === "rebased")).at(-1);
+    const s = kept?.score;
+    (s && s.fixtures_total > 0 && s.fixtures_passed === s.fixtures_total && s.db_probe !== 0 ? green : red).push(id);
+  }
+  return { green, red };
 }

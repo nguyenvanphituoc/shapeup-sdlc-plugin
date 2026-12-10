@@ -18,6 +18,9 @@ export const ARGV_SPEC = {
 
 const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return null; } };
 
+/** The breadboard of a run: the copy staged when it opened, else the committed one; null when the pitch has none. */
+export const readBreadboard = (cwd, slug) => read(stagedBreadboard(cwd, slug)) ?? read(join(sharedRoot(cwd, slug), "shaping", "breadboard.md"));
+
 export function cli(rawArgv) {
   const args = runArgs(ARGV_SPEC, rawArgv);
   const cwd = args.cwd || process.cwd();
@@ -29,8 +32,7 @@ export function cli(rawArgv) {
   }
   // A breadboard named and unreadable is a usage error; one that merely is not there is a pitch without one.
   if (args.breadboard && read(resolve(cwd, args.breadboard)) === null) { console.error(`plan check: cannot read ${args.breadboard}`); process.exit(2); }
-  const breadboard = args.breadboard ? read(resolve(cwd, args.breadboard))
-    : read(stagedBreadboard(cwd, args.slug)) ?? read(join(root, "shaping", "breadboard.md"));
+  const breadboard = args.breadboard ? read(resolve(cwd, args.breadboard)) : readBreadboard(cwd, args.slug);
   const problems = planProblems(md, { breadboard });
   console.log(JSON.stringify({ ok: !problems.length, problems, open_risks: openRisks(parsePlan(md)), breadboard_read: breadboard !== null }, null, 2));
   process.exit(problems.length ? 1 : 0);

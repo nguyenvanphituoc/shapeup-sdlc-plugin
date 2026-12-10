@@ -1800,6 +1800,7 @@
       "x-tier": "EMBEDDED",
       "type": "object",
       "properties": {
+        "slice": { "type": "string", "description": "execute/fix over a five-table plan: the slice this order builds. `order open` refuses the order unless its substrate stays inside the slice's files and every slice it depends on is green." },
         "scope_contract": {
           "anyOf": [{ "type": "string", "pattern": "\\.md$" }, { "$ref": "#/$defs/ScopeContract" }],
           "description": "task-executor: the path of the active scope's contract (scopes/<id>.md), which the worker reads. The parsed object is accepted too."

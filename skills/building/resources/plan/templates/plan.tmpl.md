@@ -37,7 +37,8 @@ One row per affordance the user touches, from the breadboard's Places and UI aff
 
 ## Slices
 
-A slice is what one worker builds and what the write fence lets it write: name the files, never a glob.
+A slice is what one worker builds and what the write fence lets it write: name the files, never a glob. Its
+checks are those of its requirements' cases, so each requirement belongs to exactly one slice.
 
 | slice | reqs | files | depends_on | entry_call_site |
 |---|---|---|---|---|

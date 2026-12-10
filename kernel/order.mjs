@@ -24,7 +24,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
-import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace } from "./shapeup/paths.mjs";
+import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot, trials as trialsPath } from "./shapeup/paths.mjs";
+import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract, sliceDeps, sliceStates } from "./shapeup/plan.mjs";
+import { readTrials } from "./core/t0.mjs";
+import { readBreadboard } from "./plan.mjs";
 import { validate, SCHEMAS_DIR } from "./verify/envelope.mjs";
 import * as core from "./core/order.mjs";
 import { applyToOrder } from "./shapeup/kb.mjs";
@@ -47,9 +50,40 @@ export const ARGV_SPEC = {
 
 /** Stamp the order with the real time, arm the fence's pointer, then read it back (see `core/order.mjs`). THE STAMP IS THE KERNEL'S, NOT THE LOOP'S: a time typed by hand and wrong keeps an order live after its worker returned and stalls every write the run makes. */
 export const openOrder = (cwd, slug, orderPath) => {
+  const refused = sliceRefusal(cwd, slug, orderPath);
+  if (refused) return { ok: false, reason: refused };
   chooseRules(cwd, slug, orderPath);
   return armOrder(cwd, slug, orderPath);
 };
+
+const BUILD = new Set(["execute", "fix"]);
+
+/**
+ * Why a build order over a five-table plan may not open, or null. This is where "a slice writes its own files"
+ * and "a slice waits for the ones it depends on" stop being the loop's discipline: the fence enforces whatever
+ * substrate an open order carries, so the substrate is checked against the plan before the order is armed.
+ * An order over anything else, or one that cannot be read, is left to the checks that follow.
+ */
+function sliceRefusal(cwd, slug, orderPath) {
+  let order, md;
+  try { order = JSON.parse(readFileSync(orderPath, "utf8")); } catch { return null; }
+  if (!BUILD.has(order?.operation)) return null;
+  try { md = readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8"); } catch { return null; }
+  const plan = parsePlan(md);
+  if (!hasSlices(plan)) return null;
+  const problems = planProblems(md, { breadboard: readBreadboard(cwd, slug) });
+  if (problems.length) return `the plan is not well formed: ${problems.map((p) => p.detail).join("; ")}`;
+  const id = order.payload?.slice;
+  const contract = id ? sliceContract(plan, id) : null;
+  if (!contract) return `a build order over this plan names its slice in payload.slice (${sliceIds(plan).join(", ")}); got ${id ?? "none"}`;
+  const mine = new Set(contract.allowed_file_substrate);
+  const wide = [...(order.substrate?.allowed ?? []), ...(order.substrate?.shared ?? []), ...(order.substrate?.append_only ?? [])].filter((f) => !mine.has(f));
+  if (wide.length) return `slice ${id} owns ${[...mine].join(", ")}; the order also asks to write ${wide.join(", ")}`;
+  const runId = readRunId(cwd, slug);
+  const { green } = sliceStates(plan, readTrials(trialsPath(cwd, slug)).filter((t) => !runId || !t.run_id || t.run_id === runId));
+  const waiting = sliceDeps(plan, id).filter((d) => !green.includes(d));
+  return waiting.length ? `slice ${id} depends on ${waiting.join(", ")}, not green yet: build and witness ${waiting.length > 1 ? "them" : "it"} first` : null;
+}
 
 /**
  * Point the order at the rules the kernel chose for it, before it is validated and armed. A selector that
