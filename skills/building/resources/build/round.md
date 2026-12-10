@@ -32,6 +32,15 @@ dispatch it, build and launch the feature yourself with the run command collecte
 launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
 round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
 
+**Earlier features' end-to-end scenarios run beside the judge, not before it.** Where the profile names them, start them in
+the background once the build and launch are green, and dispatch the evaluator at once: waiting for them first adds their
+whole duration to every round. This feature's own scenarios are not among them — T0 just ran them and the judge runs them
+again. While they run, nothing rebuilds or edits the tree, and no fix is dispatched until both have come back. Before the
+Verdict gate, append each one's command, exit code and output tail to the build note; run a red one again alone, and put
+one that is still red to the gate agent as a question, since an old scenario can be stale rather than broken. Where the
+profile says they cannot run beside the evaluation (a shared database or port), or the host has no background commands, run
+them after the evaluator returns.
+
 **Regression rule (r > 1).** A fix changes code, and a fix can break what passed, so the evaluator grades every runnable
 case again each round; only the failed slices are rebuilt.
 
@@ -52,7 +61,7 @@ improves. `verify t0` makes that decision and acts on the tree itself; its calle
 | `status` | Meaning | Tree |
 |---|---|---|
 | `kept` | strictly better, **including red-but-improved** (2/5 fixtures → 4/5 — the whole point of the ratchet). A tie on a GREEN score keeps too: a spec-conformance fix cannot raise a score already at full marks, and reverting it would discard the work a fix round exists to do | snapshotted; green ends the scope's loop, red loops and the next attempt builds ON this one |
-| `reverted` | not better (a tie on a RED score is not) | restored from the last kept snapshot |
+| `reverted` | not better (a tie on a RED score is not) | restored from the last kept snapshot this run took, except the files another slice has worked on since (`left_unreverted`) |
 | `rebased` | the baseline was reset; not a verdict, not a failure | kept |
 | `crash` | a fixture command failed to spawn or timed out — fix the fixture, not the code | restored |
 

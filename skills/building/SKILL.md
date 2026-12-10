@@ -73,8 +73,8 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | 1 | no `<spec>plan.md`, or GATE L1 not crossed | write the plan (`resources/plan/plan.md`); then GATE L1 (Plan Review) |
 | 2 | `K plan next --slug <slug> --round R` lists a slice under `ready` | **build** each (below), then ask again: finishing one frees the slices waiting on it |
 | 3 | `ready` is empty and GATE L2 not crossed for R | when the profile declares `round_checks`, `K run checks --slug <slug> --round R` once; then GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
-| 4 | no `results/evaluate-rR.json` (skipped under `noEval`, and when this round's checks are red) | **dispatch** `spec-evaluator`. With red round checks go to row 5 instead: there is nothing worth judging |
-| 5 | GATE L3 not crossed for R | GATE L3 (Verdict, round R). `loop` starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
+| 4 | no `results/evaluate-rR.json` (skipped under `noEval`, and when this round's checks are red) | **dispatch** `spec-evaluator`, with the earlier features' scenarios started in the background beside it (`resources/build/round.md`). With red round checks go to row 5 instead: there is nothing worth judging |
+| 5 | GATE L3 not crossed for R | read the background scenarios into the build note, then GATE L3 (Verdict, round R). `loop` starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
 | 6 | the last Verdict is a pass (or `not-evaluated` under `noEval`) and GATE QA not crossed | GATE QA (QA Edge Hunt). A failed build is not hunted |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |
 | 8 | no census file, or GATE H not crossed | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review) |
@@ -102,7 +102,8 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
    worker's own word (`attest`). Where an agent named `<worker>` exists (installed with `npx shapeup-sdlc init --target codex`), spawn that one.
 4. **Read the result** at `<run>/results/<stem>.json`: `K verify envelope "<run>/results/<stem>.json" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
    Invalid, or absent, goes back **once** with the reason; a second failure is a phase that did not complete — run `K order abandon --slug <slug>` (it answers the order, so the census and report are not fenced), then end the run `escalated` through phase 10, naming the phase.
-5. **Apply it yourself**: append each discovery to `<run>/discovery/ledger.md`, append the
+5. **Apply it yourself**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md` — the next builder
+   reads it, and what is not there is lost to it — append the
    evaluator's verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`, and state what the result changed. Nobody else writes these.
 
 ## Build a slice
@@ -118,7 +119,7 @@ reaches outside the slice or whose `depends_on` is not green. The worker looks a
 |---|---|
 | `kept`, overall green | the slice is done for this round |
 | `kept`, red | the next attempt builds on this tree; fold the digested errors into its order |
-| `reverted` or `crash` | the tree was restored; try again |
+| `reverted` or `crash` | the tree was restored; try again. `left_unreverted` names files kept as they are because another slice worked on them since: put them in the next order's `digested_errors` |
 
 `K plan next` counts the attempts: a slice at `attemptBudget` without a green, and every slice behind it, is listed
 `exhausted`. It never stops the round. Slices that are ready together share no file, so they build at once, up to

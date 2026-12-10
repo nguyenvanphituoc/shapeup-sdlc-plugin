@@ -76,7 +76,9 @@ does not run says nothing). The refusal must carry this run's id: a hook that fi
 
 Write `shapeup/<slug>/project-profile.md`: frontmatter `{schema_version: 1, archetype, entry_point}` plus,
 when the project has them, `build_probe` and `launch_probe`. Nothing downstream can be
-wired without it, and a typo in the `archetype` enum must fail rather than silently disable a check.
+wired without it, and a typo in the `archetype` enum must fail rather than silently disable a check. When the project has
+end-to-end scenarios of earlier features, name their commands in the body, and say whether they can run beside the
+evaluation: each needs its own database and ports for that.
 
 | Field | Meaning |
 |---|---|

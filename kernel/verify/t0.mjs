@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import * as core from "../core/t0.mjs";
 import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract } from "../shapeup/plan.mjs";
 import { snapshot, restore, keptRef } from "../shapeup/ratchet.mjs";
-import { runIdFromRoot, localRoot, projectProfile } from "../shapeup/paths.mjs";
+import { runIdFromRoot, localRoot, projectProfile, openedOrders, trials } from "../shapeup/paths.mjs";
 import { selectRules, hasTable } from "../shapeup/kb.mjs";
 import { runChecks } from "../shapeup/checks.mjs";
 
@@ -44,7 +44,29 @@ function loadUnit(contractPath, args, readScopeContract) {
   return contract ? { contract } : { error: `no slice "${args.slice}" in the plan (${sliceIds(plan).join(", ")})` };
 }
 
+/**
+ * The files of a slice that another slice has worked on since the kept tree was taken: a build order opened for
+ * it, or a trial of it recorded, after that moment. A revert leaves them alone.
+ */
+function touchedSince({ cwd, contractPath, unitId, baseline, own, runId }) {
+  let md = null;
+  try { md = readFileSync(resolve(cwd, contractPath), "utf8"); } catch { return []; }
+  const plan = parsePlan(md);
+  if (!hasSlices(plan)) return [];
+  const slug = slugFromContractPath(contractPath);
+  const rows = (file) => {
+    try { return readFileSync(file, "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); } catch { return []; }
+  };
+  const since = (at) => String(at ?? "") > String(baseline.at ?? "");
+  const opened = rows(openedOrders(cwd, slug)).filter((r) => since(r.opened_at)).map((r) => String(r.order_id).split("/")[1] ?? "");
+  const tried = rows(trials(cwd, slug)).filter((t) => since(t.at) && (t.run_id ?? null) === (runId ?? null)).map((t) => t.scope_id);
+  return sliceIds(plan)
+    .filter((id) => id !== unitId && (tried.includes(id) || opened.some((stem) => stem.startsWith(`${id}-r`))))
+    .flatMap((id) => sliceContract(plan, id).allowed_file_substrate.filter((f) => own.includes(f)));
+}
+
 const PROFILE = {
+  protect: touchedSince,
   // A run's contracts are the slices of its plan; a standalone scope contract carries no tables of its own.
   spec: { tables: {} },
   load: loadUnit,

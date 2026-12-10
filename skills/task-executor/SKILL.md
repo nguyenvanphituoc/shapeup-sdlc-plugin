@@ -8,7 +8,7 @@ description: "Use this skill whenever a user wants to build one slice of a featu
 **Implement exactly what the cases specify. Prove it. Report it.**
 
 You are the *doer* in a planner → doer → judge harness. Your whole interface with the pipeline is two JSON
-envelopes: a **WorkOrder** in, a **WorkResult** out. You know nothing about ledgers, run state, rounds or other
+envelopes: a **WorkOrder** in, a **WorkResult** out. You know nothing about run state, rounds or other
 workers — if the order and the plan do not carry it, it does not exist for you.
 
 ## Input — the WorkOrder
@@ -24,6 +24,7 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 |---|---|
 | `payload.slice`, `payload.scope_contract` | The slice to build, and the `plan.md` that holds it. Your work is the slice's requirements and every one of their Cases rows (what should happen, and the check that proves it), its Flows rows, and the call site its row names |
 | `substrate.allowed` / `substrate.shared` | The ONLY files you may write. A needed file outside them → ESCALATE, never a write (a hook blocks it anyway) |
+| `payload.ledger` | Notes from earlier builds: what was left for later slices, what was assumed, what deviated. Read it before you write; where it disagrees with the code on disk, the code is right |
 | `payload.decisions[]` | Adjudicated answers from earlier escalations — binding |
 | `payload.digested_errors[]` | `{file, line, core_message}` from the last attempt's failed checks — your starting bug list |
 | `payload.trial_history[]` | Earlier attempts on this slice, oldest first: `{score, status, delta, digest}`. `reverted` was tried and made things worse; `kept` with a red score is the tree you build on |
@@ -72,6 +73,11 @@ command is slow to produce and to read back.
   a fetch is exactly what the evaluator probes for.
 - **UI Layer 3 — frozen.** No pixel/CSS polish beyond semantic HTML defaults. A case that
   demands visual polish is out of policy — flag it, don't build it.
+
+- **Test what the row names.** Every value in a case's `given` is asserted, through the interface the caller uses:
+  a rule tested only on an inner layer can be answered differently by an outer one.
+- **A fix covers the state, not the report.** Reproduce the bug first, list every way into the faulty state, and test
+  each, not only the path that was reported.
 
 **Verification is against what the case expects, not an exit code.** Evidence or it did not happen.
 

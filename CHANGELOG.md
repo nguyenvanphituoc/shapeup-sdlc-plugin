@@ -3,6 +3,14 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- **Fixed.** A revert restores only from a snapshot its own run took. The snapshot ref was named by slice id alone, so the first trial of a new run could restore files from an earlier feature.
+- **Fixed.** A revert leaves a file another slice has worked on since the snapshot, and names it (`left_unreverted`), instead of deleting that slice's edits.
+- **Changed.** The loop starts earlier features' end-to-end scenarios beside the evaluator instead of waiting for them first.
+- **Changed.** Assumptions and deviations go into the discovery ledger, and a build order points at it.
+- **Changed.** A case names the values to try; a decided behaviour has a case; a fix tests every way into the faulty state.
+
 ## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
 
 - **Fixed (breaking).** Verdict refuses `pass` unless the round's evaluation says PASS with no case graded FAIL, whoever answers; a `--no-eval` run records `not-evaluated`.

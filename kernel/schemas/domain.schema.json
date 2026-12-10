@@ -735,7 +735,7 @@
             "rebased",
             "crash"
           ],
-          "description": "The one rule that replaced the protocol's two red branches. kept = strictly better (INCLUDING red-but-improved: 2/5 → 4/5 fixtures is kept, and that is the whole ratchet) · reverted = not better, tree restored · rebased = incomparable, baseline reset · crash = a command failed to spawn or timed out, tree restored."
+          "description": "The one rule that replaced the protocol's two red branches. kept = strictly better (INCLUDING red-but-improved: 2/5 → 4/5 fixtures is kept, and that is the whole ratchet) · reverted = not better, tree restored (see left_unreverted) · rebased = incomparable, baseline reset · crash = a command failed to spawn or timed out, tree restored."
         },
         "baseline_trial": {
           "type": [
@@ -753,7 +753,14 @@
             "string",
             "null"
           ],
-          "description": "refs/shapeup/<scope_id>/kept — a SHADOW ref, so the harness keeps its convention of never writing commits to the branch under test."
+          "description": "refs/shapeup/<run_id>/<scope_id>/kept — a SHADOW ref, so the harness keeps its convention of never writing commits to the branch under test. The run id is part of the name because scope ids repeat across features."
+        },
+        "left_unreverted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "OPTIONAL — files of the scope that a revert did not restore because another slice had worked on them since the kept tree was taken."
         },
         "digest": {
           "type": "array",
@@ -1052,7 +1059,7 @@
         },
         "ledger": {
           "type": "string",
-          "description": "qa-edge-hunter: discovery ledger path (READ-ONLY context)."
+          "description": "task-executor, qa-edge-hunter: discovery ledger path (READ-ONLY context). For a builder it carries what earlier builds left for later ones."
         },
         "round": {
           "type": "integer",
