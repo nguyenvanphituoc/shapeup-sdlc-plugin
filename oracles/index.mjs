@@ -1,9 +1,6 @@
-// Oracle registry for the evaluation contract.
-//
-// The single entry point `spec-evaluator` dispatches through when a criterion / Test-Surface row
-// carries an `oracle:` tag. Adding a new oracle type = registering one runner here (the spec's
-// "new oracle types are added by registering a probe runner"). The contract interface is fixed —
-// `{ fails, results }` where each result is `{ id, desc, pass, evidence }` — implementations grow.
+// Oracle registry: probe runners a check command can call. Nothing in the run loop dispatches through it —
+// a plan case's check is a shell command, and an oracle is one way to write that command. The contract
+// interface is fixed — `{ fails, results }` where each result is `{ id, desc, pass, evidence }`.
 //
 //   import { runOracle, ORACLES } from ".../oracles/index.mjs";
 //   const { fails, results } = await runOracle("process", { cmd, criteria });
@@ -16,8 +13,7 @@ import { runContract as runTest } from "./test-oracle.mjs";
 import { runContract as runSnapshot } from "./snapshot-oracle.mjs";
 import { runContract as runHttp } from "./http-oracle.mjs";
 
-// The registry is the source of truth for "which oracles exist". Docs (probing.md,
-// test-surface.md, evaluation-contract-spec.md) and structural test #8 are checked against it.
+// The registry is the source of truth for "which oracles exist".
 export const ORACLES = {
   process: runProcess,   // CLI / script   — spawn, grade exit + stdout
   test: runTest,         // library/module — run the suite, grade exit + failing names

@@ -62,7 +62,7 @@ There is one workflow: every pitch takes every row. A large one has a longer pla
 **Every gate is put to the kernel first, then to the gate agent. Never answer one yourself.** Run
 `K gate --resolve <GATE> --auto --slug <slug>` (with `--round R`, and `--verdict pass|fail` at L3): it answers
 `mechanical` when the evidence on disk is enough and nothing contests it. Exit 4 `needs-gate-agent` says why, and
-then you spawn the agent `shapeup-sdlc-plugin:gate-agent` (model: `models.eval` from the launch record) with the gate, that reason and the paths to read (`resources/gates.md`) — not your own opinion of the answer. It reads the decision log (`<run>/decision-log.md`, written by it alone), decides, and records the answer itself with `K gate --resolve <GATE> … --answer <d> --by agent:gate-agent`.
+then you spawn the agent `shapeup-sdlc-plugin:gate-agent` (model: `models.eval` from the launch record, else `models.exec`) with the gate, that reason and the paths to read (`resources/gates.md`) — not your own opinion of the answer. It reads the decision log (`<run>/decision-log.md`, written by it alone), decides, and records the answer itself with `K gate --resolve <GATE> … --answer <d> --by agent:gate-agent`.
 Its reply is one of: **a decision** (go on); **findings**, each naming a file (repair them and start it again; a second return with findings at the same gate closes the run `escalated`);
 **a refusal by the kernel** on the evidence (write the report if the census exists and close the run `escalated`). `hold` closes it `escalated`, `abort` closes it `aborted`. If the agent gives no answer, start it once more; if that one gives none either, close the run `escalated` at that gate.
 A kernel refusal, a fence denial, a failed preflight and a host permission prompt are not questions and are never put to the gate agent.
@@ -101,7 +101,7 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
    check and the receipt read it. The host records that the agent started and the model it ran on; which skill it loaded is the
    worker's own word (`attest`). Where an agent named `<worker>` exists (installed with `npx shapeup-sdlc init --target codex`), spawn that one.
 4. **Read the result** at `<run>/results/<stem>.json`: `K verify envelope "<run>/results/<stem>.json" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
-   Invalid, or absent, goes back **once** with the reason; a second failure is a phase that did not complete — close the run `escalated`, naming the phase.
+   Invalid, or absent, goes back **once** with the reason; a second failure is a phase that did not complete — run `K order abandon --slug <slug>` (it answers the order, so the census and report are not fenced), then end the run `escalated` through phase 10, naming the phase.
 5. **Apply it yourself**: append each discovery to `<run>/discovery/ledger.md`, append the
    evaluator's verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`, and state what the result changed. Nobody else writes these.
 
@@ -138,8 +138,8 @@ reaches outside the slice or whose `depends_on` is not green. The worker looks a
 
 ## Resume
 
-`/ship` again over an open run is the resume (over a closed one, phase 0 reports the ending and stops): `init run` refuses and prints what is on disk, and you continue from the phase table, reading files and nothing else.
-A run closed without shipping is reopened by `init run --force`, which resolves every order nobody answered as abandoned before it writes.
+`/ship` again over an open run is the resume (over a closed one, phase 0 reports the ending and stops): `init run` refuses and prints what is on disk, and you continue from the phase table, reading files and nothing else. With no `L0` row of status `ok`, put GATE L0 first.
+A run closed without shipping is reopened by `init run --force`, which resolves every order nobody answered as abandoned and moves the replaced run's orders, results and reports to `<run>/archive/` before it writes.
 
 ## Index — which file answers which row
 

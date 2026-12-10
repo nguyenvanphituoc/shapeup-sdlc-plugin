@@ -59,8 +59,8 @@ under `--no-eval`, `eval` are not checked): say which and stop: a failed preflig
 
 **Exit 3 means a run is already open, or the worker roster is missing.** For an open run the refusal prints the
 launch record it keeps — the switches typed to *this* call were not applied — and the loop continues from the phase
-table in `SKILL.md`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, retires the
-fence's pointer and writes a fresh record; only the PO asks for it.
+table in `SKILL.md`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
+orders, results and reports to `<run>/archive/`, retires the fence's pointer and writes a fresh record; only the PO asks for it.
 
 **On every host**, check the write fence answers before anything is planned (on Codex and the ChatGPT desktop app put `--host codex` on the command above first: its hooks run there only once the user has reviewed and trusted them, and a hook that
 does not run says nothing). The refusal must carry this run's id: a hook that fired outside the run, from another checkout, does not count:

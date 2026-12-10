@@ -20,17 +20,16 @@ direction wastes a whole pass.
 | Channel | How users get it | What they receive | Governed by |
 |---|---|---|---|
 | npm tarball | `npx shapeup-sdlc init` | the allowlist only | `files` in `package.json` |
-| Claude Code plugin | `/plugin marketplace add …` | **the whole git tree** | nothing — `marketplace.json` sets `"source": "."`, so it is a clone |
+| Claude Code plugin | `/plugin marketplace add …` | **the whole git tree** | nothing — the marketplace (its own repository) points at this repo, so it is a clone |
 
 Verify both rather than assuming:
 
 ```bash
 npm pack --dry-run 2>&1 | grep -c "npm notice"          # tarball file count
-node -e "console.log(require('./.claude-plugin/marketplace.json').plugins[0].source)"
 git ls-files | wc -l                                     # what a plugin install delivers
 ```
 
-The npm allowlist roots are `installer/`, `skills/`, `hooks/`, `commands/`,
+The npm allowlist roots are `installer/`, `skills/`, `hooks/`, `kernel/`, `agents/`,
 `oracles/`, `.claude-plugin/`, `AGENTS.md`, `.env.shapeup.example`,
 `.claude/settings.local.example.json` and `SECURITY.md`. Re-derive rather than trusting that list.
 

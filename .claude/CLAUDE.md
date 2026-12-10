@@ -18,7 +18,7 @@ never `.mjs` paths.
 ## Commands
 
 - `npm test` — Tier-0 structural suite (`tests/structural/`); zero deps, no install step.
-- `claude plugin validate . --strict` (and the same for `./.claude-plugin/marketplace.json`) — CI parity.
+- `claude plugin validate . --strict` — CI parity. The marketplace catalog lives in its own repository.
 - `claude --plugin-dir .` — load the working copy without installing.
 - `npm run demo` — regenerates `docs/assets/demo-gate.svg` by running the real gate hook; never hand-edit the SVG.
 - `npm run verify:cross-dir` — the cheap release-candidate check below, as a script instead of a manual exercise: fires `hooks/sandbox-guard.mjs` from a `git archive` copy at a different path, against a scratch consumer project, and confirms the decision lands. Run before a release that touches `hooks/` or `kernel/lib/paths.mjs`.
@@ -39,9 +39,9 @@ never `.mjs` paths.
   sub-command that reaches it. `npm test` reads the three against each other, and against the schema's operations and the kernel's gates.
 - `tools/` is repo-only and never ships; what ships is the `files` allowlist in `package.json`.
 - Commit subjects: `type(scope): lowercase declarative`.
-- Public documents (`README.md`, `AGENTS.md`, `docs/`, `commands/`, `SECURITY.md`) name a gate by its plain name
+- Public documents (`README.md`, `AGENTS.md`, `docs/`, `skills/{ship,retro,init}/`, `SECURITY.md`) name a gate by its plain name
   (Round Close, Ship Sign-off …), never by a code (`L2`, `H`) and never by a notation symbol (`⏸ ✦ ★ ✧`). The machine id
-  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers and answer files carry. A new gate
+  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers carry. A new gate
   needs a row there in the same commit — `harness-maintenance-audit` checks both ways (an unlisted gate, and a row nothing uses).
 
 ## Keeping the docs and the plugin honest

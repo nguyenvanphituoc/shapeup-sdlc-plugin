@@ -6,35 +6,25 @@
 
 ```
 skills/<name>/SKILL.md   the 6 harness skills (+ references/ and resources/)
-skills/building/         the loop. SKILL.md is the phase table and an index; resources/ holds one file
-                         per activity under intake/ plan/ build/ ship/ retro/, each opening with a
-agents/<worker>.md       the 3 workers as plugin subagents; each preloads its skill
-kernel/harness.mjs       the deterministic half behind ONE entry point (and therefore one
-                         permission prefix). Subcommands:
-                          verify  — t0 · envelope · skills
-                          init    — run (writes the launch record)
-                          gate    — the gate answer set
-                          order   — open · close: arms and retires the write fence
-                          lib/    — argv · contract · paths · floor
-installer/init.mjs       `npx shapeup-sdlc init` — pure-Node scaffolding + permission grant
-installer/init-plugin.mjs what `/init` runs from the installed plugin: the same, without registering it at project scope
-                         own name
-hooks/                   hooks.json + PreToolUse: safety-spine ·
-                         sandbox-guard (+ the kernel's harness verify envelope) ·
-                         PostToolUse: dispatch-receipt (records only, no deny path) ·
-                         + lib/decision.mjs (every hook records allow / deny / error)
-scripts/install-harness.sh, migrate.sh    stable public entrypoints — a frozen URL contract
-scripts/shapeup-sdlc/    what those two entrypoints run on a user's machine — lib/
-oracles/                 the evaluation-contract oracle registry (test · snapshot · http ·
-                         process), proven to discriminate against negative controls
-tools/                   repo-only, never shipped — demo/
-tests/structural.mjs     Tier 0 runner — threads tests/lib/ helpers through the per-domain
-tests/{lib,structural}/  twenty-six modules in tests/structural/*.mjs, zero LLM calls; the runner holds a
-                         floor on the check count so a refactor that silently deletes checks fails
-                         loudly. The floor was reset in the native-first release, when the suite
-                         went from 110 modules that pinned the removed engine to ten that execute
-                         shipped code, and it should be raised again as the suite grows
-examples/                worked fixtures + negative controls for the oracle registry
+skills/building/         the loop. SKILL.md is the phase table and an index; resources/ holds one file per
+                         activity under intake/ plan/ build/ ship/ retro/
+skills/{ship,retro,init}/  the slash commands
+agents/<name>.md         the 3 workers and the gate agent as plugin subagents; each preloads its skill
+kernel/harness.mjs       the deterministic half behind ONE entry point (and one permission prefix):
+                           init run · gate · order (open · close · abandon) · plan (check · next · trace)
+                           run (report · status · checks · setup · warm) · attest
+                           verify (t0 · envelope · skills · fence-canary) · kb (…)
+kernel/core/             the mechanisms, free of any workflow
+kernel/shapeup/          the one workflow: paths, gates, plan, knowledge base
+kernel/schemas/          domain.schema.json and the envelope schemas
+hooks/                   safety-spine · sandbox-guard · the envelope check (PreToolUse), dispatch-receipt
+                         (PostToolUse, records only), and the Codex wiring
+installer/               `npx shapeup-sdlc init` and what `/init` runs from an installed plugin
+scripts/                 published shell entry points — a frozen URL contract
+oracles/                 probe runners a check can call
+tools/                   repo-only: demo recorder, release-candidate checks
+tests/                   Tier 0 modules, fixtures and the grant check
+examples/                worked fixtures and negative controls for the oracles
 ```
 
 ## Architectural invariants
@@ -43,14 +33,14 @@ examples/                worked fixtures + negative controls for the oracle regi
   score.
 - **EVAL exactly once per round.** QA sits after PASS, outside the loop — never a second
   evaluation pass.
-- **Ledger is the single source of truth.** Orient, task-executor, and QA discoveries all funnel
+- **Ledger is the single source of truth.** Build and QA discoveries all funnel
   into one ledger; each writes only its own section.
 - **QA is a level-up, not a gate.** It never blocks on what it finds; `--no-qa` or a `skip` answer skips
   it on the record, and the circuit breaker always outranks the hunter. What it cannot do is go
   missing unrecorded: the Ship Sign-off gate refuses `ship` over a hunt the run owed and never paid.
 - **Role separation.** Evaluator grades, task-executor fixes, QA discovers — no one does
   another's job.
-- **Two circuit breakers, one exit.** An exhausted scope queues a proposal and never blocks the
+- **Two circuit breakers, one exit.** An exhausted slice queues a proposal and never blocks the
   round; the outer round budget ends the loop. Both route to the Cut-List Review gate — the run's ending is a ship
   decision made against what is green, never a kill.
 - **The witness is mechanical.** A T0 verdict is a command's exit code and a hash, never a worker's

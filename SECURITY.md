@@ -6,9 +6,7 @@ deny path at all. No hook can block a session from ending. That is the
 product — and it is also exactly the kind of surface a careful reviewer should want spelled out
 before installing. This page is that spelling-out.
 
-Count them yourself rather than taking the paragraph's word for it, because this paragraph has been
-wrong before — it described a twelve-entry surface for the whole life of v2.0, after the hook diet cut
-it to four walls and updated the table below without updating the sentence above it:
+Count them yourself:
 
 ```bash
 node -e "const h=require('./hooks/hooks.json').hooks;
@@ -32,7 +30,8 @@ test against machines you don't own.
 
 1. **No hook or kernel subcommand makes a network request.** There is no `fetch`, no
    `node:http(s)`, no `node:net`, no shelling out to `curl`/`wget` anywhere in `hooks/` or
-   `kernel/`. Verify: `grep -rnE "fetch|node:http|node:net|curl|wget" hooks/ kernel/`.
+   `kernel/`. Verify: `grep -rnE "fetch|node:http|node:net|curl|wget" hooks/ kernel/` — the one hit is the rule lint's own
+   pattern for refusing a URL or a shell command in a knowledge-base rule.
 2. **No hook has dependencies.** Plain `.mjs`, Node standard library only, no `node_modules`,
    no install-time scripts. What you read is what runs.
 3. **Every hook is fail-open by design.** Unparseable input, missing state files, or an
@@ -73,8 +72,8 @@ sitting, and reading them is the recommended review.
 
 | Hook | Event (matcher) | Reads | Can deny | Never does |
 |---|---|---|---|---|
-| [`safety-spine.mjs`](hooks/safety-spine.mjs) | PreToolUse (`Bash\|Read\|Write\|Edit\|MultiEdit\|AskUserQuestion`) | The proposed command/path; `.shapeup/safety-overrides.json` | Yes — provably destructive ops only: `rm -rf` on unrecoverable targets, `git push --force` / push to main, `git reset --hard`, `git clean -fdx`, `DROP TABLE`/`TRUNCATE`, reads of `.env`/keys/cloud credentials, and any write to its own overrides file | Never blocks an unmatched command; `--force-with-lease` stays allowed It also refuses a question to the user (`AskUserQuestion`) from the session driving an open run, which it learns from that session's own kernel commands and records in `.shapeup/run-session`; any other session may ask. While an order is live it also refuses the `task-executor` agent a heredoc that writes into the project. |
-| [`harness verify envelope`](kernel/verify/envelope.mjs) | PreToolUse (`Skill\|Agent`) | The `--order` file named in the dispatch; the JSON schemas | Yes — a worker dispatch whose order file is missing or schema-invalid | Never gates a dispatch that carries no `--order` (standalone skill use stays free) |
+| [`safety-spine.mjs`](hooks/safety-spine.mjs) | PreToolUse (`Bash\|Read\|Write\|Edit\|MultiEdit\|AskUserQuestion`) | The proposed command/path; `.shapeup/safety-overrides.json` | Yes — provably destructive ops only: `rm -rf` on unrecoverable targets, `git push --force` / push to main, `git reset --hard`, `git clean -fdx`, `DROP TABLE`/`TRUNCATE`, reads of `.env`/keys/cloud credentials, and any write to its own overrides file. Also a question to the user (`AskUserQuestion`) from the session driving an open run, which it learns from that session's own kernel commands and records in `.shapeup/run-session`; and, while an order is live, a heredoc by the `task-executor` agent that writes into the project | Never blocks an unmatched command; `--force-with-lease` stays allowed; never refuses another session's question |
+| [`harness verify envelope`](kernel/verify/envelope.mjs) | PreToolUse (`Skill\|Agent`) | The `--order` file named in the dispatch; the JSON schemas | Yes — a worker dispatch whose order file is missing, schema-invalid or never opened, and a dispatch of one of the plugin's own worker agents that names no order | Never gates a skill used by hand, or any other agent, without `--order` |
 | [`sandbox-guard.mjs`](hooks/sandbox-guard.mjs) | PreToolUse (`Edit\|Write\|MultiEdit`) | The target path, resolved through the filesystem before it is compared — symlinks followed, the unborn tail re-attached to its real ancestor, case folded where the filesystem folds case — so a spelling variant of a frozen file is the frozen file; the `substrate` block of every LIVE order — opened through the kernel, with no result at least as new as the order's own `compiled_at`, and, for a run-level phase dispatch, not yet superseded by a later phase's order | Yes — any write no live order permits: inside any `frozen`, outside every `allowed`/`shared`, or a `Write` to an `append_only` path. `frozen` is checked FIRST, so it also outranks the run-trace carve-out. An order file with no live dispatch may be written by the loop's session (no sub-agent id) past a build order's freeze. An order's own paths (its result first) are writable only by the sub-agent its dispatch receipt names, so one live leg cannot write another's result; a write with no sub-agent id, or an order with no receipt, keeps the path-only rule. Independently of any order, a write into `shapeup/<slug>/` whose content names a `.shapeup/` path or a `TASK-NNN` board id: the tier-direction rule, refused at the moment of writing with the offending token quoted back | The substrate fence is a no-op unless an order is live, which a finished run no longer is: the pointer names the run, never a dispatch. The active feature's own `.shapeup/<slug>/` run trace is writable EXCEPT where a live order freezes a path inside it. Appends denials to the local pathology log. The tier check is a no-op outside `shapeup/<slug>/`, on file forms the lint does not scan, and on `shapeup/knowledge-base/` (instructions to a worker, not references); it never inspects a file it is not being asked to write |
 | [`dispatch-receipt.mjs`](hooks/dispatch-receipt.mjs) | PostToolUse (`Skill\|Agent`) | The `--order` file named in the dispatch; the tool result's own report of which skill ran | **No — it has no deny path at all.** It records that the shipped skill ran, so the loop counts an attempt only against a dispatch that produced it | Never writes an attestation for a result that does not name a resolved skill; never fails the call it observes (every write is inside `try`/`catch`) |
 
@@ -113,10 +112,10 @@ plugin is. They answer with the same deny decision, which carries no key Codex w
   through two kernel Bash rules, so there is no script staged into your tree, no launch to authorise,
   and no unscoped `Workflow` permission to grant: the installer writes the two rules and nothing else,
   and a `Workflow` token you already have is yours and is left alone.
-- The installer (`scripts/install-harness.sh`) writes only into the target project
-  (`.claude/`, `shapeup/`, `.gitignore`) and tells you what it
-  is going to do first; the `curl | bash` form requires an explicit `--yes` for exactly that
-  reason.
+- The installers (`npx shapeup-sdlc init`, or `scripts/install-harness.sh` from a clone or `curl`) write into the
+  target project (`.claude/`, `.shapeup/`, `AGENTS.md` or `CLAUDE.md`, `.gitignore`, the example env file) and say
+  what they are going to do first; the `curl | bash` form requires an explicit `--yes` for exactly that
+  reason. For Codex they also write under your home directory, as the install guide describes.
 
 ## Supported versions
 

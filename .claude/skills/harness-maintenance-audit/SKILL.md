@@ -7,7 +7,7 @@ description: >
   executing the hook — then fixes the docs and reports code defects separately. Use this whenever
   maintaining this repository: before a release or version bump, after removing/renaming/adding a
   skill, operation, hook or command, after any commit that touches `skills/`, `hooks/`,
-  `commands/`, `schemas/` or `docs/`, and whenever the user asks to "check the docs are current",
+  `kernel/`, `schemas/` or `docs/`, and whenever the user asks to "check the docs are current",
   "audit for drift", "make sure the plugin is clean", "does the documentation match", "is anything
   out of date", or wants a consistency/parity check between code and documentation. Also use it
   proactively before committing a refactor that deletes or renames anything, because the blast
@@ -21,7 +21,7 @@ description: >
 This repo has an unusual shape that produces two specific failure modes.
 
 **It is a product and its own blueprint.** `docs/` describes a plugin that `skills/`, `hooks/`,
-`commands/` and `oracles/` actually implement. Both are prose-heavy, both are edited by hand, and
+`kernel/` and `oracles/` actually implement. Both are prose-heavy, both are edited by hand, and
 nothing mechanically ties a sentence in `docs/design/03-system-design.md` to the enum it describes.
 So the docs drift, and they drift *plausibly* — a doc that says "11 workers" over a 10-member enum
 reads perfectly.
@@ -86,7 +86,7 @@ Two that deserve naming here because everything else depends on them:
 ```bash
 # Both delivery channels — the npm allowlist, and the plugin source (a clone of the whole tree).
 node -e "console.log(require('./package.json').files.join('\n'))"
-node -e "console.log('plugin source:', require('./.claude-plugin/marketplace.json').plugins[0].source)"
+# The marketplace catalog is a separate repository; its plugin source is a clone of this whole tree.
 
 # Version parity: a bump must touch both, and release CI fails on mismatch.
 node -e "const a=require('./package.json'),b=require('./.claude-plugin/plugin.json');
@@ -120,7 +120,7 @@ documentation *about* the product, and a wrong sentence in either reaches the us
   row must still be a real gate, and the file calls a gate by its plain name everywhere else — a bare
   gate code (`L2`, `H`) or a notation symbol (`⏸ ✦ ★ ✧`) outside that table is drift. Check the embedded
   workflow diagram the same way: its node labels must match the table's plain names, not a third,
-  diagram-only wording. `README.md`, `docs/` and `commands/` name the same gates and carry no table of
+  diagram-only wording. `README.md`, `docs/` and `skills/{ship,retro,init}/` name the same gates and carry no table of
   their own, so a gate code there, or a plain name that does not match `AGENTS.md`'s table, is the same
   class of drift as a missing row.
 - **`SECURITY.md`** — the page a reviewer reads to decide whether to trust the hook surface. Audit
@@ -169,7 +169,7 @@ For anything that looks collateral, check whether it had a downstream reader tha
 
 ```bash
 git log --oneline -S'"<removed-thing>"' -- <file>   # when it arrived, and when it left
-grep -rn "<removed-thing>" skills/ hooks/ commands/  # who still references it
+grep -rn "<removed-thing>" skills/ hooks/ kernel/  # who still references it
 ```
 
 A removed operation whose skill still advertises it in its input contract is worse than either a

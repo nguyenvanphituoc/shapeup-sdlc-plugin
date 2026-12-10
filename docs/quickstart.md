@@ -4,8 +4,7 @@ The shortest honest walkthrough of what this harness actually does. It uses
 [`examples/todo-cli`](../examples/todo-cli/): a small command-line todo list, chosen because it
 is a **non-UI** deliverable — no browser, no Playwright, nothing to install beyond Node.
 
-Every command below is real, and every block of output marked **verbatim** was produced by
-running it. Nothing here is illustrative-only.
+Every command below is real. Nothing here is illustrative-only.
 
 **One convention before you start.** Slash commands are written short here — `/ship`, `/retro` —
 and their real names carry the plugin's namespace: `/shapeup-sdlc-plugin:ship`. Typing the bare
@@ -15,19 +14,16 @@ notice; a script or a `claude -p` invocation has to spell it out.
 - [What you need](#what-you-need)
 - [1. The idea](#1-the-idea)
 - [2. Shape it](#2-shape-it)
-- [3. Map it](#3-map-it)
+- [3. Plan it](#3-plan-it)
 - [4. Build it](#4-build-it)
-- [5. The gate that makes this different](#5-the-gate-that-makes-this-different)
-- [6. Evaluate — a FAIL round](#6-evaluate--a-fail-round)
-- [7. Fix, then PASS](#7-fix-then-pass)
-- [8. Hunt the edges, then ship](#8-hunt-the-edges-then-ship)
+- [5. Evaluate](#5-evaluate)
+- [6. Hunt the edges, then ship](#6-hunt-the-edges-then-ship)
 - [What just happened](#what-just-happened)
 
 ## What you need
 
 Node 18+, and the plugin installed in a Claude Code session
-([docs/install.md](install.md)). No browser: this deliverable has no `[ui]` acceptance
-criterion, so the Playwright dependency never activates.
+([docs/install.md](install.md)). No browser: no case of this deliverable needs one.
 
 Work in a scratch directory, not in the plugin repo:
 
@@ -103,7 +99,7 @@ forward only when the score improves.
 ## 5. Evaluate
 
 When every slice is green the round closes and the judge grades every case by running it. For a CLI you can run an
-oracle yourself and see the kind of evidence a verdict is made of:
+oracle yourself (from a clone of the plugin repository) and see the kind of evidence a verdict is made of:
 
 ```bash
 node oracles/process-oracle.mjs examples/todo-cli/todo.contract.json "node $PWD/examples/todo-cli/reference/todo.js"

@@ -253,8 +253,15 @@ export async function cli(rawArgvIn, profile) {
       const haystack = [p.tool_input?.skill_args, p.tool_input?.args, p.tool_input?.prompt]
         .filter(Boolean).join(" ");
       const m = haystack.match(/--order(?:\s+|=)(?:"([^"]+)"|'([^']+)'|(\S+))/);
-      // no order threaded → not an orchestrated dispatch, nothing to gate
-      if (!m) defer("no --order threaded — not an orchestrated dispatch", "no-order");
+      // no order threaded → nothing to gate, unless the profile says this dispatch only exists with one
+      if (!m) {
+        const reason = profile.orderRequired?.(p);
+        if (reason) settle({
+          verdict: "deny", event: "PreToolUse", tool: p.tool_name, cwd: p.cwd, subject: p.tool_input?.subagent_type ?? null,
+          rule: "order-required", reason, payload: denyPayload("PreToolUse", reason, host),
+        });
+        defer("no --order threaded — not an orchestrated dispatch", "no-order");
+      }
       const orderPath = resolve(p.cwd || process.cwd(), m[1] || m[2] || m[3]);
       /**
        * Emit a PreToolUse deny decision for the dispatch.

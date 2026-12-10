@@ -53,7 +53,8 @@ export function censusVerdict(cwd, slug) {
     if (existsSync(c)) {
       const r = JSON.parse(readFileSync(c, "utf8"));
       const v = r?.verdict ?? null;
-      if (HAMMER_VERDICTS.includes(v)) return v;
+      // A census that names a ship-blocking item says cannot-ship, whatever its verdict field claims.
+      if (HAMMER_VERDICTS.includes(v)) return r.ship_blocking?.length ? "cannot-ship" : v;
     }
   } catch { /* unreadable census proves nothing — fall through */ }
   return null;
@@ -229,6 +230,25 @@ export function roundClose(r, { cwd, slug }) {
   return red.length ? { ...r, unfinished_slices: red } : r;
 }
 
+/**
+ * A round passes on the evaluator's word, never the answerer's. `pass` (as the decision or as the stated
+ * verdict) needs that round's evaluation to say PASS and grade no criterion FAIL. A run launched with
+ * `noEval` has no judge: the resolver records its verdict as `not-evaluated` instead.
+ */
+export function verdictRule(r, { cwd, slug, round, verdict }) {
+  if (r?.gate !== "L3" || r?.status !== "ok" || !slug) return undefined;
+  if (r.decision !== "pass" && verdict !== "pass") return undefined;
+  if (readJson(runArgsPath(cwd, slug))?.noEval) return undefined;
+  const n = round ?? 1;
+  const judged = readJson(join(resultsDir(cwd, slug), `evaluate-r${n}.json`));
+  const failed = (judged?.verdict?.criteria ?? []).filter((c) => c?.verdict === "FAIL");
+  if (judged?.verdict?.overall === "PASS" && (!judged.status || judged.status === "done") && !failed.length) return undefined;
+  return ask(r, {
+    refused: "pass",
+    reason: `GATE L3 cannot record a pass for round ${n}: ${judged ? `the evaluation says ${judged.verdict?.overall ?? "nothing"}${failed.length ? ` with ${failed.length} criterion(s) graded FAIL` : ""}` : `there is no results/evaluate-r${n}.json (name the round with --round)`}. Answer loop or stop.`,
+  });
+}
+
 const shipping = (r) => r?.gate === "L4" && r?.status === "ok" && r?.decision === "ship";
 
 /**
@@ -242,7 +262,7 @@ export function censusRule(r, { cwd, slug }) {
   const why = verdict === "cannot-ship" ? "the census returned CANNOT SHIP" : "the census has not been written, so none exists";
   return ask(r, {
     refused: "ship", census: verdict,
-    reason: `GATE L4 cannot be answered "ship": ${why}. An answer set chooses among the answers a ` +
+    reason: `GATE L4 cannot be answered "ship": ${why}. An answer chooses among the answers a ` +
             `gate allows; it cannot supply the evidence that makes one allowed. Put the block to the ` +
             `PO, or run the census first.`,
   });
@@ -298,10 +318,10 @@ export function retroRule(r, { cwd, slug }) {
   return { ...r, candidates: kept.map((c) => c.id), dropped_candidates: dropped };
 }
 
-export const RULES = [roundClose, censusRule, qaRule, modelRule, retroRule];
+export const RULES = [roundClose, verdictRule, censusRule, qaRule, modelRule, retroRule];
 
 /** Narrow a resolved gate answer to what the run's own evidence supports. */
-export const narrowToEvidence = (r, cwd, slug) => narrow(r, RULES, { cwd, slug });
+export const narrowToEvidence = (r, cwd, slug, crossing = {}) => narrow(r, RULES, { cwd, slug, ...crossing });
 
 /** One gate's answer as a result, checked against the gate table. */
 export const resolve = (gate, decision, source, note) => resolveGate({ ids: GATE_IDS, valid: VALID_BY_GATE }, gate, decision, source, note);

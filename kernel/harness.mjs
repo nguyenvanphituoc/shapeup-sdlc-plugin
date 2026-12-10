@@ -2,7 +2,7 @@
 // harness — the kernel's single entry point.
 //
 // WHAT THIS IS. Everything in the pipeline that must be DETERMINISTIC — measured rather than
-// claimed, an answer file rather than a vibe — is a subcommand of this one script:
+// claimed, a ledgered answer rather than a vibe — is a subcommand of this one script:
 //
 //     node ${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs <verb> [<action>] [flags]
 //
@@ -23,7 +23,7 @@
 //                                      order or a result against its schema (and is the dispatch
 //                                      gate when called as a hook); `skills` reads the worker roster
 //                                      off disk.
-//   gate                               An answer file with a source, not a vibe.
+//   gate                               An answer with a source, not a vibe.
 //   run      report · status · setup · warm   What each step bought, who answered what, the setup probe, the served app.
 //   plan     check                     The one planning artifact, read against every rule a script can read.
 //   init     run                       Opens a run, or refuses it (exit 3). Writes the receipt and

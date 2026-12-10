@@ -3,6 +3,17 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [8.0.0] — 2026-12-10 · A run answers from its own evidence (breaking)
+
+- **Fixed (breaking).** Verdict refuses `pass` unless the round's evaluation says PASS with no case graded FAIL, whoever answers; a `--no-eval` run records `not-evaluated`.
+- **Fixed.** `init run --force` moves the replaced run's orders, results, reports, evaluation and QA record to `.shapeup/<slug>/archive/<run id>/`, so none of them answers a gate of the new run.
+- **Fixed.** A census naming a ship-blocking item cannot ship, and a later `hold` at Ship Sign-off withdraws an earlier `ship`.
+- **Fixed.** Opening a run no longer crosses Intake & Config; the gate agent's answer does.
+- **Fixed.** One of the plugin's worker agents dispatched without `--order` is denied.
+- **Fixed.** `kb apply` refuses a delta that is not a list instead of reporting an empty success, and the instructions give its shape.
+- **Added.** `order abandon`, which answers an order whose worker never returned so the census and report can still be written.
+- **Removed.** The `topology_type` rule condition (nothing emitted it), the unused `spec_folder` of the receipt (`--spec-folder` is accepted and ignored), and stale documents of the retired spec tree and board.
+
 ## [7.0.0] — 2026-12-10 · One workflow, one plan (breaking)
 
 - **Changed.** Every pitch takes the same steps. One file, `plan.md`, replaces the spec tree, wiring map, requirements registry, scope contracts and task board: requirements, the cases each answers at its edges, the flows a user touches, the slices to build, and the risks. `plan check` refuses a plan that leaves a kind of case unanswered, names a glob, or lets two independent slices share a file.

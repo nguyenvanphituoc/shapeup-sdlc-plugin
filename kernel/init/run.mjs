@@ -7,20 +7,19 @@
 //
 //   receipt.json    this run started, with THIS intake, at THIS time, under THIS plugin copy; carries
 //                   the run id every later record (orders, trials, hook decisions) is keyed by
-//   run-args.json   the launch record: the models, budgets and answer set the run was opened with
+//   run-args.json   the launch record: the models, budgets and skip switches the run was opened with
 //   intake.md       the intake verbatim, so "the spec was dropped on the hand-off" is checkable
 //   active-scope    the pointer every hook reads to answer "is a run in flight?"
 //
 // It also refuses, before anything is written: a model below the floor for the roles that write code
-// and grade it, and a plugin copy whose worker roster does not resolve. And it records GATE L0 — the
-// intake conversation is that decision, and opening the run is the act that ledgers it.
+// and grade it, and a plugin copy whose worker roster does not resolve. It ledgers that the run opened
+// under GATE L0, with status `opened`: the gate itself is crossed by the gate agent's answer.
 //
 // USAGE
 //   harness.mjs init run --slug <slug> --intake-file <path> [options]
 //
 //   --max-rounds N        outer breaker, rounds of build + evaluate     (default 3)
 //   --attempts N          inner breaker, T0 attempts per scope          (default 5)
-//   --spec-folder <dir>   where the committed spec lives                (default shapeup/<slug>/spec/)
 //   --exec-model/--eval-model/--qa-model <m>   role -> model (flag, then SHAPEUP_<ROLE>_MODEL, then sonnet)
 //   --no-eval --no-qa --parallel-scopes N
 //   --force               re-open over a run that is already open
@@ -30,7 +29,7 @@
 // Exit 0 opened · 2 usage error · 3 refused (a run is already open, or the roster is missing).
 // A run already open keeps its record: the refusal prints what is on disk and does not overwrite it.
 
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, renameSync } from "node:fs";
 import { join, resolve, relative, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { appendGateLedger } from "../shapeup/gates.mjs";
@@ -38,7 +37,8 @@ import { compileBuilding } from "../shapeup/kb.mjs";
 import { runArgs } from "../core/argv.mjs";
 import { writeRun } from "../core/run.mjs";
 import { launchProblems, floorProblems } from "../shapeup/floor.mjs";
-import { mintRunId, insideRunTrace, shapeupTrace, localRoot, activeOrder, globLocal, globShared, ordersDir, resultsDir, runArgsPath } from "../lib/paths.mjs";
+import { mintRunId, insideRunTrace, shapeupTrace, localRoot, activeOrder, globLocal, runArgsPath, runIdFromRoot } from "../lib/paths.mjs";
+import { abandonOrders } from "../core/order.mjs";
 import { resolveWorkers } from "../verify/skills.mjs";
 
 export const RECEIPT_VERSION = 1;
@@ -148,39 +148,27 @@ export function buildLaunchRecord({
   });
 }
 
+/** What one run's gates read as its own evidence: none of it may answer for the run that replaces it. */
+const RUN_EVIDENCE = ["close.json", "orders", "results", "reports", "evaluation", "qa", "rounds", "learning", "build"];
+
 /**
- * Unwedge `--force`: resolve every order left LIVE by a run nobody is continuing.
- *
- * The substrate fence treats any order with no same-named result as live and constrains every later
- * write to what it permits, so re-opening over a dispatch nobody answered would keep the stale fence.
- * For each such order this writes a plainly self-labelled marker under `results/` (never a lie in a
- * schema-valid shape), and keeps the order file: `orders/` is the audit trail of what was dispatched.
+ * Move the replaced run's evidence to `archive/<run_id>/`. Several readers key on a file name that repeats
+ * across runs (`results/evaluate-r1.json`, the census), so left in place an old PASS would answer a new gate.
+ * The ledgers stay where they are: every row carries its run id. So do the decision log and the discoveries.
  *
  * @param {string} cwd - Project root.
- * @param {string} slug - The run being forced over.
- * @returns {string[]} Order ids resolved as abandoned.
+ * @param {string} slug - Feature slug.
+ * @returns {(string|null)} The archive folder, relative to the run root, or null when there was nothing to move.
  */
-export function resolveAbandonedOrders(cwd, slug) {
-  const oDir = ordersDir(cwd, slug);
-  const rDir = resultsDir(cwd, slug);
-  if (!existsSync(oDir)) return [];
-  const done = new Set(existsSync(rDir) ? readdirSync(rDir) : []);
-  const resolvedAt = new Date().toISOString();
-  const resolved = [];
-  for (const f of readdirSync(oDir)) {
-    if (!f.endsWith(".json") || done.has(f)) continue;
-    mkdirSync(rDir, { recursive: true });
-    const marker = {
-      synthetic: true,
-      status: "abandoned", // deliberately outside the WorkResult status enum: nobody answered
-      order_id: f.slice(0, -".json".length),
-      reason: "dispatched, never answered — resolved by `harness init run --force`",
-      resolved_at: resolvedAt,
-    };
-    writeFileSync(join(rDir, f), JSON.stringify(marker, null, 2) + "\n", "utf8");
-    resolved.push(marker.order_id);
-  }
-  return resolved;
+function archiveRun(cwd, slug) {
+  const root = localRoot(cwd, slug);
+  const present = RUN_EVIDENCE.filter((n) => existsSync(join(root, n)));
+  const old = runIdFromRoot(root);
+  if (!old || !present.length) return null;
+  const rel = join("archive", old);
+  mkdirSync(join(root, rel), { recursive: true });
+  for (const n of present) renameSync(join(root, n), join(root, rel, n));
+  return rel;
 }
 
 /** A path relative to the project root, `/`-joined on every platform. */
@@ -190,7 +178,7 @@ const repoRel = (cwd, p) => relative(cwd, p).split(sep).join("/");
 export const ARGV_SPEC = {
   usage: 'harness.mjs init run (--intake-file <path> | --intake-text "<req>" | --intake-stdin) ' +
          "[--slug <slug>] " +
-         "[--max-rounds N] [--attempts N] [--spec-folder <dir>] " +
+         "[--max-rounds N] [--attempts N] " +
          "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] " +
          "[--host claude|codex] [--accept-unranked-models] [--parallel-scopes N] [--cwd <dir>] [--plugin-root <dir>] [--force]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
@@ -295,7 +283,7 @@ export function cli(rawArgv) {
   }
 
   const slug = (args.slug ?? null) || slugify(intake.split("\n").find((l) => l.trim()) || "run");
-  const retired = [args.auto && "--auto", args.unattended && "--unattended", args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers"].filter(Boolean);
+  const retired = [args.auto && "--auto", args.unattended && "--unattended", args.autoLevel !== undefined && "--auto-level", args.gateAnswers !== undefined && "--gate-answers", args.specFolder !== undefined && "--spec-folder"].filter(Boolean);
   if (retired.length) console.error(`init run: ${retired.join(" and ")} retired and ignored: every run is unattended, and the gate agent answers each gate.`);
   if (args.full) console.error("init run: --full retired and ignored: there is one workflow, and every pitch takes all of it.");
   const intakeSource = args.intakeStdin || intakeFile === "-" ? "stdin" : intakeFile ? repoRel(cwd, resolve(cwd, intakeFile)) : "text";
@@ -303,7 +291,6 @@ export function cli(rawArgv) {
   const config = {
     max_rounds: args.maxRounds ?? 3,
     attempt_budget: args.attempts ?? 5,
-    spec_folder: args.specFolder ?? `${globShared(slug, "spec")}/`,
   };
 
   const runRoot = localRoot(cwd, slug);
@@ -323,7 +310,7 @@ export function cli(rawArgv) {
       "",
       closed
         ? "Reopening a closed run is the PO's decision: --force answers every order nobody answered and writes a fresh record."
-        : "Do NOT re-initialise and do NOT restart from phase 1. The orders, results, gate ledger and board",
+        : "Do NOT re-initialise and do NOT restart from phase 1. The orders, results and gate ledger",
       closed ? "" : "under the run root already hold the run's real state; resume from the phase they report.",
       "",
       kept
@@ -332,16 +319,6 @@ export function cli(rawArgv) {
       "",
       "To abandon the open run and start over, deliberately: --force",
     ].join("\n"));
-  }
-
-  // The real unwedge path: resolve every dispatched-but-unanswered order BEFORE the fresh run writes,
-  // and retire the pointer the abandoned run left, so the fence stops constraining writes to it.
-  if (args.force) {
-    const abandoned = resolveAbandonedOrders(cwd, slug);
-    if (abandoned.length) {
-      console.error(`⚠ init-run --force: resolved ${abandoned.length} dispatched-but-unanswered order(s) as abandoned — ${abandoned.join(", ")}`);
-    }
-    rmSync(activeOrder(cwd), { force: true });
   }
 
   const startedAt = new Date().toISOString();
@@ -356,6 +333,18 @@ export function cli(rawArgv) {
   const unlaunchable = launchProblems(launch);
   if (unlaunchable.length) fail(2, `✋ init-run: the launch record is not launchable — ${unlaunchable.join("; ")}`);
 
+  // The real unwedge path, only once the new launch is known to be good: answer every dispatch nobody
+  // answered, move the replaced run's evidence aside, and retire the pointer so the fence stops fencing it.
+  if (args.force) {
+    const abandoned = abandonOrders(shapeupTrace, cwd, slug, "dispatched, never answered — resolved by `harness init run --force`");
+    if (abandoned.length) {
+      console.error(`⚠ init-run --force: resolved ${abandoned.length} dispatched-but-unanswered order(s) as abandoned — ${abandoned.join(", ")}`);
+    }
+    const archived = archiveRun(cwd, slug);
+    if (archived) console.error(`init-run --force: the replaced run's evidence moved to ${globLocal(slug, archived)}`);
+    rmSync(activeOrder(cwd), { force: true });
+  }
+
   writeRun(shapeupTrace, cwd, slug, { receipt, launch, intake, startedAt, dirs: ["orders", "results", "discovery"] });
   // The loop's own rules are compiled once, here: `building` is never dispatched, so no order can carry them.
   // A selector that cannot run leaves the run opening without it — a rule steers craft, never the receipt.
@@ -367,15 +356,12 @@ export function cli(rawArgv) {
     }
   } catch (e) { console.error(`kb: the loop's rules were not compiled (${e.message}) — the run opens without them`); }
 
-  // GATE L0 has a deterministic call site: the run's opening. The intake conversation is the L0
-  // decision; opening the run records it, with the answer set the run was configured with. Best
-  // effort: a row that cannot be written must not fail the opening.
+  // The opening is a fact the ledger keeps, not an answer: `opened` crosses nothing, so a resume still puts
+  // GATE L0 to the gate agent. Best effort: a row that cannot be written must not fail the opening.
   try {
-    const r = { status: "ok", decision: "proceed", source: "intake (opening the run)", note: "the intake conversation is the L0 decision" };
     appendGateLedger(cwd, slug, {
-      at: startedAt, run_id: receipt.run_id, gate: "L0", status: r.status, decision: r.decision ?? null,
-      source: r.source, note: `${r.note} — run opened: intake recorded, receipt written`.replace(/^ — /, ""),
-      round: null,
+      at: startedAt, run_id: receipt.run_id, gate: "L0", status: "opened", decision: null,
+      source: "intake (opening the run)", note: "run opened: intake recorded, receipt written", round: null,
     });
   } catch { /* the ledger row is a record of the opening, never a condition of it */ }
 

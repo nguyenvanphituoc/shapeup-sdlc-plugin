@@ -11,7 +11,7 @@ that runs a full Shape Up lifecycle — idea → pitch → build → evaluate �
 important rules are enforced by the runtime instead of asked for in a prompt.
 
 The ceremony is sized by the pitch's appetite: `/ship` runs the full gated loop, and a small
-pitch is a one-scope run with a short round budget — the gates and the verification floor are the same.
+pitch is a one-slice run with a short round budget — the gates and the verification floor are the same.
 
 <p align="center">
   <img src="docs/assets/demo-gate.svg" alt="Terminal recording: a worker tries to edit a file outside the scope it was given, a PreToolUse hook denies the write and names the path, and the next edit inside the scope is permitted." width="700">
@@ -29,15 +29,13 @@ Every framework in this category answers *"the agent ignored the spec"* with bet
 This one answers it with a runtime. Four things are true of a run here that are not true of a
 prompt-based harness:
 
-**1. A worker cannot act on an order nobody compiled.** Every dispatch carries a schema-validated
+**1. A worker cannot act on an order nobody opened.** Every dispatch carries a schema-validated
 WorkOrder, and a `PreToolUse` hook hard-denies the call when that order is missing or malformed —
 the tool call never reaches the worker. The same layer denies any write the order's own substrate
 does not permit. A run that left no receipt did not happen.
 → *Prevents: an agent inventing its own brief, then reporting against it.*
 
-(The Round Close gate, the board-green check before evaluation, is advisory: it warns when a round's evaluation
-runs over unfinished slices rather than denying it. The board is local to the machine running the
-harness.)
+(The Round Close gate is advisory over unfinished slices: it records a warning and names them. A round with no green slice cannot cross it.)
 
 **2. Progress is measured, not claimed.** A slice counts as built only when `verify t0` runs
 its checks and writes an artifact to disk — with each command's exit code,
@@ -52,9 +50,9 @@ directories and a digest over an allowlist of environment values — so a disagr
 told from a regression. That block measures and judges nothing.
 → *Prevents: "done" asserted with nothing behind it.*
 
-**3. Parallel work can't corrupt shared state.** Each scope gets a write-whitelist of files
-enforced by a hook, and the loop alone applies every board and ledger change.
-→ *Prevents: two parallel executors both rewriting the board, and one's completions vanishing.*
+**3. Parallel work can't corrupt shared state.** Each slice gets a write-whitelist of files
+enforced by a hook, and the loop alone applies every ledger change.
+→ *Prevents: two parallel executors rewriting one file, and one's work vanishing.*
 
 **4. A run learns from itself, and the kernel decides what it learned.** Before a run closes — at every ending —
 the loop proposes lessons from the kernel's own records (the guard's metrics, the T0 trial ledger, the gate ledger,
@@ -108,11 +106,10 @@ quickstart.
 > disk and carries on from the first step that is not done.
 
 Want to see a full run before installing anything? **[docs/quickstart.md](docs/quickstart.md)**
-walks one small feature end to end — including what the hooks do to a premature eval, a FAIL round
-with real evaluator output, and the fix that turns it green.
+walks one small feature end to end: the plan, a build, what the hooks refuse, the evaluation and the ship.
 
 <sub>No prerequisites for non-UI work — a browser (`npx playwright install chromium`) is needed
-only when a run actually reaches a `[ui]` acceptance criterion. Team installs, the scaffolding
+only when a run actually reaches a case that needs one. Team installs, the scaffolding
 installer, and troubleshooting are in
 **[docs/install.md](docs/install.md)**; upgrading is **[docs/upgrading.md](docs/upgrading.md)**.</sub>
 
@@ -184,8 +181,9 @@ flowchart LR
 | Build | `task-executor` | Pure worker: work order in → code out. Assumption scan, minimum-code/surgical-change discipline, Layer 1/2/3 UI rules, substrate-sandboxed, zero-memory. Never writes boards/ledgers/run-state. |
 | Evaluate (Verdict) | `spec-evaluator` | The single judge (pure worker). Grades the plan's cases, the integration of each slice and the test files against the running app — skeptical, files `file:line` bugs, runs exactly once per build round. Requires a T0 artifact citation, grades UI affordance-only; verdict + refuted boxes return as data. |
 | QA (post-PASS) | `qa-edge-hunter` | Exploratory edge hunt on the running app through six fixed lenses, charting edges *outside* what the evaluator probed. Findings go to the ledger as QA findings; never blocks ship. |
+| Every gate | `gate-agent` | The PO's stand-in during a run: reads the decision log, decides, records the answer under its own name. Not a pipeline worker. |
 | Stop (Cut-List Review) | `building` | The `stop` sub-command — the Cut-List Review gate, done by the loop itself: must-have census (every ownership, exhaustion and requirement claim names the file it came from) → baseline comparison (never vs. the ideal) → cut list + ship verdict, written as data that the Ship Sign-off gate reads. Handles the normal stop and both circuit-breaker triggers. |
-| Reflect and retro (before every close; `/retro` by hand) | `building` | A run reflects on itself before it closes, at every ending: lessons proposed from the kernel's own records, the Retro Ownership gate answered by the gate agent (`file` or `skip`), each lesson filed as one rule file on probation under committed `shapeup/knowledge-base/rules/<reader>/` (readers: `task-executor`, `orient`, `qa-edge-hunter`, the `plan` activity, and the loop itself — workflow guidance, never a gate answer). The kernel chooses which rules an order loads, within a token budget, and records the set on the dispatch receipt. The `retro` sub-command files what a person decided; `--scan` seeds rules from the project on disk and `--research <stack>` from the platform's official documentation, every rule confirmed by the PO. Mechanism defects go to the harness-defect register instead. |
+| Reflect and retro (before every close; `/retro` by hand) | `building` | A run reflects on itself before it closes, at every ending: lessons proposed from the kernel's own records, the Retro Ownership gate answered by the gate agent (`file` or `skip`), each lesson filed as one rule file on probation under committed `shapeup/knowledge-base/rules/<reader>/` (readers: `task-executor`, `qa-edge-hunter`, the `plan` activity, and the loop itself — workflow guidance, never a gate answer). The kernel chooses which rules an order loads, within a token budget, and records the set on the dispatch receipt. The `retro` sub-command files what a person decided; `--scan` seeds rules from the project on disk and `--research <stack>` from the platform's official documentation, every rule confirmed by the PO. Mechanism defects go to the harness-defect register instead. |
 
 ### Commands
 
@@ -203,7 +201,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
 | `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
-| `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `pitch.md`. |
+| `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |
 | `/spec-evaluator` | Verdict | The skill. The single judge. By hand it grades the plan of the feature named. |
 | `/qa-edge-hunter` | post-PASS | The skill. Exploratory edge hunt; findings never block ship. |
@@ -234,20 +232,18 @@ the layer that carries it, and the three layers here fail differently:
   `shipped` ending refuses unless a Ship Sign-off row of the same run says `ship`, so the gate's
   refusals cannot be walked around by ending the run.
 - `PreToolUse` (`Edit|Write|MultiEdit`) — **the same hook also refuses a committed-tier write whose
-  content names a path into the local run trace or a board id.** Four different producers wrote a
-  committed file that a later check rejected, and one did it twice in a session, because a worker carries
-  no lesson across a dispatch; the remedy is a refusal the writer can act on while it still knows what
-  it meant to say. The knowledge base is outside it — those files are instructions, not references a
+  content names a path into the local run trace or a board id.** It is refused at the write, while the writer
+  still knows what it meant to say. The knowledge base is outside it — those files are instructions, not references a
   reader has to resolve.
 - `PreToolUse` (`Bash|Read|Write|Edit|MultiEdit|AskUserQuestion`) — **`hooks/safety-spine.mjs` denies destructive
   commands** (`rm -rf` on unrecoverable targets, force-push/push-to-main, `git reset --hard`,
   `DROP TABLE`) and secret-file reads. A machine guard, not a pipeline guard; the escape hatch is
   the human-authored `.shapeup/safety-overrides.json`.
-
-**One recorder**, which denies nothing and is what makes a wall possible one layer down:
   It also refuses a question to the user from the session driving an open run — a run never waits for a person — and
   leaves every other session free to ask. While a build is in flight it refuses the builder a heredoc into the
   project (`cat > file <<EOF`), which would go round the write fence.
+
+**One recorder**, which denies nothing and is what makes a wall possible one layer down:
 
 - `PostToolUse` (`Skill|Agent`) — **`hooks/dispatch-receipt.mjs` writes down which agent actually
   ran.** Until it existed, a dispatch that failed — plugin absent, disabled, or a different version
@@ -261,13 +257,9 @@ the layer that carries it, and the three layers here fail differently:
   at all, so the receipt's *existence* is the evidence. The loop counts an attempt against a receipt, not
   against the artifact. It has no deny path and every write is guarded.
 
-**What the runtime no longer carries.** Earlier versions also checked, with scripts, that a spec was
-well-linked at the board review, that a worker's result was applied exactly once, that a run's attempts
-and rounds were counted from attested records, that the build and launch probes were green before
-evaluation, and that a ship report matched the board. Those are now the loop's own discipline, written
-in the `building` skill and checked by the PO and the evaluator. A measured comparison found the scripted
-sequencing completed more runs than the same loop reading its own table, at lower cost; the scripted
-engine was removed on the PO's decision anyway, and the record of that decision names the result.
+**What the runtime does not check.** Sequencing the phases, applying a worker's result, counting attempts
+against the budget, the census and the ship report are the loop's own discipline, written in the `building`
+skill and checked by the PO and the evaluator.
 
 **Nothing load-bearing depends on permission mode.** The walls run
 under every mode. The kernel needs a grant to be *invoked* — two Bash lines `npx shapeup-sdlc init`
@@ -278,9 +270,6 @@ No hook makes a network request, none has dependencies, and all are plain, reada
 files. **[SECURITY.md](SECURITY.md)** states what each hook reads, what it can deny, and what
 it never does — as claims written to be falsified, with the grep to check them.
 
-> `.claude/commands/` for this repo's own use. It is **not** bundled in the distributed
-> plugin.
-
 ## Architecture invariants
 
 These hold across the harness and are the reason it stays predictable:
@@ -290,13 +279,13 @@ These hold across the harness and are the reason it stays predictable:
 - **Ledger is the single source of truth** — the builder and QA both report into `discovery/ledger.md`.
 - **QA is a level-up, not a gate** — `--no-qa` skips it; the circuit breaker outranks the hunter; findings default to `~`.
 - **Role separation** — evaluator grades, task-executor fixes, QA discovers; no one does another's job.
-- **Two circuit breakers** — an outer `round_budget` (build+eval cycles) nests an inner per-scope
-  `attempt_budget` (T0 attempts); an exhausted scope queues a Cut-List Review proposal instead of
+- **Two circuit breakers** — an outer `round_budget` (build+eval cycles) nests an inner per-slice
+  `attempt_budget` (T0 attempts); an exhausted slice queues a Cut-List Review proposal instead of
   blocking the round, and running out of rounds routes to the Cut-List Review too, so a run out of budget ships what is
   green instead of being killed and shipping nothing.
 - **The witness is mechanical** — a T0 verdict is a command's exit code and a hash, not a report; the
   evaluator re-hashes the artifact it cites.
-- **One writer per shared file** — the loop applies every board and ledger change; workers return data
+- **One writer per shared file** — the loop applies every ledger change; workers return data
   and never touch shared state.
 
 ## Known rough edges
@@ -312,7 +301,7 @@ Stated plainly, because you will hit them:
   watches it deny. A skill that writes a good plan is, past what `plan check` reads, taken on trust.
 
 - **The learning loop is checked against fixtures and a scripted run, not a model-driven one.** The rule
-  conditions (`step`, `archetype`, `topology_type`, `gate`, `signal`), the failure-class vocabulary, the `plan` and
+  conditions (`operation`, `step`, `archetype`, `gate`, `signal`), the failure-class vocabulary, the `plan` and
   `building` readers, and the writing, probation and retirement of a lesson have not yet been exercised by a real run
   that produced a lesson (`npm run verify:learning` drives the real kernel and hooks with the loop's moves scripted).
   A rule has one reader; file it once per reader.
@@ -366,7 +355,7 @@ scripts/install-harness.sh, migrate.sh   # stable public entrypoints (fresh inst
 scripts/shapeup-sdlc/lib/                # shell libs both entrypoints source
 tools/                # repo-only: demo/record-demo.mjs (regenerates docs/assets/demo-gate.svg),
                       #   verify-cross-dir.mjs and verify-learning-loop.mjs (release-candidate checks)
-tests/structural.mjs, tests/structural/*.mjs   # Tier 0 — twenty-six modules, zero LLM calls
+tests/structural.mjs, tests/structural/*.mjs   # Tier 0 — structural modules, zero LLM calls
 tests/grant/          # the permission grant, executed rather than read
 docs/install.md, upgrading.md, glossary.md
 docs/design/          # the design document (pipeline, gates, circuit breaker, ERD)

@@ -24,7 +24,7 @@ export async function run(ctx) {
 
     section("gate — a run opens with its L0 row, and an answer is ledgered under its source");
     const open = k(["init", "run", "--slug", "w", "--intake-text", "Add a widgets page", "--auto-level", "unattended"]);
-    check(open.status === 0 && rows()[0]?.gate === "L0" && rows()[0].decision === "proceed", "opening a run ledgers GATE L0 as proceed");
+    check(open.status === 0 && rows()[0]?.gate === "L0" && rows()[0].status === "opened", "opening a run is ledgered at GATE L0 without crossing it");
     let r = gate("L1", "ci");
     check(r.status === 0 && r.out?.decision === "proceed", "an answer of proceed crosses L1 (exit 0)");
     check(rows().at(-1)?.source === "agent:gate-agent", "the ledger names who answered as the source of the decision");

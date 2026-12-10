@@ -26,6 +26,5 @@ a shipped FAIL opens with `Shipped over a FAIL verdict, with the cut list below`
 
 Every figure is read off a file you opened in this step. A report written from memory of the run is the failure this section exists to prevent.
 
-A write the fence refuses names a live order: a dead session left a dispatch open. That is dead work, not yours to
-answer — say so in the report (`init run --force` answers every open order and discards the round history; only the PO
-asks for it).
+A write the fence refuses names a live order: a dead session left a dispatch open. Run `K order abandon --slug <slug>`,
+which answers it with a self-labelled marker, and say so in the report.

@@ -67,7 +67,7 @@ command is slow to produce and to read back.
 - **UI Layer 1 — affordance contract.** Every interactive element binds to the
   affordance its Flows row names (semantic HTML, a `data-testid`) and expresses `idle|loading|success|error|empty` via `data-state`. An
   element the plan has no Flows row for is a gap in the plan → ESCALATE (`spec-ambiguity`).
-- **UI Layer 2 — real data only.** Bind every element to the actual API/DB call this task
+- **UI Layer 2 — real data only.** Bind every element to the actual API/DB call this slice
   implements. **Hardcoded data arrays are banned** — a `const items = [...]` standing in for
   a fetch is exactly what the evaluator probes for.
 - **UI Layer 3 — frozen.** No pixel/CSS polish beyond semantic HTML defaults. A case that

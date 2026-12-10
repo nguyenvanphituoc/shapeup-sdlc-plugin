@@ -7,7 +7,7 @@
 //
 // The order's own validation is the caller's (`validate`), so the same check the dispatch gate makes can
 // run BEFORE the order is armed.
-import { mkdirSync, writeFileSync, readFileSync, rmSync, appendFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
@@ -48,6 +48,42 @@ export function openOrder(trace, cwd, slug, orderPath, { validate }) {
     : { ok: false, reason: `pointer read back as ${JSON.stringify(back)}` };
 }
 
+
+/**
+ * Answer every order that has none, with a plainly self-labelled marker.
+ *
+ * An opened order with no result keeps its substrate in force, so a worker that never answered would fence the
+ * census, the ship report and the reflection a failing run still owes. The marker is never a lie in a
+ * schema-valid shape, and the order file stays: `orders/` is the audit trail of what was dispatched.
+ *
+ * @param {object} trace - The run trace.
+ * @param {string} cwd - Project root.
+ * @param {string} slug - Feature slug.
+ * @param {string} reason - Why nobody will answer.
+ * @returns {string[]} Order ids resolved as abandoned.
+ */
+export function abandonOrders(trace, cwd, slug, reason) {
+  const oDir = trace.ordersDir(cwd, slug);
+  const rDir = trace.resultsDir(cwd, slug);
+  if (!existsSync(oDir)) return [];
+  const done = new Set(existsSync(rDir) ? readdirSync(rDir) : []);
+  const resolvedAt = new Date().toISOString();
+  const resolved = [];
+  for (const f of readdirSync(oDir)) {
+    if (!f.endsWith(".json") || done.has(f)) continue;
+    mkdirSync(rDir, { recursive: true });
+    const marker = {
+      synthetic: true,
+      status: "abandoned", // deliberately outside the WorkResult status enum: nobody answered
+      order_id: f.slice(0, -".json".length),
+      reason,
+      resolved_at: resolvedAt,
+    };
+    writeFileSync(join(rDir, f), JSON.stringify(marker, null, 2) + "\n", "utf8");
+    resolved.push(marker.order_id);
+  }
+  return resolved;
+}
 
 /** The key of one opening: the order and the stamp the kernel gave it, so a copied or rewritten file matches no row. */
 const openingKey = (id, at) => `${id}@${at}`;

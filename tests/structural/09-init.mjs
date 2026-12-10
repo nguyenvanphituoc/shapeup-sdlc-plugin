@@ -6,7 +6,7 @@
 // scratch project with no `claude` on the path, so it exercises the file work (the permission grant,
 // the harness block, the ignore rules) without registering anything with the host.
 import { join } from "node:path";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { scratch, put, kernel, json, slurp, existsSync } from "../lib/fixture.mjs";
 import { pipelineRules, mergePipelinePermissions } from "../../installer/lib/grant.mjs";
@@ -65,10 +65,13 @@ export async function run(ctx) {
     put(cwd, ".shapeup/w/orders/build-r1-a1.json", { schema_version: 1, order_id: "w/build-r1-a1", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: {} });
     put(cwd, ".shapeup/active-order", { slug: "w", order_path: join(cwd, ".shapeup/w/orders/build-r1-a1.json") });
     const forced = init(["--slug", "w", "--intake-text", "Add a widgets page", "--force"]);
-    const marker = existsSync(join(cwd, ".shapeup/w/results/build-r1-a1.json")) ? json(join(cwd, ".shapeup/w/results/build-r1-a1.json")) : null;
+    // The marker and the order move with the replaced run's evidence, so no file of it answers the new run.
+    const archive = join(cwd, ".shapeup/w/archive", readdirSync(join(cwd, ".shapeup/w/archive"))[0]);
+    const marker = existsSync(join(archive, "results/build-r1-a1.json")) ? json(join(archive, "results/build-r1-a1.json")) : null;
     check(forced.status === 0 && marker?.synthetic === true && marker.status === "abandoned",
       "--force answers an order nobody answered with a self-labelled abandoned marker");
-    check(existsSync(join(cwd, ".shapeup/w/orders/build-r1-a1.json")) && !existsSync(join(cwd, ".shapeup/active-order")),
+    check(!existsSync(join(cwd, ".shapeup/w/results/build-r1-a1.json")) && !existsSync(join(cwd, ".shapeup/w/orders/build-r1-a1.json")), "…the new run starts with none of the old run's orders or results");
+    check(existsSync(join(archive, "orders/build-r1-a1.json")) && !existsSync(join(cwd, ".shapeup/active-order")),
       "…keeps the order file as the audit trail and retires the fence's pointer");
   } finally { s.done(); }
 

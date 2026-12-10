@@ -21,7 +21,7 @@
 //                  as an improvement makes a sawtooth look like a ratchet.
 //   • `trials.jsonl` — one append-only row per T0 run, with `baseline_trial` as the parent link.
 //                  That single field is the experiment DAG (lineage + SUPERSEDES) with no graph
-//                  store, and it is what `compile-order` reads back as `inspect()`'s history.
+//                  store, and it is what the next attempt's history is read from.
 //
 // The consequence that matters: an attempt that moves 2/5 → 4/5 fixtures is RED BUT BETTER, and is
 // therefore KEPT. The ratchet retains improvements, not just greens — which is what lets attempt
@@ -97,8 +97,8 @@ export function boundedTail(text, limit = EVIDENCE_TAIL_CHARS) {
  *
  * WHAT THIS FIXES. The artifact used to keep `{cmd, exit, pass}`, and `runCommand` maps a command
  * that never started onto `exit: 1` — the same number a genuine failure returns. So a refused or
- * timed-out command and a broken build were the SAME RECORD everywhere downstream: the digest, the
- * hill, the report, the evaluator's citation and anyone reading the trace back afterwards. The
+ * timed-out command and a broken build were the SAME RECORD everywhere downstream: the digest,
+ * the report, the evaluator's citation and anyone reading the trace back afterwards. The
  * kernel computed the difference (`error`, which the ratchet grades as `crash`) and discarded it
  * one line later.
  *
@@ -327,8 +327,8 @@ export function readTrials(path) {
 /**
  * Append one row to the trial ledger.
  *
- * WRITER RULE. `t0-verify` writes this, not `ingest-result`. The single-writer invariant governs
- * WORKER-DERIVED shared state — board, ledger, verdict — because a worker's claims must pass
+ * WRITER RULE. `verify t0` writes this, never the loop. The single-writer invariant governs
+ * WORKER-DERIVED shared state — ledger, verdict — because a worker's claims must pass
  * through one applier. A trial row is a MECHANICAL FACT produced by running commands, in exactly
  * the same class as the verdict artifact this script already owns; routing it through an envelope
  * that carries no worker claim would buy nothing.

@@ -29,7 +29,7 @@ build, not on the evaluator to find a reason to fail it.
   criterion. Grade each criterion in isolation, then AND.
 - **Self-negotiation.** Do not reason "this is a minor issue, probably acceptable." If it
   violates the criterion, it FAILS at the severity it warrants; acceptability is the user's
-  call at REPORT, not the grader's at V2.
+  call at REPORT, not the grader's at VERDICT.
 - **Superficial probing.** Don't stop at the happy path when the criterion implies edge
   cases (error codes, empty states, invalid input). Under-probing produces false PASSes.
 

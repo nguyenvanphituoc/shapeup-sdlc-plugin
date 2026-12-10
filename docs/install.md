@@ -8,7 +8,7 @@ a whole team. If you just want to try it, use **Plugin install** and stop there.
 > without a clone; from a clone the equivalent is `node installer/init.mjs -d <target> -y`.
 
 - [Plugin install (Claude Code)](#plugin-install-claude-code)
-- [The Playwright dependency](#the-playwright-dependency)
+- [A browser, for UI work](#a-browser-for-ui-work)
 - [Install for the whole team](#install-for-the-whole-team)
 - [Local scaffolding](#local-scaffolding)
 - [Troubleshooting](#troubleshooting)
@@ -63,9 +63,8 @@ which pins this plugin to a released tag and commit. Update with
 > ```
 >
 > — or copy the `permissions.allow` block out of `.claude/settings.local.example.json` into your
-> own settings. Each covers the kernel's one entry point (`kernel/harness.mjs`); the installers additionally
-> writes the double-quoted spelling of the prefix, which is the form the skills' own invocation
-> lines use.
+> own settings. The two rules cover the kernel's one entry point (`kernel/harness.mjs`), quoted as the skills' own
+> invocation lines spell it.
 
 ## A browser, for UI work
 
@@ -134,9 +133,8 @@ npx shapeup-sdlc init --target codex --check   # reports what is missing or stal
 npx shapeup-sdlc init --target codex --dry-run # writes nothing
 ```
 
-The runtime is copied to `~/.shapeup-sdlc/<version>/`, the the plugin's hooks are merged into
-`~/.codex/hooks.json`, the workers become `~/.codex/agents/*.toml`, and the skills (with `ship` and `retro`
-rewritten as skills) go under `~/.agents/skills/`. Your project receives only the harness block in `AGENTS.md`
+The runtime is copied to `~/.shapeup-sdlc/<version>/`, the plugin's hooks are merged into
+`~/.codex/hooks.json`, the workers become `~/.codex/agents/*.toml`, and the skills go under `~/.agents/skills/`. Your project receives only the harness block in `AGENTS.md`
 and the ignore rules — no path of your machine is written into it. Pass `--home <dir>` to install somewhere else.
 
 Codex loads hooks only from a trusted layer, and skips an unreviewed hook **without an error**, which leaves the
@@ -155,8 +153,8 @@ Two documented routes, neither run end to end yet:
 - A command-prefix rule allowing `node <runtime>/kernel/harness.mjs`. That works, but Codex documents such a rule as
   running the command **outside the sandbox**, so it widens what the kernel can touch. Choose it knowingly.
 
-The dispatch of a worker is not checked for a valid WorkOrder by a hook on Codex (no hook is wired at spawn): the
-loop validates each order itself before dispatching, and a worker reports which skill it loaded with `attest`.
+On Codex the order check runs on `spawn_agent`, reading the order path from the message. The host does not name the
+skill a worker loaded, so the worker reports it with `attest`.
 
 ## Other model providers (not measured)
 
@@ -215,21 +213,6 @@ The installer configures:
   `.env.shapeup.example`).
 
 ## Troubleshooting
-
-### `Dependency "playwright@claude-plugins-official" is not installed`
-
-The Playwright plugin is missing *or installed-but-disabled*. Install and/or enable it, then
-reload:
-
-```bash
-claude plugin install playwright@claude-plugins-official   # if missing
-claude plugin enable  playwright@claude-plugins-official   # if disabled
-```
-
-In a session, `/reload-plugins` picks up the change.
-
-Note that the dependency gate is also checked when loading a working copy with
-`claude --plugin-dir .`, so enable Playwright before dev-loading this plugin.
 
 ### The remote installer exits immediately without doing anything
 

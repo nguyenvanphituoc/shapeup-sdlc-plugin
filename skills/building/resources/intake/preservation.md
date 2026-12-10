@@ -2,8 +2,8 @@
 
 What the intake translation touches, what it must never touch, and how it proves the result.
 Read this before translating any file. The governing principle: **translate meaning,
-preserve everything that machines parse.** A `.en.md` that reads well but breaks the spec
-tree's wikilinks or drops a table row is a failed translation.
+preserve everything that machines parse.** A `.en.md` that reads well but breaks a
+wikilink or drops a table row is a failed translation.
 
 ---
 
@@ -47,7 +47,7 @@ most dangerous failure mode of a translation step.
 
 A `glossary.md` is the contract that keeps one source term mapped to one English term across
 every doc and every run. Without it, "phiếu giảm giá" becomes "voucher" in one file and
-"discount coupon" in another, and the planner's plan sees two aggregates.
+"discount coupon" in another, and the plan sees two concepts.
 
 **Format** (`glossary.md`):
 
@@ -56,22 +56,22 @@ every doc and every run. Without it, "phiếu giảm giá" becomes "voucher" in 
 
 | Source term | English | Note |
 |-------------|---------|------|
-| phiếu giảm giá | voucher | domain noun — aggregate candidate |
+| phiếu giảm giá | voucher | domain noun |
 | người dùng | user | actor |
 | VNPAY | VNPAY | do-not-translate (brand) |
 | đơn hàng | order | domain noun |
 ```
 
 **Rules:**
-- Reuse an existing glossary (`--glossary <path>`) as the base — extend, don't replace.
+- Reuse the feature's existing glossary as the base — extend, don't replace.
 - One source term → exactly one English term. If the source uses a term two ways, that is
   an **ambiguity** → resolve at the language check, then record both senses as distinct rows with notes.
 - `do-not-translate` rows pin proper nouns / identifiers that must pass through verbatim.
-- No `⏳ TBD` may remain at sign-off — every extracted term is resolved (Phase 3.3).
+- No `⏳ TBD` may remain at sign-off — every extracted term is resolved.
 
 ---
 
-## 4. Verification scan (Phase 3)
+## 4. Verification scan
 
 Three checks, all must pass before the language check sign-off:
 
@@ -81,9 +81,9 @@ Three checks, all must pass before the language check sign-off:
    report `file:line` + the span. Does NOT pass with residuals.
 2. **Structural diff vs source.** Compare counts: headings, table rows, list items,
    wikilinks, code blocks. Any mismatch → a requirement was added or dropped → fail.
-3. **Glossary coverage.** Every term extracted in Phase 1 appears resolved in `glossary.md`.
+3. **Glossary coverage.** Every extracted term appears resolved in `glossary.md`.
 
-A failing scan blocks sign-off even under `--auto`/`--unattended` — half-translated intake
+A failing scan blocks sign-off — half-translated intake
 makes the harness HARD-FAIL mid-run, which is worse and more expensive than stopping here.
 
 ---
@@ -93,8 +93,8 @@ makes the harness HARD-FAIL mid-run, which is worse and more expensive than stop
 Translation is **not** an editing pass. The `.en.md` carries exactly the requirements of the
 source:
 
-- ❌ Do not add clarifications, assumptions, or "missing" requirements (that is the planner's
-  GATE 0 job, downstream).
+- ❌ Do not add clarifications, assumptions, or "missing" requirements (that is the plan's job,
+  downstream).
 - ❌ Do not drop content that seems redundant or unclear — translate it faithfully and let
   the planner flag it.
 - ❌ Do not summarize or shorten.

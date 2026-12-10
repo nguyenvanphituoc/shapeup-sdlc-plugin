@@ -7,7 +7,7 @@ that blind oracle into a **measurable** one — without adding a second judge (t
 invariant is untouched). Three mechanisms: **re-probe on FAIL**, **per-criterion confidence**, and
 an append-only **verdict ledger** that flags when a criterion's verdict flips across runs.
 
-Pure-worker note (v1.0): you READ the JSONL ledger with your normal file tools to detect flips,
+Pure-worker note: you READ the JSONL ledger with your normal file tools to detect flips,
 but you never append it yourself — the new lines return in your WorkResult's
 `verdict.criteria[]` and the loop appends them. Wherever this
 file says "write/append the ledger" or "annotate the report", read it as "return the data".
@@ -57,7 +57,7 @@ Required keys: `run` (1-based, increment per evaluator invocation on this task),
 `dimension`, `criterion`, `verdict` (`PASS|FAIL`), `confidence`, `reprobed` (bool), `flip` (bool),
 `evidence`, `at` (ISO-8601).
 
-**Procedure at Phase B (before writing the report):**
+**Procedure before writing the report:**
 1. Read the existing ledger if present. Determine this run's number = (max prior `run`) + 1, else 1.
 2. For each criterion you graded this run, find its **most recent prior line** (same `criterion` +
    `dimension`). If one exists and `prior.verdict !== this.verdict`, set `flip: true` and force
@@ -73,12 +73,12 @@ non-deterministic on that row and the PO should not trust a single verdict there
 
 ## 4. Reporting
 
-Add to the EVAL report (see `the report`), after the per-dimension tables:
+Add to the EVAL report, after the per-dimension tables:
 
 ```
 ## Verdict stability (run 3)
 - ⚠ REQ-1.3 — FLIP PASS→FAIL vs run 2, no code change to checkout → judge non-deterministic here; confidence low. Re-run before trusting.
-- AC2 — stable FAIL across runs 1–3 (confidence high).
+- REQ-2.1 — stable FAIL across runs 1–3 (confidence high).
 - Stability: 6/7 criteria stable this round.
 ```
 

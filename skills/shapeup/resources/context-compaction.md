@@ -173,32 +173,19 @@ Everything keys off the feature `<slug>`. Two roots, split by **who needs it**:
 | Root | Contents | Nature | Git |
 |---|---|---|---|
 | `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
-| `shapeup/[slug]/spec/` | domain model · UC · contracts · tasks | **durable deliverable** | commit, shared |
-| `.shapeup/[slug]/` | gate log · **digest.md** · evaluation/ · qa/ · discovery/ledger.md · harness-run.md | **ephemeral / derived** | **gitignore (hidden)** |
+| `shapeup/[slug]/plan.md`, `REPORT.md` | the plan, then the ship report | **durable deliverable** | commit, shared |
+| `.shapeup/[slug]/` | gate ledger · **digest.md** · evaluation/ · qa/ · discovery/ledger.md | **ephemeral / derived** | **gitignore (hidden)** |
 
 - The **shared** root `shapeup/[slug]/` holds what the team contributes
-  to and reviews — source (shaping) + deliverable (spec). One feature folder, two
-  subfolders.
+  to and reviews — source (shaping) + deliverables (plan, report), in one feature folder.
 - The **local** root `.shapeup/[slug]/` is per-run scratch + reports — hidden,
   fully gitignorable, dies with the run. It is derived from the same `<slug>`.
 - `.gitignore`: one line — `.shapeup/`. The whole local root is ignored; no
   carve-out is needed because everything machine-written at run time lives there,
-  including the harvested signal shards `.shapeup/metrics/*.jsonl` (an earlier release wrote
-  a fact-only row there at SHIP; nothing does now). The
+  including the metrics shards `.shapeup/metrics/*.jsonl`. The
   committed report surface is the frozen `shapeup/[slug]/REPORT.md`.
 - All paths are **project-relative, resolved from the project root / cwd.** Never
   `/mnt/...` — that is the claude.ai authoring sandbox and dies in a user repo.
-
-### Private ≠ hidden report
-
-Gitignoring the run workspace must NOT swallow the **report surface**. Shape Up
-mandates *status without asking* — slice state, verdict, ship sign-off, and
-surprise count are signals, not noise. Split inside the workspace:
-- **live scratch** (raw ledger, gate transition log, digest) → ephemeral, hidden;
-- **report surface** (hill / surprise / verdict / sign-off) → harvested at ship
-  (the ship report and the run export), surfaced or archived to a `run-summary.md`.
-
----
 
 ## Handoff boundary — the digest never crosses a skill
 
@@ -215,27 +202,3 @@ may depend on another reducer's ephemeral scratch.
 
 ---
 
-## The digest is a sink, not a node — the ripple-check rule
-
-The digest carries **NO `shaping: true`** in its frontmatter. It is *outside* the
-ripple graph: working-head regeneration absorbs any upstream change on the next
-phase, so the digest never needs to be rippled into.
-
-**Mandatory config:** the ripple-check must **glob-exclude
-`.shapeup/`**. Without the exclude, the check scans the digest as a
-source artifact and ripples incorrectly (the digest links *down* to sources; a
-naive scanner reads those wikilinks as upstream edges and inverts the graph).
-
----
-
-## Deferred (`~`)
-
-- **Cross-run pitch RAG / vector archive** — semantic search over a *pitch
-  archive* across cycles ("have we shaped this before?", reviving passed pitches)
-  serves a **human at the betting table**, not an automated gate, so probabilistic
-  recall is harmless there. It is a separate infrastructure bet (embedding model,
-  store, re-index trigger). Revive as its own bet at a future betting table; its
-  home would be `.shapeup/pitch-archive/` + index — a level-up, never a
-  gate dependency.
-- **Cross-run pitch archive** under `.shapeup/pitch-archive/` — only if/when
-  cross-run discovery lands. (The two-root workspace itself shipped in v2.2.)

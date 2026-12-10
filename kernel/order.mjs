@@ -3,6 +3,10 @@
 //
 //   harness.mjs order open  --slug <slug> --order <path>
 //   harness.mjs order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>]
+//   harness.mjs order abandon --slug <slug> [--cause <text>]
+//
+// `abandon` answers every order nobody answered, so a run whose worker never returned can still write its
+// census, report and reflection before it closes.
 //
 // WHY THIS IS A VERB AND NOT A FILE EDIT. The substrate fence defers (allows) every write while no
 // active-order pointer exists, so a pointer the loop forgot to set turns the fence off without a
@@ -38,7 +42,7 @@ export const CLOSE_STATUSES = ["shipped", "escalated", "aborted"];
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>]",
+  usage: "harness.mjs order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>] | order abandon --slug <slug> [--cause <text>]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   slug: { type: "str", required: true },
   order: { type: "path" },
@@ -105,6 +109,9 @@ const armOrder = (cwd, slug, orderPath) => core.openOrder(shapeupTrace, cwd, slu
 /**
  * This run's Ship Sign-off row that says `ship`, or null.
  *
+ * The LATEST sign-off row decides: a `hold`, or a `ship` the evidence refused, after an earlier `ship`
+ * withdraws it.
+ *
  * Read off the gate ledger, keyed by the run id the receipt carries: a sign-off of an earlier run of the
  * same feature is not this run's, and a row that stopped for the PO (`ask`) or was answered otherwise is
  * not a sign-off. With no readable receipt (no run id) any ship row of the slug counts — there is nothing
@@ -121,9 +128,9 @@ export function shipSignOff(cwd, slug) {
   let found = null;
   for (const line of text.split("\n")) {
     let row; try { row = JSON.parse(line); } catch { continue; }
-    if (row?.gate === "L4" && row.status === "ok" && row.decision === "ship" && (!runId || row.run_id === runId)) found = row;
+    if (row?.gate === "L4" && (!runId || row.run_id === runId)) found = row;
   }
-  return found;
+  return found?.status === "ok" && found.decision === "ship" ? found : null;
 }
 
 /** Retire both pointers and record the ending. */
@@ -168,6 +175,11 @@ export function cli(rawArgv) {
     console.log(JSON.stringify({ ok: true, ...closeRun(cwd, args.slug, args.status, args.cause, extra) }));
     process.exit(0);
   }
-  console.error("usage: harness.mjs order open|close …");
+  if (action === "abandon") {
+    const abandoned = core.abandonOrders(shapeupTrace, cwd, args.slug, args.cause || "dispatched, never answered — resolved by `harness order abandon`");
+    console.log(JSON.stringify({ ok: true, slug: args.slug, abandoned }));
+    process.exit(0);
+  }
+  console.error("usage: harness.mjs order open|close|abandon …");
   process.exit(2);
 }

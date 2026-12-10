@@ -52,7 +52,7 @@
       "note": "answered by agent:gate-agent",
       "refused": "ship",
       "census": null,
-      "reason": "GATE L4 cannot be answered \"ship\": the census has not been written, so none exists. An answer set chooses among the answers a gate allows; it cannot supply the evidence that makes one allowed. Put the block to the PO, or run the census first.",
+      "reason": "GATE L4 cannot be answered \"ship\": the census has not been written, so none exists. An answer chooses among the answers a gate allows; it cannot supply the evidence that makes one allowed. Put the block to the PO, or run the census first.",
       "ok": false
     },
     "err": ""
@@ -67,7 +67,7 @@
       "note": "answered by agent:gate-agent",
       "refused": "ship",
       "census": "cannot-ship",
-      "reason": "GATE L4 cannot be answered \"ship\": the census returned CANNOT SHIP. An answer set chooses among the answers a gate allows; it cannot supply the evidence that makes one allowed. Put the block to the PO, or run the census first.",
+      "reason": "GATE L4 cannot be answered \"ship\": the census returned CANNOT SHIP. An answer chooses among the answers a gate allows; it cannot supply the evidence that makes one allowed. Put the block to the PO, or run the census first.",
       "ok": false
     },
     "err": ""
