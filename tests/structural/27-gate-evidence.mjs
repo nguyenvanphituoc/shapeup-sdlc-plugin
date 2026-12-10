@@ -125,7 +125,7 @@ export async function run(ctx) {
     put(t.dir, ".shapeup/w/gates.jsonl", [["L0", 0], ["L1", 4], ["L2", 9], ["L3", 12], ["L4", 15]].map(([gate, m]) => JSON.stringify({ gate, status: "ok", at: at(m), run_id: "r1", round: 1, decision: "x", source: "mechanical" })).join("\n") + "\n");
     put(t.dir, ".shapeup/active-scope", { slug: "w" });
     const timed = fire(ROOT, "hooks/dispatch-receipt.mjs", { hook_event_name: "PostToolUse", tool_name: "Agent", tool_input: { subagent_type: "shapeup-sdlc-plugin:gate-agent", prompt: "gate L1" }, tool_response: { status: "completed", agentType: "shapeup-sdlc-plugin:gate-agent", totalDurationMs: 90000, totalTokens: 500 }, cwd: t.dir }, { cwd: t.dir });
-    check(timed.status === 0, "a gate agent's dispatch is timed");
+    check(timed.rows.at(-1)?.rule === "gate-timed", "a gate agent's dispatch is timed, and the ledger says so");
     const rep = kernel(ROOT, ["run", "report", "--slug", "w", "--cwd", t.dir], { cwd: t.dir }).out;
     check(rep?.phases?.find((x) => x.phase === "plan")?.minutes === 4 && rep.phases.find((x) => x.phase === "build r1")?.minutes === 5, "planning and building have their own minutes");
     check(rep.total_minutes === 15 && rep.phases.reduce((n, x) => n + x.minutes, 0) === 15, "the phases add up to the whole run: nothing is unaccounted");

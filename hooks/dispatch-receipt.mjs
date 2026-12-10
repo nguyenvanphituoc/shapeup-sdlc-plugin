@@ -412,13 +412,17 @@ export async function main() {
     // (the model floor, the attempt count) should meet it.
     if (p.tool_name === "Agent" && agentWorkerFrom(p.tool_response, p.tool_input) === "gate-agent") {
       const root = projectRoot(p.cwd || process.cwd());
+      // `defer` ends the hook by throwing, so it is called outside the try: caught here, a timed dispatch would be
+      // ledgered as one with no run to time it against.
+      let missed = null;
       try {
         const slug = JSON.parse(readFileSync(join(root, LOCAL, "active-scope"), "utf8")).slug;
         const file = join(dirname(dispatchReceipts(root, slug)), "gate-agent.jsonl");
         mkdirSync(dirname(file), { recursive: true });
         appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), usage: usageFrom(p.tool_response) }) + "\n");
-        defer("gate agent timed — it takes no order and is not attested as a worker", "gate-timed");
-      } catch (e) { defer(`gate agent ran with no open run to time it against: ${e.code ?? e.message}`, "no-order"); }
+      } catch (e) { missed = e.code ?? e.message; }
+      if (missed) defer(`gate agent ran with no open run to time it against: ${missed}`, "no-order");
+      defer("gate agent timed — it takes no order and is not attested as a worker", "gate-timed");
     }
     const cited = orderPathFrom(p.tool_input);
     if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");
