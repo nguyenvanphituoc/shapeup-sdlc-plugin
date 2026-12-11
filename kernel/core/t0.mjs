@@ -499,19 +499,20 @@ export async function cli(rawArgv, profile) {
   // ---- the ratchet ---------------------------------------------------------------------
   // `current` is the incumbent: the score of the most recent trial whose TREE is the one on disk
   // (`kept` or `rebased`). A `reverted` or `crash` trial's tree was thrown away, so its score is
-  // history, never the thing to beat.
+  // history, never the thing to beat. An earlier run's trial is history too, whatever its status: its tree
+  // is not the one this run has been building, so it is neither a score to beat nor a place to go back to.
   const trialsPath = join(outDir, "t0", "trials.jsonl");
-  const priorTrials = readTrials(trialsPath).filter((t) => t.scope_id === unitId);
-  const baseline = [...priorTrials].reverse().find((t) => t.status === "kept" || t.status === "rebased") || null;
-  const s = score({ fixtures, dbProbe });
-  const verdictBetter = better(s, baseline ? baseline.score : null);
-  const crashed = fixtures.results.some((r) => r.error) || !!dbProbe?.error;
-  const { status, action } = decideStatus(verdictBetter, crashed);
-
   // The run key, read from the receipt that lives in the run root this script was pointed at.
   // `--out` IS that root, so identity comes from the receipt rather than from parsing a slug back
   // out of a directory name; a caller that points `--out` somewhere else simply gets no key.
   const runId = runIdFromRoot(outDir);
+  const priorTrials = readTrials(trialsPath).filter((t) => t.scope_id === unitId);
+  const baseline = [...priorTrials].reverse()
+    .find((t) => (t.run_id ?? null) === (runId ?? null) && (t.status === "kept" || t.status === "rebased")) || null;
+  const s = score({ fixtures, dbProbe });
+  const verdictBetter = better(s, baseline ? baseline.score : null);
+  const crashed = fixtures.results.some((r) => r.error) || !!dbProbe?.error;
+  const { status, action } = decideStatus(verdictBetter, crashed);
 
   const { path, sha256: hash, trial } = writeArtifact(outDir, round, attempt, {
     ...(runId ? { run_id: runId } : {}),
@@ -537,18 +538,27 @@ export async function cli(rawArgv, profile) {
   // The tree operation. `--no-ratchet` leaves the working tree exactly as the attempt left it —
   // the pre-v1.5 behaviour, kept for standalone CLI use and for any caller managing its own tree.
   let tree = { ok: false, reason: "--no-ratchet" };
+  let left = [];
   if (!args.noRatchet) {
     // The revert is bounded by what this scope was allowed to write. Unbounded, it rolls back every
     // other scope building alongside it — see `restore`.
     const own = substrate || [];
-    tree = action === "keep" ? snapshot(unitId, cwd) : restore(unitId, cwd, own);
-    // First trial with nothing to restore to: there is no kept tree yet BY DEFINITION. Take one,
-    // so trial 2 has a floor to fall back to instead of inheriting the "no revert at all" defect.
-    // Gated on `!baseline` (no prior kept/rebased trial exists at all), NOT on `!tree.ok` alone —
-    // a genuine restore failure with a real baseline to have restored to must NOT be silently
-    // promoted as the new kept tree; it stays `tree.ok === false` so the trial row records
-    // `tree_ref: null` and the failure stays visible instead of quietly becoming the baseline.
-    if (action === "restore" && !tree.ok && !baseline) tree = { ...snapshot(unitId, cwd), fell_back_to: "snapshot" };
+    if (action === "keep") tree = snapshot(unitId, cwd, runId);
+    // First trial of this run with nothing to restore to: there is no kept tree yet BY DEFINITION, and
+    // anything a ref of the same name holds belongs to somebody else. Take one, so trial 2 has a floor.
+    // Gated on `!baseline`: a genuine restore failure with a real baseline to have restored to must NOT
+    // be promoted as the new kept tree; it records `tree_ref: null` and stays visible.
+    else if (!baseline) tree = { ...snapshot(unitId, cwd, runId), fell_back_to: "snapshot" };
+    else {
+      // What the workflow says somebody else has worked on since the baseline was taken stays as it is:
+      // restoring it would delete their work, which no score of this unit can justify.
+      const keepOut = new Set(profile.protect ? profile.protect({ cwd, contractPath, unitId, baseline, own, runId }) : []);
+      left = own.filter((f) => keepOut.has(f));
+      const mine = own.filter((f) => !keepOut.has(f));
+      tree = left.length && !mine.length
+        ? { ok: false, reason: "every file of this unit has been worked on by another since it was last kept" }
+        : restore(unitId, cwd, mine, runId);
+    }
   }
 
   // `baseline_trial` is the parent link — the experiment DAG (lineage, PARENT_OF and a genuine
@@ -579,6 +589,7 @@ export async function cli(rawArgv, profile) {
     baseline_trial: baseline ? baseline.trial : null,
     delta: describeDelta(s, baseline ? baseline.score : null),
     tree_ref: tree.ok ? tree.ref : null,
+    ...(left.length ? { left_unreverted: left } : {}),
     digest: discovered.slice(0, 8),
     duration_ms: fixtures.results.reduce((n, r) => n + (r.duration_ms ?? 0), 0),
     ...(fixtures.results.some((r) => r.flaky) ? { flaky: true } : {}),
@@ -591,7 +602,8 @@ export async function cli(rawArgv, profile) {
   console.log(JSON.stringify({
     path, sha256: hash, trial, overall: verdict.overall,
     score: s, status, baseline_trial: row.baseline_trial, delta: row.delta,
-    tree_ref: row.tree_ref ?? keptRef(unitId),
+    tree_ref: row.tree_ref ?? keptRef(unitId, runId),
+    ...(left.length ? { left_unreverted: left } : {}),
     ...(ruleChecks.length ? { rule_checks: ruleChecks } : {}),
   }, null, 2));
   process.exit(verdict.overall === "green" ? 0 : 1);

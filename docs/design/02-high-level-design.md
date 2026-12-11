@@ -9,9 +9,9 @@ every pitch.
 
 ```mermaid
 flowchart TD
-    Pitch --> Intake["Intake & Config"] --> Plan["Plan Review: one plan.md"] --> Build["Build, slice by slice"]
+    Pitch --> Intake["Intake & Config"] --> Plan["Plan Review: one plan.md"] --> Build["Build: one slice, or independent slices at once"]
     Build --> Close["Round Close"] --> Verdict
-    Verdict -- FAIL --> Build
+    Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA["QA Edge Hunt"] --> Cut["Cut-List Review"] --> Ship["Ship Sign-off"] --> Retro["Retro Ownership"]
 ```
 

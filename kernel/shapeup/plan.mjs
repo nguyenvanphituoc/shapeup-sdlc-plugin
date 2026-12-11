@@ -206,7 +206,8 @@ export const runnableCases = (plan) => list_(plan?.cases).filter((c) => !NA.test
  * A criterion is a case id; `REQ-1.<kind>` (a dismissed case found to be real) still lands through its requirement.
  * @param {object} plan - A parsed plan.
  * @param {{criteria?: object[]}} verdict - The evaluator's verdict.
- * @returns {{failed: Array<{criterion:string, req:(string|null), slice:(string|null)}>, ungraded: string[]}}
+ * @returns {{failed: Array<{criterion:string, req:(string|null), slice:(string|null)}>, ungraded: string[], unbuilt: string[]}} `unbuilt`: the slices that
+ *   own an ungraded case.
  */
 export function traceVerdict(plan, verdict) {
   const criteria = list_(verdict?.criteria);
@@ -220,7 +221,9 @@ export function traceVerdict(plan, verdict) {
     return { criterion: id, req, slice: req ? sliceOf(req) : text(list_(plan?.slices).find((s) => text(s.slice) === id)?.slice) || null };
   });
   const graded = new Set(criteria.map((c) => text(c.criterion)));
-  return { failed, ungraded: runnableCases(plan).map((c) => c.case).filter((id) => !graded.has(id)) };
+  const missed = runnableCases(plan).filter((c) => !graded.has(c.case));
+  // A case no verdict has graded is usually feedback added to the plan since: its slice has it to build, green or not.
+  return { failed, ungraded: missed.map((c) => c.case), unbuilt: [...new Set(missed.map((c) => sliceOf(c.req)).filter(Boolean))] };
 }
 
 /**

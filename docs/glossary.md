@@ -11,7 +11,7 @@ vocabulary you only need if you are extending the harness rather than running it
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
+| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. A plan has one unless parts of the work can be built at the same time. |
 | **plan** | The one committed planning file: requirements, cases, flows, slices, risks. |
 | **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |

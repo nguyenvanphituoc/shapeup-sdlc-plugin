@@ -215,4 +215,33 @@ export async function run(ctx) {
       check(r.status === 4 && /not a pass/.test(r.out?.reason ?? ""), `the kernel never answers the ${what} over a failed verdict`);
     }
   } finally { L.done(); }
+
+  section("plan — feedback goes into the plan between rounds: a new case under a check the slice already runs, or a new one");
+  const F = scratch("feedback", { git: true });
+  try {
+    const cwd = F.dir;
+    const K = (a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n");
+    K(["init", "run", "--slug", "w", "--intake-text", "t", "--max-rounds", "3"]);
+    put(cwd, "shapeup/w/plan.md", SLICED);
+    const t0 = (round) => K(["verify", "t0", "shapeup/w/plan.md", "--slice", "S1", "--round", String(round), "--attempt", "1"]);
+    const trial = () => slurp(join(cwd, ".shapeup/w/t0/trials.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    put(cwd, "a.mjs", "a\n"); t0(1);
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "FAIL",
+      criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: c === "REQ-1.3" ? "FAIL" : "PASS" })) } });
+    const row = "| REQ-1.5 | REQ-1 | failure | | | n/a: nothing can fail but its input |";
+    const add = (check) => SLICED.replace(row, `${row}\n| REQ-1.6 | REQ-1 | invalid | t = -0 | RangeError | ${check} |`);
+    put(cwd, "shapeup/w/plan.md", add("test -f a.mjs"));
+    check(K(["plan", "check", "--slug", "w"]).out?.ok === true, "a case added after a verdict, a second of its kind, passes plan check");
+    const traced = K(["plan", "trace", "--slug", "w", "--round", "1"]).out;
+    check(traced?.failed.map((f) => f.criterion).join() === "REQ-1.3" && traced.ungraded.join() === "REQ-1.6", "the earlier verdict still names its failure, and shows the new case as ungraded");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "PASS", criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: "PASS" })) } });
+    const next = K(["plan", "next", "--slug", "w", "--round", "2"]).out;
+    check(next?.ready.map((r) => `${r.slice}:${r.operation}`).join() === "S1:fix", "looped over a PASS, the green slice that owns the new case is offered again, and only that one");
+    t0(2);
+    check(trial().status === "kept" && trial().score.fixtures_total === 1, "under a check the slice already runs, the score is compared with the last round's");
+    put(cwd, "shapeup/w/plan.md", add("test -f new.mjs"));
+    t0(3);
+    check(trial().status === "rebased" && trial().score.fixtures_passed === 1 && trial().score.fixtures_total === 2, "under a new check the baseline is reset and a red tree is kept");
+  } finally { F.done(); }
 }

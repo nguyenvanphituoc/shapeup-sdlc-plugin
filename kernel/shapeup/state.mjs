@@ -93,13 +93,13 @@ export function buildState(cwd, slug, round = 1) {
   let failed = [];
   if (round > 1) {
     const verdict = readJson(join(resultsDir(cwd, slug), `evaluate-r${round - 1}.json`))?.verdict;
-    const traced = traceVerdict(plan, verdict).failed;
+    const { failed: traced, unbuilt } = traceVerdict(plan, verdict);
     // No verdict (the build or launch was red, so nobody judged) and a failure that lands on no slice are both
     // failures nobody can address, so every slice answers for them.
     // A red shared check names no slice either, whatever the judge said.
     const shared = readJson(roundRecord(cwd, slug, round - 1));
     const red = shared?.results?.some((r) => !r.pass) ?? false;
-    failed = !verdict || red || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : traced.map((f) => f.slice);
+    failed = !verdict || red || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : [...traced.map((f) => f.slice), ...unbuilt];
   }
   const budget = readJson(runArgsPath(cwd, slug))?.budgets?.attemptBudget ?? 5;
   return nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });

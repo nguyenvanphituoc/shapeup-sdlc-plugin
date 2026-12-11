@@ -10,8 +10,8 @@ Your agent says it's done. It isn't. This is a [Claude Code](https://code.claude
 that runs a full Shape Up lifecycle — idea → pitch → build → evaluate → ship — where the
 important rules are enforced by the runtime instead of asked for in a prompt.
 
-The ceremony is sized by the pitch's appetite: `/ship` runs the full gated loop, and a small
-pitch is a one-slice run with a short round budget — the gates and the verification floor are the same.
+`/ship` runs the full gated loop for every pitch. A small one has a shorter plan and can take a shorter
+round budget — the gates and the verification floor are the same.
 
 <p align="center">
   <img src="docs/assets/demo-gate.svg" alt="Terminal recording: a worker tries to edit a file outside the scope it was given, a PreToolUse hook denies the write and names the path, and the next edit inside the scope is permitted." width="700">
@@ -142,7 +142,7 @@ rest of this README after this table and nothing will be a surprise.
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
-| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. |
+| **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. A plan has one unless parts of the work can be built at the same time. |
 | **plan** | The one committed planning file: requirements, the cases each answers at its edges, the flows a user touches, the slices, the risks. |
 | **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
@@ -163,11 +163,11 @@ document as a whole starts at [`docs/design/`](docs/design/README.md).
 ```mermaid
 flowchart LR
     Pitch --> Plan["Plan Review"] --> Build --> Close["Round Close"] --> Verdict
-    Verdict -- FAIL --> Build
+    Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA["QA Edge Hunt"] --> Cut["Cut-List Review"] --> Ship["Ship Sign-off"] --> Retro["Retro Ownership"]
 ```
 
-**There is one workflow.** `/ship <pitch>` reads the pitch and the code and writes one `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices to build and the risks. A script refuses a plan with a requirement that leaves a kind of case unanswered, an affordance with no flow, or two independent slices sharing a file. Then each slice is built and witnessed, the evaluator grades the cases once per round, the finished work is hunted for edge cases, and it ships. A large pitch has a longer plan and more slices, not more steps.
+**There is one workflow.** `/ship <pitch>` reads the pitch and the code and writes one `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices to build and the risks. A script refuses a plan with a requirement that leaves a kind of case unanswered, an affordance with no flow, or two independent slices sharing a file. Then the work is built and witnessed (as one slice, unless parts of it can be built at the same time), the evaluator grades the cases once per round, the finished work is hunted for edge cases, and it ships. A large pitch has a longer plan, not more steps.
 
 ## What's included
 
