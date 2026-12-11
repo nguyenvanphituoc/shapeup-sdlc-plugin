@@ -12,6 +12,13 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.1 — one slice by default
+
+- Finish or close a run before upgrading. The kept snapshot moved to `refs/shapeup/<run id>/<slice>/kept`; a run opened
+  by an earlier version finds none there, so its revert restores nothing.
+- A new plan has one slice unless part of the work can be built at the same time. A plan of one slice has no partial ship.
+- After a failed round the feedback goes into the plan as cases before the builder runs again.
+
 ## To 8.0 — a run holds more of its own evidence
 
 - Verdict refuses `pass` unless the round's evaluation says PASS; a `--no-eval` run records `not-evaluated`.
