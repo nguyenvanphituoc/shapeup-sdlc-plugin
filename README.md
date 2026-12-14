@@ -5,10 +5,13 @@
 [![CI](https://github.com/nguyenvanphituoc/shapeup-sdlc-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/nguyenvanphituoc/shapeup-sdlc-plugin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-6f42c1)
+[![Live tour](https://img.shields.io/badge/Live%20tour-open-c6ff3d)](https://nguyenvanphituoc.github.io/nvptuoc-marketplace/)
 
 Your agent says it's done. It isn't. This is a [Claude Code](https://code.claude.com) plugin
 that runs a full Shape Up lifecycle — idea → pitch → build → evaluate → ship — where the
 important rules are enforced by the runtime instead of asked for in a prompt.
+
+**[Take the interactive tour →](https://nguyenvanphituoc.github.io/nvptuoc-marketplace/)** — scroll through one idea becoming a verified result.
 
 `/ship` runs the full gated loop for every pitch. A small one has a shorter plan and can take a shorter
 round budget — the gates and the verification floor are the same.
