@@ -12,6 +12,14 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.2 — checks that can fail, lessons that hold
+
+- Finish or close a run before upgrading. In an open run a slice built by the earlier version has no `proofs`, so Round Close goes to the gate agent.
+- A builder now shows each quick check failing without the behaviour it stands for. Mark a check that takes more than about a minute `runs: round` in the plan: it is left out.
+- `round.ge2` and `attempt.ge2` are no longer accepted as the class of a lesson. A rule already filed under either stays as it is and waits for you.
+- A rule an earlier version `retired` because its class came back may have been retired for another rule's failure. Set its `status` back to `active` where it still holds, or name it in `/retro --fix`.
+- New: `/retro --fix`, and `.shapeup/_feedback/<run id>.json` after each run.
+
 ## To 8.1 — one slice by default
 
 - Finish or close a run before upgrading. The kept snapshot moved to `refs/shapeup/<run id>/<slice>/kept`; a run opened

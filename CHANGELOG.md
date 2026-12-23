@@ -3,7 +3,11 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] · Slow checks once a round, and one way back from the hunt
+## [Unreleased]
+
+## [8.2.0] — 2026-12-24 · Checks that can fail, and lessons that hold
+
+- **Not yet measured.** No full run has used this version. Showing that each quick check can fail costs builder time, and whether it saves more in rounds is not known; the feedback file of a run is there to tell.
 
 - **Added.** A case may say `runs: round`: its check is slow, and runs once per round after the slices are built instead of at every attempt. A red one sends back only the slices whose cases name it.
 - **Added.** `run checks --read` says whether the recorded results still hold for the code on disk. While they do, the evaluator cites them instead of running a slow check again.
