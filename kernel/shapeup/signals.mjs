@@ -1,7 +1,7 @@
 // signals — the failure classes an order can carry, built when the order opens.
 //
 // A rule's `when.signal` names one of these. The set is derived from records the kernel or a hook already
-// wrote (the T0 trial ledger, the decision metrics, the previous verdict, the hunt result, the order's own
+// wrote (the slice-check trial ledger, the decision metrics, the previous verdict, the hunt result, the order's own
 // id) — nothing is asked of the loop or a worker, and a signal can only choose which rules LOAD: it is never
 // evidence that anything happened.
 import { readFileSync, existsSync } from "node:fs";

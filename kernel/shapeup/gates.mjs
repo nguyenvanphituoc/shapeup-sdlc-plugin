@@ -8,12 +8,12 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { appendLedger } from "../core/ledger.mjs";
 import { narrow, resolveGate } from "../core/gate.mjs";
-import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, runArgsPath, dispatchReceipts } from "./paths.mjs";
+import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, runArgsPath, dispatchReceipts, openedOrders } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS } from "./gate-ids.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
-import { runTrials } from "./state.mjs";
+import { runTrials, runGates, lastVerdict } from "./state.mjs";
 
 export { GATE_IDS };
 
@@ -25,7 +25,7 @@ export const VALID_BY_GATE = {
   "L2": ["proceed", "abort"],
   "L3": ["pass", "loop", "stop"],
   "QA": ["run", "skip"],
-  "H": ["accept-cut-list", "ship-all"],
+  "H": ["accept-cut-list", "ship-all", "fix-findings"],
   "L4": ["ship", "hold"],
   "COACH-1": ["skip", "file"],
 };
@@ -215,7 +215,7 @@ export function modelEvidence(cwd, slug) {
 const ask = (r, extra) => ({ gate: r.gate, status: "ask", source: r.source, decision: "ask", note: r.note, ...extra });
 
 /**
- * Round Close reads the T0 witness: the slices are the work and a kept green trial is what "done" means. Nothing
+ * Round Close reads the slice checks: the slices are the work and a kept green trial is what "done" means. Nothing
  * green is refused — a hundred percent of nothing proves nothing; some still red is crossed and says which.
  */
 export function roundClose(r, { cwd, slug }) {
@@ -225,7 +225,7 @@ export function roundClose(r, { cwd, slug }) {
   const { green, red } = plan && hasSlices(plan) ? sliceStates(plan, runTrials(cwd, slug)) : { green: [], red: [] };
   if (!green.length) {
     return ask(r, { refused: "proceed", unfinished_slices: red,
-      reason: `GATE L2 cannot be answered "proceed": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.` });
+      reason: `GATE L2 cannot be answered "proceed": no slice of a plan has passed its slice check, so there is nothing to evaluate. Build a slice and check it first.` });
   }
   return red.length ? { ...r, unfinished_slices: red } : r;
 }
@@ -249,6 +249,30 @@ export function verdictRule(r, { cwd, slug, round, verdict }) {
   });
 }
 
+const sentBack = (rows) => rows.filter((x) => x.gate === "H" && x.status === "ok" && x.decision === "fix-findings");
+
+/**
+ * Cut-List Review may send what the hunt found back to the build, once. The answer needs a finding to fix — one
+ * with a repro that names a requirement of the plan — a passed round to go on from, and a round left to do it in.
+ * Everything else the hunt filed is a cut or the next cycle's raw idea.
+ */
+export function fixFindingsRule(r, { cwd, slug }) {
+  if (r?.gate !== "H" || r?.status !== "ok" || r?.decision !== "fix-findings") return undefined;
+  const no = (why) => ask(r, { refused: "fix-findings", reason: `GATE H cannot be answered "fix-findings": ${why}. Answer accept-cut-list, with the finding on the list, or ship-all.` });
+  if (!slug) return no("no run is named");
+  if (sentBack(runGates(cwd, slug)).length) return no("this run already sent findings back once");
+  const last = lastVerdict(cwd, slug);
+  if (last?.verdict !== "pass") return no("the last verdict is not a pass, so there is no passed round to go on from");
+  const max = readJson(runArgsPath(cwd, slug))?.budgets?.maxRounds ?? 1;
+  if ((last.round ?? 1) >= max) return no(`round ${last.round ?? 1} of ${max} was the last one`);
+  let reqs = [];
+  try { reqs = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")).requirements.map((q) => String(q.req).trim()); } catch { /* no plan: no requirement to name */ }
+  const names = (line) => String(line ?? "").match(/REQ-\w+(?:[.-]\w+)*/g) ?? [];
+  const found = (readJson(join(resultsDir(cwd, slug), "hunt.json"))?.discoveries ?? [])
+    .filter((d) => String(d?.repro ?? "").trim() && names(d.line).some((n) => reqs.some((q) => n === q || n.startsWith(`${q}.`))));
+  return found.length ? undefined : no("the hunt filed no finding that has a repro and names a requirement of the plan");
+}
+
 const shipping = (r) => r?.gate === "L4" && r?.status === "ok" && r?.decision === "ship";
 
 /**
@@ -266,6 +290,30 @@ export function censusRule(r, { cwd, slug }) {
             `gate allows; it cannot supply the evidence that makes one allowed. Put the block to the ` +
             `PO, or run the census first.`,
   });
+}
+
+/**
+ * What ships is what was judged. A slice built after the last passing verdict was graded by nobody, whatever its own
+ * checks say, and findings sent back and not judged since are still open.
+ */
+export function judgedRule(r, { cwd, slug }) {
+  if (!shipping(r) || !slug) return undefined;
+  const no = (why) => ask(r, { refused: "ship", census: censusVerdict(cwd, slug), reason: `GATE L4 cannot be answered "ship": ${why}. Evaluate what is on disk as the next round, cross Verdict and Cut-List Review again, then resolve L4.` });
+  const last = lastVerdict(cwd, slug);
+  if (last?.verdict !== "pass") return undefined;
+  const since = (at) => Date.parse(at ?? "") > Date.parse(last.at ?? "");
+  const back = sentBack(runGates(cwd, slug)).at(-1);
+  if (back && since(back.at)) return no("Cut-List Review sent findings back to the build and no round has been judged since");
+  const kept = runTrials(cwd, slug).filter((t) => since(t.at) && (t.status === "kept" || t.status === "rebased")).map((t) => t.scope_id);
+  const runId = readRunId(cwd, slug);
+  let opened = [];
+  try {
+    opened = readFileSync(openedOrders(cwd, slug), "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
+      .filter((o) => o && since(o.opened_at)).map((o) => readJson(join(ordersDir(cwd, slug), `${String(o.order_id).split("/")[1]}.json`)))
+      .filter((o) => o?.worker === "task-executor" && (!runId || !o.run_id || o.run_id === runId)).map((o) => o.payload?.slice ?? o.order_id);
+  } catch { /* nothing was opened */ }
+  const built = [...new Set([...kept, ...opened])];
+  return built.length ? no(`${built.join(", ")} was built after round ${last.round ?? 1} passed, and nobody judged that code`) : undefined;
 }
 
 /** Ship Sign-off refuses a `ship` over a QA hunt the run owed and never paid. */
@@ -318,7 +366,7 @@ export function retroRule(r, { cwd, slug }) {
   return { ...r, candidates: kept.map((c) => c.id), dropped_candidates: dropped };
 }
 
-export const RULES = [roundClose, verdictRule, censusRule, qaRule, modelRule, retroRule];
+export const RULES = [roundClose, verdictRule, fixFindingsRule, censusRule, qaRule, judgedRule, modelRule, retroRule];
 
 /** Narrow a resolved gate answer to what the run's own evidence supports. */
 export const narrowToEvidence = (r, cwd, slug, crossing = {}) => narrow(r, RULES, { cwd, slug, ...crossing });

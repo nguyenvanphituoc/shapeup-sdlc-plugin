@@ -1,4 +1,4 @@
-// T0, executed: the witness that runs a scope's fixtures and re-hashes what it cites.
+// The slice check, executed: the witness that runs a scope's fixtures and re-hashes what it cites.
 //
 // Everything here goes through the shipped command against a real git work tree, because the
 // ratchet acts on the tree and a fixture-less unit of it proves nothing. The questions, in order:

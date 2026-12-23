@@ -1,8 +1,8 @@
-// ratchet — `keep(commit)` and `revert(commit)` for the T0 attempt loop.
+// ratchet — `keep(commit)` and `revert(commit)` for the slice-check attempt loop.
 //
 // WHY THIS FILE EXISTS.
 //
-// The attempt loop branched a red T0 two ways, and only one of them reverted anything:
+// The attempt loop branched a red slice check two ways, and only one of them reverted anything:
 //
 //   • a trial that scored worse than the incumbent → `git stash push -u`;
 //   • a red on the scope's OWN fixtures → "loop to the next attempt", and no revert at all.
@@ -11,7 +11,7 @@
 // from code it did not write, cannot see the history of, and is told about only through error
 // strings. The paper's `revert(commit)` is the MORE COMMON branch, and it was the absent one.
 //
-// Under a ratchet there is one rule for both (see ``harness verify t0`` → `decideStatus`): keep the tree
+// Under a ratchet there is one rule for both (see ``harness verify slice`` → `decideStatus`): keep the tree
 // when the score strictly improved, restore the last kept tree when it did not.
 //
 // NO COMMITS ON THE BRANCH UNDER TEST. The harness's standing convention is that it never writes
@@ -25,16 +25,20 @@
 // take a snapshot would get the whole mechanism disabled, which costs more than it saves.
 
 import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 
 /**
  * Run one git subcommand, capturing its outcome. Never throws.
  * @param {string[]} argv - Git arguments (without the leading "git").
  * @param {string} cwd - Repository working directory.
+ * @param {object} [env] - Extra environment variables.
  * @returns {{ok:boolean, stdout:string, stderr:string, status:(number|null)}} Trimmed output and
  *   the exit status; `ok` is true only on status 0.
  */
-function git(argv, cwd) {
-  const r = spawnSync("git", argv, { cwd, encoding: "utf8", timeout: 60_000 });
+function git(argv, cwd, env) {
+  const r = spawnSync("git", argv, { cwd, encoding: "utf8", timeout: 60_000, ...(env ? { env: { ...process.env, ...env } } : {}) });
   return {
     ok: r.status === 0,
     stdout: (r.stdout || "").trim(),
@@ -60,6 +64,27 @@ export function keptRef(scopeId, refNamespace) {
  */
 export function isRepo(cwd) {
   return git(["rev-parse", "--is-inside-work-tree"], cwd).stdout === "true";
+}
+
+/**
+ * One id for the files on disk right now, untracked ones included and ignored ones not: two equal ids are the
+ * same code. Built in a throwaway index, so the user's own index and tree are never touched.
+ *
+ * @param {string} cwd - Repository working directory.
+ * @param {string[]} [exclude=[]] - Folders whose content is not the code (the workflow's own files).
+ * @returns {(string|null)} The id, or null when git cannot answer: unknown is never "unchanged".
+ */
+export function treeId(cwd, exclude = []) {
+  if (!isRepo(cwd)) return null;
+  const dir = mkdtempSync(join(tmpdir(), "tree-id-"));
+  try {
+    const env = { GIT_INDEX_FILE: join(dir, "index") };
+    const own = resolve(cwd, git(["rev-parse", "--git-path", "index"], cwd).stdout);
+    if (existsSync(own)) copyFileSync(own, env.GIT_INDEX_FILE);
+    if (!git(["add", "-A", "--", "."], cwd, env).ok) return null;
+    if (exclude.length && !git(["rm", "-r", "-q", "-f", "--cached", "--ignore-unmatch", "--", ...exclude], cwd, env).ok) return null;
+    return git(["write-tree"], cwd, env).stdout || null;
+  } catch { return null; } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 /**

@@ -2,7 +2,7 @@
 //
 // A candidate rule is the reflector's proposal. It is worth filing only if the failure class it targets
 // really happened, and the only evidence that counts is a row in a ledger the kernel or a hook wrote: the
-// metrics the guard appends, the T0 trial ledger, the gate ledger, the dispatch receipts. Each citation
+// metrics the guard appends, the slice-check trial ledger, the gate ledger, the dispatch receipts. Each citation
 // names a ledger and the digest of one of its rows; the resolver reads the ledger again and recomputes the
 // digest, so a row that was edited, or never written, matches nothing. The pitch, a web page, the discovery
 // ledger and the decision log may support a candidate and can never be the reason for one.

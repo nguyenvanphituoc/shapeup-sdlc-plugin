@@ -3,7 +3,8 @@
 //
 //   harness.mjs run report --slug <slug>        each step that ran, its cost, and whether it changed anything
 //   harness.mjs run status --slug <slug>        the head of the decision log, the gates crossed, a person's override
-//   harness.mjs run checks --slug <slug> --round <n>   the profile's `round_checks`, once, over the whole tree
+//   harness.mjs run checks --slug <slug> --round <n>   the profile's `round_checks` and the plan's slow checks, once a round
+//   harness.mjs run checks --slug <slug> --round <n> --read   run nothing: say whether the recorded results still hold
 //   harness.mjs run setup  --slug <slug>        the profile's `setup_probe`, once; a failure refuses the run
 //   harness.mjs run warm   --slug <slug> [--stop]  serve the app once (`serve_cmd`, ready when `ready_probe` exits 0)
 //
@@ -14,7 +15,7 @@ import { spawnSync, spawn } from "node:child_process";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
 import { runFixtures, commandEvidence } from "./core/t0.mjs";
-import { roundChecks, roundRecord } from "./shapeup/state.mjs";
+import { roundChecks, onceARound, codeId, roundEvidence, roundRecord } from "./shapeup/state.mjs";
 import { projectProfile, dispatchReceipts, receipt, localRoot, gates as gatesLedger, readRunId, trials as trialsPath, resultsDir } from "./shapeup/paths.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
@@ -28,7 +29,7 @@ const jsonl = (p) => { try { return readFileSync(p, "utf8").split("\n").filter(B
 /**
  * One row per step the run took, and whether it changed anything — read off the ledgers, never remembered.
  * A gate changed the run when something other than the kernel answered it AND the answer differs from the default;
- * T0 changed it when it reverted an attempt; the evaluator when it failed a round; a dispatch carries its minutes and tokens.
+ * a slice check changed it when it reverted an attempt; the evaluator when it failed a round; a dispatch carries its minutes and tokens.
  */
 export function report(cwd, slug) {
   const runId = readRunId(cwd, slug);
@@ -40,7 +41,7 @@ export function report(cwd, slug) {
     rows.push({ step: `gate ${g.gate}${g.round && ["L2", "L3"].includes(g.gate) ? ` r${g.round}` : ""}`, by: g.source, minutes: null, tokens: null, changed, evidence: `gates.jsonl: ${g.decision}` });
   }
   const t = jsonl(trialsPath(cwd, slug)).filter(mine);
-  if (t.length) rows.push({ step: "T0 witness", by: "kernel", minutes: +(t.reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 60000).toFixed(1), tokens: 0,
+  if (t.length) rows.push({ step: "slice checks", by: "kernel", minutes: +(t.reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 60000).toFixed(1), tokens: 0,
     changed: t.some((r) => r.status === "reverted") ? "yes" : "no", evidence: `trials.jsonl: ${t.length} attempt(s), ${t.filter((r) => r.status === "reverted").length} reverted${t.some((r) => r.flaky) ? ", flaky fixture" : ""}` });
   const stops = jsonl(dispatchReceipts(cwd, slug)).filter(mine).filter((r) => r.usage && (r.usage.duration_ms || r.usage.tokens_total));
   const failed = jsonl(gatesLedger(cwd, slug)).some((g) => g.gate === "L3" && g.verdict === "fail");
@@ -98,12 +99,22 @@ function timeline(cwd, slug, mine) {
   return { phases: phases.map((x) => ({ phase: x.phase, minutes: +x.minutes.toFixed(1) })), total_minutes };
 }
 
-/** Run the profile's `round_checks` once each and record how they came out; a red one is run again, as in T0. */
+/**
+ * Run once each what a round runs once — the profile's `round_checks`, then the plan's slow checks — and record how
+ * they came out; a red one is run again, as in a slice check. A red whole-tree check already fails the round, so the
+ * slow ones are not paid for. The record names the code it is about, unless the checks themselves changed it.
+ */
 export function runRoundChecks(cwd, slug, round) {
-  const declared = roundChecks(cwd, slug);
-  if (!declared.length) return { ok: true, ran: false };
-  const { results } = runFixtures(declared, cwd);
-  const record = { run_id: readRunId(cwd, slug), round, results: results.map(commandEvidence), pass: results.every((r) => r.pass) };
+  const all = onceARound(cwd, slug);
+  if (!all.length) return { ok: true, ran: false };
+  const wide = roundChecks(cwd, slug);
+  const slow = all.filter((c) => !wide.includes(c));
+  const code = codeId(cwd);
+  const first = runFixtures(wide, cwd).results;
+  const skipped = first.every((r) => r.pass) ? [] : slow;
+  const results = [...first, ...(skipped.length ? [] : runFixtures(slow, cwd).results)];
+  const record = { run_id: readRunId(cwd, slug), round, results: results.map(commandEvidence), pass: results.every((r) => r.pass),
+    code: code && code === codeId(cwd) ? code : null, ...(skipped.length ? { not_run: skipped } : {}) };
   record.at = new Date().toISOString();
   const file = roundRecord(cwd, slug, round);
   mkdirSync(dirname(file), { recursive: true });
@@ -145,10 +156,10 @@ export function warm(cwd, slug, action, { waitMs = 30000 } = {}) {
 }
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs run <report|status|checks|setup|warm> --slug <slug> [--round <n>] [--stop] [--cwd <dir>]",
+  usage: "harness.mjs run <report|status|checks|setup|warm> --slug <slug> [--round <n>] [--read] [--stop] [--cwd <dir>]",
   _: { arity: 1, max: 1, name: "report | status | checks | setup | warm" },
   round: { type: "int", min: 1 },
-  cwd: { type: "path" }, slug: { type: "str", required: true }, stop: { type: "flag" },
+  cwd: { type: "path" }, slug: { type: "str", required: true }, stop: { type: "flag" }, read: { type: "flag" },
 };
 
 const out = (obj, code = 0) => { console.log(JSON.stringify(obj, null, 2)); process.exit(code); };
@@ -158,6 +169,10 @@ export function cli(rawArgv) {
   const cwd = args.cwd || process.cwd();
   const verb = args._[0];
   const slug = args.slug;
+  if (verb === "checks" && args.read) {
+    const { holds, reason, record } = roundEvidence(cwd, slug, args.round ?? 1);
+    out({ ok: holds, reason, results: holds ? record.results : [] }, holds ? 0 : 1);
+  }
   if (verb === "checks") { const r = runRoundChecks(cwd, slug, args.round ?? 1); out(r, r.ok ? 0 : 1); }
   if (verb === "setup") { const r = setupProbe(cwd, slug); out(r, r.ok ? 0 : 1); }
   if (verb === "warm") { const r = warm(cwd, slug, args.stop ? "stop" : "start"); out(r, r.ok ? 0 : 1); }

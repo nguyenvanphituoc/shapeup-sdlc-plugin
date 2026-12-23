@@ -20,7 +20,7 @@ session drives.
 | Problem in unmanaged agent coding | What the harness does instead |
 |---|---|
 | The agent that writes the code also decides it's correct. | A dedicated `spec-evaluator` — skeptical by default, absence of evidence is a FAIL — runs exactly once per round, after the round's slices are built. Single judge, never the builder. |
-| "It works" is a claim, not a fact. | A slice counts as built only on a **T0** artifact: its checks, run by the kernel and hashed, which the verdict cites. |
+| "It works" is a claim, not a fact. | A slice counts as built only on a **slice check**: its quick checks, run by the kernel and hashed, which the verdict cites. |
 | A stuck agent either loops forever or silently gives up. | A **two-level circuit breaker**: an outer round budget and an inner per-slice attempt budget. An exhausted slice is queued as a proposal at the Cut-List Review and never loops silently; the slices that are green still ship. |
 | Parallel work steps on itself. | Each slice gets a write-whitelisted file substrate, mechanically enforced by a `PreToolUse` hook — one slice's builder cannot edit another's files. |
 | Lessons learned in one sprint evaporate by the next. | A run's own lessons and the PO's feedback are filed, by the Retro Ownership gate, into a committed **knowledge base** that the relevant skill reads back on its next run — team-shared on `git pull`, not trapped in one session. |

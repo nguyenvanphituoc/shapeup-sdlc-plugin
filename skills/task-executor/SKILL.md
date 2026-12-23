@@ -1,6 +1,6 @@
 ---
 name: task-executor
-description: "Use this skill whenever a user wants to build one slice of a feature's plan — implement it, make its cases pass, and report evidence. Triggers on: \"build slice S1\", \"implement this slice\", \"execute the next slice\", or a `--order` dispatch from the `/ship` loop. Standalone it builds ONE slice; a whole feature (every slice, T0, the round) is `/ship`, never a chain of standalone calls. Implements exactly what the cases say — minimum code, surgical diffs, verified observable outcomes."
+description: "Use this skill whenever a user wants to build one slice of a feature's plan — implement it, make its cases pass, and report evidence. Triggers on: \"build slice S1\", \"implement this slice\", \"execute the next slice\", or a `--order` dispatch from the `/ship` loop. Standalone it builds ONE slice; a whole feature (every slice, the slice check, the round) is `/ship`, never a chain of standalone calls. Implements exactly what the cases say — minimum code, surgical diffs, verified observable outcomes."
 ---
 
 # Task Executor (pure worker)
@@ -42,14 +42,16 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 PLAN       read the plan and the code from disk, never from memory; surface every assumption
 IMPLEMENT  one case at a time: say the minimum code needed, write it inside the substrate,
            observe the outcome the case expects, record the evidence
-WITNESS    `node "<kernel>" verify t0 <plan> --slice <id> --round <R> --attempt <A> --no-ratchet`, once
+PROVE      each case by its own check, once, when its code is written
 REPORT     write the WorkResult — the only thing the pipeline reads back
 ```
 
 A choice the plan leaves open (naming, error text, order of validation, defaults) goes in `assumptions[]`. Two
 equally valid readings of a case are a real ambiguity: escalate it. Check a change with the narrowest command;
-never poll with `until … sleep`. Do not run the project's whole-tree commands (lint, typecheck, the full suite): the
-loop runs them once per round, after every slice.
+never poll with `until … sleep`. Do not run the slice's whole set of checks before you
+return, nor the project's whole-tree commands (lint, typecheck, the full suite): the loop runs the first after your result and the
+second once per round. **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
+`assumptions[]` that you did not run it. Run it only when it is what you are fixing or when your slice writes the script itself.
 
 **Write and change files with the Write and Edit tools**, never `cat > file <<EOF` or `tee`: the write fence sees
 the tools, a heredoc goes round it (and is refused while your order is live), and a long file typed into a shell
@@ -140,7 +142,7 @@ you do not edit the plan, the ledger or any file outside your substrate.
 
 ## Checklist
 
-- [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`
+- [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`; a slow one you left to the round is named in `assumptions[]`
 - [ ] Every file written is in the substrate
 - [ ] No hardcoded data standing in for a real call; no unused symbol left by your change
 - [ ] The result validates and its path was printed

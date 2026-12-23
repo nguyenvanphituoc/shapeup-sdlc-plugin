@@ -29,9 +29,12 @@ const ANSWERS = {
   },
   L2: (cwd, slug, { round }) => {
     const state = buildState(cwd, slug, round);
-    if (state === null) return { needs: "there is no sliced plan to read T0 against" };
+    if (state === null) return { needs: "there is no sliced plan to read the slice checks against" };
     const left = [...state.ready.map((r) => r.slice), ...state.waiting, ...state.exhausted];
     if (left.length) return { needs: `slices not done in round ${round}: ${left.join(", ")}` };
+    // A later round exists to fix something. One that built nothing (feedback that never became a case) would be judged
+    // over the code the last round already had.
+    if (round > 1 && !runTrials(cwd, slug).some((t) => t.round === round)) return { needs: `nothing was built in round ${round}: what it was opened to fix is not a case of the plan` };
     const shared = roundChecksProblem(cwd, slug, round);
     return shared ? { needs: shared } : { decision: "proceed", note: `every slice is built and witnessed for round ${round}` };
   },
@@ -90,7 +93,8 @@ const ANSWERS = {
   },
   "COACH-1": (cwd, slug) => {
     const spent = runTrials(cwd, slug).some((t) => t.status === "reverted" || t.status === "crash" || t.attempt > 1)
-      || runGates(cwd, slug).some((r) => r.gate === "L3" && r.status === "ok" && (r.decision === "loop" || r.decision === "stop"));
+      || runGates(cwd, slug).some((r) => r.gate === "L3" && r.status === "ok" && (r.decision === "loop" || r.decision === "stop"))
+      || runGates(cwd, slug).some((r) => r.gate === "H" && r.status === "ok" && r.decision === "fix-findings");
     return spent ? { needs: "an attempt was spent or a round failed: there may be a lesson" } : { decision: "skip", note: "no attempt was spent and no round failed" };
   },
 };

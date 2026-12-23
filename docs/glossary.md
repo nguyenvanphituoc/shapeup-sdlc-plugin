@@ -9,7 +9,8 @@ vocabulary you only need if you are extending the harness rather than running it
 | Term | In plain English |
 |---|---|
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
-| **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
+| **slice check** | The kernel's own run of a slice's quick checks, after each build attempt. A slice counts as built only when it passes. It writes an artifact to disk that the evaluator must cite. Earlier versions called it the slice check: the folder `t0/`, the `t0_*` fields and the `t0.*` signals keep that name. |
+| **slow check** | A case's check that builds an app or drives a device. The plan marks it `runs: round`, and it runs once per round instead of at every attempt. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
 | **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. A plan has one unless parts of the work can be built at the same time. |
 | **plan** | The one committed planning file: requirements, cases, flows, slices, risks. |
@@ -50,7 +51,7 @@ mechanically true rather than aspirational.
 | **pure worker** | A skill containing craft only, with zero pipeline knowledge — it cannot know or care where it sits in a run. |
 | **zero-memory handoff** | Each build attempt is a fresh subagent that sees only what the order put in the envelope, never prior chat. |
 | **slice disjointness** | Two slices that do not depend on each other share no file — what makes parallel building safe. `plan check` refuses otherwise. |
-| **circuit breaker** | Two nested retry budgets — an outer one on rounds, an inner one on per-slice T0 attempts. An exhausted slice queues a cut proposal rather than blocking the round; every other exhaustion routes to the ship gate so whatever is green still ships. |
+| **circuit breaker** | Two nested retry budgets — an outer one on rounds, an inner one on per-slice build attempts. An exhausted slice queues a cut proposal rather than blocking the round; every other exhaustion routes to the ship gate so whatever is green still ships. |
 | **discovered task** | Anything found mid-run that is not in the plan. It goes to the ledger, never silently into the build. |
 | **knowledge base** | Committed rule files, one rule per file under `shapeup/knowledge-base/rules/<reader>/`, written by `/retro` from your feedback (or by a run reflecting on itself, on probation until later runs show the rule worked) (or by `/retro --scan` from the project on disk, or `/retro --research <stack>` from the platform's official documentation, every rule confirmed by you), chosen by the kernel for each order and read by the two coachable workers (`task-executor`, `qa-edge-hunter`), by the planning step at each plan step, and by the loop and the gate agent for the loop's own rules. Guidance only: it never decides a gate. |
 

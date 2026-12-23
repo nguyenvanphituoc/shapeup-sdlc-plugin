@@ -1,6 +1,6 @@
 // The core, driven by a second workflow: a toy profile with its own root names, ref namespace, gates,
 // evidence rule, contract layout and fixtures runs the receipt, the hook runtime, the gate resolver and
-// the T0 ratchet end to end. Everything it imports is under kernel/core/ — if the core needed one more
+// the slice-check ratchet end to end. Everything it imports is under kernel/core/ — if the core needed one more
 // Shape Up fact to do this, the run below would fail, and the fact would belong in the profile.
 //
 // Still Shape Up's own, because they carry its rules rather than a mechanism: what its receipt holds and the
@@ -65,7 +65,7 @@ export async function run(ctx) {
     const dr = TRACE.dispatchReceipts(cwd, "feat");
     check(appendLedger(dr, { run_id: runId, order_id: "feat/o1", skill_invoked: "toy-worker", usage: { model: "toy-1" } }) && dr.includes(".toy-local") && JSON.parse(slurp(dr).trim()).skill_invoked === "toy-worker", "a dispatch receipt is appended under the toy's own run trace, one row per dispatch");
 
-    section("core — the T0 ratchet keeps a strictly better attempt and rolls a worse one back");
+    section("core — the slice-check ratchet keeps a strictly better attempt and rolls a worse one back");
     put(cwd, "src/a.txt", "seed\n");
     put(cwd, ".gitignore", ".toy-local/\n");
     sh("git", ["add", "-A"]); sh("git", ["commit", "-q", "-m", "seed"]);

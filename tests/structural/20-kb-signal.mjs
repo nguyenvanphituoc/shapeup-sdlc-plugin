@@ -12,7 +12,7 @@ export async function run(ctx) {
   const rule = (id, body, when) => kb.renderRule({ id, reader: "task-executor", kind: "guide", when, status: "active" }, body);
   const SLUG = "w";
 
-  section("kb signal — a fix order after a T0 regression loads the rule written for it, and an execute order does not");
+  section("kb signal — a fix order after a slice-check regression loads the rule written for it, and an execute order does not");
   const s = scratch("kbsig", { git: true });
   try {
     const cwd = s.dir;

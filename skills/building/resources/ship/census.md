@@ -17,7 +17,7 @@ I imagined" is not a reason to keep building. You propose; the gate agent decide
 ```
 1. The loop ended well (a PASS, or a not-evaluated round) and QA is done — the normal stop.
 2. The outer breaker tripped: `maxRounds` spent — slices may still be open.
-3. A slice exhausted its `attemptBudget` without a green T0 — you recorded it as a proposal; it is judged here
+3. A slice exhausted its `attemptBudget` without a green slice check — you recorded it as a proposal; it is judged here
    instead of blocking the round.
 ```
 
@@ -35,12 +35,14 @@ Gather every open item into one list before judging any of them. A partial view 
 |---|---|---|
 | "no slice owns X" / "X is slice Y's" | the `files` column of `<spec>plan.md`'s Slices | Ownership is what the plan says. A path no slice lists is an unowned seam; a listed file that is not on disk is owned but never written. |
 | a requirement the run never showed working | `<spec>plan.md`'s Requirements and Cases, and the verdict's criteria | A requirement with no passing case is a census item carrying its source clause. One cut under Risks is an answer already given, not an item. |
-| "slice S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the slice's attempts that have a dispatch receipt AND a result. A compiled order and a T0 verdict are both writable by the slice being judged, so neither counts alone. |
+| "slice S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the slice's attempts that have a dispatch receipt AND a result. A compiled order and a slice-check verdict are both writable by the slice being judged, so neither counts alone. |
 
 Then collect, from the run's own records:
 
 - Unresolved slices (breaker cases): every slice not green when the budget ran out, **carry candidates** with their last digested errors.
 - QA findings: `.shapeup/<slug>/qa/` report when present — all `~` by default.
+  One with a repro that breaks a requirement of the plan is marked `could go back`, while a round is left and none went back yet:
+  the gate agent may answer `fix-findings` instead of cutting it.
 - Discovered-ledger entries still open (`.shapeup/<slug>/discovery/ledger.md`, `[+]` / `~` unresolved).
 - Requirements with no PASS evidence (above).
 
@@ -63,8 +65,8 @@ Carry candidates        : [slices not green, or out of attempts]
 2. For each MUST-HAVE: "with this item cut or carried, is the shipped product still strictly better than the
    baseline for the pitch's core problem?"
    - YES → safe to cut or carry; it is a cut-list candidate anyway (the gate agent is still asked).
-   - NO → this item blocks shipping as it stands and is **not hammer-cuttable**. Fix it now (one more focused
-     attempt, not a full extra round) or the run genuinely fails the appetite: say so, do not ship anyway.
+   - NO → this item blocks shipping as it stands and is **not hammer-cuttable**. It goes back as a new round (`fix-findings`,
+     when it is a finding and a round is left), never as an edit nobody judges, or the run genuinely fails the appetite: say so, do not ship anyway.
 3. NICE-TO-HAVE items never block; they are cut-list candidates by construction.
 
 ## Cut list and verdict

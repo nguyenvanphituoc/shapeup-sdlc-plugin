@@ -19,7 +19,7 @@
 //   harness.mjs init run --slug <slug> --intake-file <path> [options]
 //
 //   --max-rounds N        outer breaker, rounds of build + evaluate     (default 3)
-//   --attempts N          inner breaker, T0 attempts per scope          (default 5)
+//   --attempts N          inner breaker, build attempts per scope          (default 5)
 //   --exec-model/--eval-model/--qa-model <m>   role -> model (flag, then SHAPEUP_<ROLE>_MODEL, then sonnet)
 //   --no-eval --no-qa --parallel-scopes N
 //   --force               re-open over a run that is already open

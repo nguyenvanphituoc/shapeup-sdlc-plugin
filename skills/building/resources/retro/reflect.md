@@ -11,7 +11,7 @@ This runs at every ending a run reaches — `shipped`, `escalated` and `aborted`
 A run that failed is the one with the most to teach, and the close retires the fence and the pointer this step needs.
 
 1. **Read the run's own facts.** `K kb evidence --slug <slug>` lists the failure classes the run really had and the rows
-   of the ledgers the kernel or a hook wrote (the guard's metrics, the T0 trial ledger, the gate ledger) with the digest to
+   of the ledgers the kernel or a hook wrote (the guard's metrics, the slice-check trial ledger, the gate ledger) with the digest to
    cite each by. Nothing else is evidence: the discovery ledger, a QA finding and the decision log may *support* a lesson, and
    the pitch and anything fetched from the web are never the reason for one.
 2. **Write the candidates** to `<run>/learning/candidates.json`, one per lesson, no more than the run has evidence for:

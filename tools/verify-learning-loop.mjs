@@ -5,7 +5,7 @@
 // a consumer would have, with the plugin somewhere else.
 //
 // Two runs, one ending in `shipped` and one in `escalated`; each must leave: a rule chosen onto an order and onto its
-// dispatch receipt, the guard's pathology row and a T0 trial the lesson cites, a Retro Ownership row answered by
+// dispatch receipt, the guard's pathology row and a slice-check trial the lesson cites, a Retro Ownership row answered by
 // `agent:gate-agent` and not narrowed, a rule filed on probation and a defect in the register through `kb apply`, the
 // table clean under lint, and a cross-run index row written by the close.
 //
@@ -63,7 +63,7 @@ for (const ending of ["shipped", "escalated"]) {
   const metricsRow = jl(`.shapeup/metrics/${(process.env.HOSTNAME || "local")}.jsonl`).filter((r) => r.slug === slug).at(-1);
   check(w.out?.hookSpecificOutput?.permissionDecision === "deny" && metricsRow?.pathology === "PA3", "a write outside the substrate is denied and the guard records PA3");
 
-  // T0: a regression, through the real verb.
+  // The slice check: a regression, through the real verb.
   const contract = put(`shapeup/${slug}/scopes/sc-a.json`, { schema_version: 1, scope_id: "sc-a", allowed_file_substrate: ["src/**"], e2e_verification_fixtures: ["node -e \"process.exit(0)\"", "node -e \"process.exit(0)\""] });
   K(["verify", "t0", contract, "--round", "1", "--attempt", "1", "--out", join(proj, `.shapeup/${slug}`)]);
   put(`shapeup/${slug}/scopes/sc-a.json`, { schema_version: 1, scope_id: "sc-a", allowed_file_substrate: ["src/**"], e2e_verification_fixtures: ["node -e \"process.exit(0)\"", "node -e \"process.exit(1)\""] });

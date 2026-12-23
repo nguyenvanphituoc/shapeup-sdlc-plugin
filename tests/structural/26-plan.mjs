@@ -49,6 +49,10 @@ entry_point: index.mjs
 | float drift | accepted: tests compare exact halves | |
 `;
 
+// The good plan with a `runs` cell on the one runnable case of REQ-2, and on every check of REQ-1.
+const RUNS = (cell) => GOOD.replace("| case | req | kind | given | expect | check |\n|---|---|---|---|---|---|", "| case | req | kind | given | expect | check | runs |\n|---|---|---|---|---|---|---|")
+  .replace("node --test b.test.mjs |", `node --test b.test.mjs | ${cell} |`);
+
 // Two slices, S2 waiting on S1, with checks a scratch project can really run.
 const SLICED = GOOD.replaceAll("node --test a.test.mjs", "test -f a.mjs").replaceAll("node --test b.test.mjs", "test -f b.mjs");
 
@@ -91,6 +95,8 @@ export async function run(ctx) {
     "flow-slice": swap("| lerp | S2 |", "| lerp | S9 |"),
     "flow-affordance": GOOD,
     "case-round-check": GOOD,
+    "case-runs": RUNS("sometimes"),
+    "slice-quick-check": RUNS("round"),
     "tier": swap("# Plan", "# Plan for TASK-001"),
   };
   section("plan — each rule goes red on a plan broken that way");
@@ -98,6 +104,7 @@ export async function run(ctx) {
     const inputs = rule === "flow-affordance" ? { breadboard: "U1 and U2" } : rule === "case-round-check" ? { roundChecks: ["node --test a.test.mjs"] } : {};
     check(rules(md, inputs).includes(rule), `${rule} is reported`);
   }
+  check(rules(RUNS("").replace("| 5 | node --test a.test.mjs |", "| 5 | node --test a.test.mjs | round |")).includes("case-runs"), "one command marked slow in one case and not in another is refused");
   const named = [...new Set([...readFileSync(join(ROOT, "kernel/shapeup/plan.mjs"), "utf8").matchAll(/bad\("([a-z-]+)"/g)].map((m) => m[1]))];
   const unproven = named.filter((r) => !(r in BROKEN));
   check(named.length >= 20 && unproven.length === 0, `every rule the checker names has a broken plan here${unproven.length ? `: ${unproven.join(", ")}` : ""}`);
@@ -135,7 +142,7 @@ export async function run(ctx) {
     check(auto().status === 0, "with every runnable case graded PASS it will");
   } finally { v.done(); }
 
-  section("plan — T0, the order and Round Close work one slice at a time");
+  section("plan — the slice check, the order and Round Close work one slice at a time");
   const w = scratch("slices", { git: true });
   try {
     const cwd = w.dir;
@@ -149,7 +156,7 @@ export async function run(ctx) {
       return kernel(ROOT, ["order", "open", "--slug", "w", "--order", p, "--cwd", cwd], { cwd });
     };
 
-    check(t0([]).status === 2 && /--slice/.test(t0([]).err), "T0 over a sliced plan needs the slice named");
+    check(t0([]).status === 2 && /--slice/.test(t0([]).err), "the slice check over a sliced plan needs the slice named");
     check(t0(["--slice", "S9"]).status === 2, "and refuses a slice the plan does not have");
     check(gate().status === 4, "Round Close refuses proceed while no slice is green, with no board anywhere");
     let r = open(null, ["a.mjs"]);
@@ -163,14 +170,14 @@ export async function run(ctx) {
     put(cwd, "a.mjs", "export const a = 1;\n");
     const green = t0(["--slice", "S1"]);
     const row = () => slurp(join(cwd, ".shapeup/w/t0/trials.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
-    check(green.status === 0 && row().scope_id === "S1" && row().score.fixtures_total === 1, "T0 runs only the slice's checks and files its trial under the slice's id");
+    check(green.status === 0 && row().scope_id === "S1" && row().score.fixtures_total === 1, "the slice check runs only the slice's checks and files its trial under the slice's id");
     check(open("S2", ["b.mjs"]).status === 0, "with S1 green, S2 opens");
     const g = gate();
     const crossed = slurp(join(cwd, ".shapeup/w/gates.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
     check(g.status === 0 && /not green: S2/.test(crossed.note ?? ""), "Round Close crosses over an unfinished slice and the row says which");
 
     put(cwd, "shapeup/w/plan.md", SLICED.replace("[b.mjs, b.test.mjs] | [S1]", "[a.mjs, b.mjs] | "));
-    check(t0(["--slice", "S1"]).status === 2 && open("S1", ["a.mjs"]).status === 1, "two independent slices sharing a file: neither T0 nor the order accepts the plan");
+    check(t0(["--slice", "S1"]).status === 2 && open("S1", ["a.mjs"]).status === 1, "two independent slices sharing a file: neither the slice check nor the order accepts the plan");
   } finally { w.done(); }
 
   section("plan — the build loop: what a round still has to build, and what the kernel will not answer over a FAIL");

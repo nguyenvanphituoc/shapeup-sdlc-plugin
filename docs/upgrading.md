@@ -100,7 +100,7 @@ what changes is the command surface and what the runtime still checks.
 **Removed kernel commands** — any script, CI step or note of yours that names one will fail:
 `compile`, `reduce ingest`, `reduce board`, `reduce ship`, `reduce hill`, `verify spec`, `verify build`,
 `verify budget`, `verify dispatch`, `probe resume | next | eval | owner | attempts | hunt | leg | requirements | t0 | digest`,
-and `init fit`. **Kept:** `verify t0 | envelope | skills`, `gate`, `init run`. **Added:** `order open | close`, which arms and retires the
+and `init fit`. **Kept:** `verify slice | envelope | skills`, `gate`, `init run`. **Added:** `order open | close`, which arms and retires the
 write fence.
 
 **Removed with them:** the `hill-chart` skill and the `/hill` command (their only writer was the removed hill
@@ -111,7 +111,7 @@ written; the run's ending is `close.json`.
 
 **What the runtime no longer checks** is stated in `AGENTS.md`: spec lint at the board review, single-writer
 ingest with its send-back-once refusals, the attested-attempt census, the round build gate, and the ship-report
-generator are now the loop's discipline. The write fence, the dispatch receipts, the T0 witness, the gate
+generator are now the loop's discipline. The write fence, the dispatch receipts, the slice check, the gate
 resolver and the envelope check are unchanged in what they refuse.
 
 ## Running it

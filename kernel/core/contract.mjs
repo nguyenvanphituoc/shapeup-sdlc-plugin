@@ -408,7 +408,7 @@ export function parseContract(md, spec) {
   //
   // instead of a frontmatter key produces a contract where that field is simply `undefined`, and
   // every reader downstream treats it as "not declared". Measured: an architect did exactly this,
-  // the fixtures reached `verify t0` as `undefined`, and six scopes were certified T0-green having
+  // the fixtures reached `verify slice` as `undefined`, and six scopes were certified green having
   // executed nothing — while the substrate list beside it, written as a frontmatter block list,
   // parsed perfectly. One field silently vanished between the writer and the reader.
   //

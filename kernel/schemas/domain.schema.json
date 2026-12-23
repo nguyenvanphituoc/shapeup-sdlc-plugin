@@ -175,7 +175,7 @@
     "AegisTriple": {
       "description": "One digested failure — the failure digester distills raw build/test/Playwright logs into these so the next attempt gets a few lines of signal instead of a stack-trace dump. Appears as T0Artifact.discovered_tasks[] (red attempts) and as WorkOrder payload.digested_errors[] (the next attempt's starting bug list).",
       "x-tier": "EMBEDDED",
-      "x-writer": "the failure digester, called by harness verify t0 (regex pass only)",
+      "x-writer": "the failure digester, called by harness verify slice (regex pass only)",
       "type": "object",
       "properties": {
         "file": {
@@ -242,7 +242,7 @@
       "x-tier": "SHARED",
       "x-location": "a row of shapeup/<slug>/plan.md's Slices, or a standalone contract file",
       "x-writer": "the loop's plan activity",
-      "x-readers": "the loop, sandbox-guard hook, harness verify t0, the loop's planning read-back, spec-evaluator, the stop census, the loop",
+      "x-readers": "the loop, sandbox-guard hook, harness verify slice, the loop's planning read-back, spec-evaluator, the stop census, the loop",
       "type": "object",
       "required": [
         "scope_id"
@@ -250,7 +250,7 @@
       "properties": {
         "scope_id": {
           "type": "string",
-          "description": "The stable join key: T0 verdicts, trial rows and branches key on it."
+          "description": "The stable join key: slice-check verdicts, trial rows and branches key on it."
         },
         "depends_on": {
           "type": "array",
@@ -271,7 +271,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Command(s) that drive this scope end-to-end (the T0 layer). EACH MUST EXIT 0 WHEN THE SCOPE IS CORRECT — `harness verify t0` scores a fixture as failed on any non-zero exit, so a fixture written as a bare error-path invocation (`todo done abc  # exit 1`) can never pass and the scope can never go T0-green however correct the code is. Assert error paths INSIDE a test file that itself exits 0 (`node --test test/commands/done.test.js`), which is what the expected non-zero exit belongs in. Too speculative to fixture → an explicit TBD flag, never an invented fixture."
+          "description": "Command(s) that drive this scope end-to-end (the slice-check layer). EACH MUST EXIT 0 WHEN THE SCOPE IS CORRECT — `harness verify slice` scores a fixture as failed on any non-zero exit, so a fixture written as a bare error-path invocation (`todo done abc  # exit 1`) can never pass and the scope can never go green however correct the code is. Assert error paths INSIDE a test file that itself exits 0 (`node --test test/commands/done.test.js`), which is what the expected non-zero exit belongs in. Too speculative to fixture → an explicit TBD flag, never an invented fixture."
         },
         "db_probe": {
           "type": "string",
@@ -359,7 +359,7 @@
       }
     },
     "T0Citation": {
-      "description": "The judge's pointer to a mechanical T0 artifact. The evaluator RECOMPUTES sha256 from disk — a handed hash is never trusted; a verdict on a scoped spec without a citation is structurally invalid: T0 is a machine fact the generator cannot fabricate.",
+      "description": "The judge's pointer to a mechanical slice-check artifact. The evaluator RECOMPUTES sha256 from disk — a handed hash is never trusted; a verdict on a scoped spec without a citation is structurally invalid: the slice check is a machine fact the generator cannot fabricate.",
       "x-tier": "EMBEDDED",
       "type": "object",
       "required": [
@@ -518,7 +518,7 @@
       }
     },
     "CommandResult": {
-      "description": "One executed command's outcome inside a T0 artifact — produced by actually running the command; no agent can fabricate it. It carries the EVIDENCE, not only the score: `exit` maps a command that never started onto the same 1 a real failure returns, so without `error` a refused or timed-out command and a broken build are the same record everywhere downstream, and without the output a verdict asserting `exit 1` is an assertion nobody can check.",
+      "description": "One executed command's outcome inside a slice-check artifact — produced by actually running the command; no agent can fabricate it. It carries the EVIDENCE, not only the score: `exit` maps a command that never started onto the same 1 a real failure returns, so without `error` a refused or timed-out command and a broken build are the same record everywhere downstream, and without the output a verdict asserting `exit 1` is an assertion nobody can check.",
       "x-tier": "EMBEDDED",
       "type": "object",
       "properties": {
@@ -547,10 +547,10 @@
       }
     },
 "T0Artifact": {
-      "description": "The mechanical verification verdict for one build attempt — the evidence layer under the LLM judge. Written by harness verify t0 from actually running the scope's fixtures and DB probe; zero LLM tokens. spec-evaluator must cite it (sha256) on scoped specs. Red artifacts carry AEGIS triples that become the next attempt's digested_errors.",
+      "description": "The mechanical verification verdict for one build attempt — the evidence layer under the LLM judge. Written by harness verify slice from actually running the scope's fixtures and DB probe; zero LLM tokens. spec-evaluator must cite it (sha256) on scoped specs. Red artifacts carry AEGIS triples that become the next attempt's digested_errors.",
       "x-tier": "LOCAL",
       "x-location": ".shapeup/<slug>/t0/verdicts/r<N>-a<M>-t<T>.json (schema_version 2; the unsuffixed r<N>-a<M>.json of schema_version 1 is still readable)",
-      "x-writer": "harness verify t0",
+      "x-writer": "harness verify slice",
       "x-readers": "the loop (next attempt), spec-evaluator (citation), the stop census (stall census)",
       "type": "object",
       "properties": {
@@ -648,7 +648,7 @@
       }
     },
     "T0Score": {
-      "description": "The comparable T0 outcome — a VECTOR, not a float, because the three arms are not fungible. Ranked by t0-verify's better(): regressions dominate, then fixtures_passed, then db_probe; a tie is NOT better (a tie counted as an improvement makes a sawtooth look like a ratchet), and a different fixtures_total is INCOMPARABLE rather than worse (a scope split changes the denominator).",
+      "description": "The comparable slice-check outcome — a VECTOR, not a float, because the three arms are not fungible. Ranked by t0-verify's better(): regressions dominate, then fixtures_passed, then db_probe; a tie is NOT better (a tie counted as an improvement makes a sawtooth look like a ratchet), and a different fixtures_total is INCOMPARABLE rather than worse (a scope split changes the denominator).",
       "x-tier": "EMBEDDED",
       "type": "object",
       "properties": {
@@ -680,10 +680,10 @@
       ]
     },
     "TrialRow": {
-      "description": "One row per T0 run — the ratchet's history, and the artifact that makes 'is attempt N+1 better than attempt N?' answerable. Append-only (I4: every superseded object remains addressable). baseline_trial is the parent link: that single field IS the experiment DAG (lineage, PARENT_OF, and a genuine SUPERSEDES edge) delivered without a graph store. Written by t0-verify, NOT the loop: a trial row is a mechanical fact produced by running commands, in the same class as the verdict artifact t0-verify already owns, and carries no worker claim to apply.",
+      "description": "One row per slice-check run — the ratchet's history, and the artifact that makes 'is attempt N+1 better than attempt N?' answerable. Append-only (I4: every superseded object remains addressable). baseline_trial is the parent link: that single field IS the experiment DAG (lineage, PARENT_OF, and a genuine SUPERSEDES edge) delivered without a graph store. Written by t0-verify, NOT the loop: a trial row is a mechanical fact produced by running commands, in the same class as the verdict artifact t0-verify already owns, and carries no worker claim to apply.",
       "x-tier": "LOCAL",
       "x-location": ".shapeup/<slug>/t0/trials.jsonl",
-      "x-writer": "harness verify t0 (append-only)",
+      "x-writer": "harness verify slice (append-only)",
       "x-readers": "the loop (payload.trial_history — the paper's inspect()), the loop (the ratchet block of the ship report: improvement_rate, monotone_rate, sawtooth_count)",
       "type": "object",
       "properties": {
@@ -874,7 +874,7 @@
         }
       }
     },
-    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
+    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}, "runs": {"type": "string", "enum": ["", "slice", "round"], "description": "`round` marks a slow check: `run checks` runs it once per round, and no slice attempt does. Empty is the slice's own check."}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
     "ProjectProfile": {
       "description": "The archetype + entry-point declaration the plan and the build probes depend on. The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
@@ -923,7 +923,7 @@
         "ready_probe": { "type": "string", "description": "A command that exits 0 once what serve_cmd started answers." },
         "launch_probe": {
           "type": "string",
-          "description": "OPTIONAL for most archetypes, EXPECTED for `mobile` — a command that installs the built artifact, starts it, asserts the first screen (ids, text, a screenshot diff) and fails on fatal runtime log patterns. Exists because nothing else in the loop launches the app: a blank first screen survived three EVAL rounds on a run whose every T0 fixture was green. Run by the loop (build and launch) after run_cmd and build_probe; a mobile profile without one should be called out at GATE L0, so the 'on-device install unverified' risk has a named owner. Absent = no such step."
+          "description": "OPTIONAL for most archetypes, EXPECTED for `mobile` — a command that installs the built artifact, starts it, asserts the first screen (ids, text, a screenshot diff) and fails on fatal runtime log patterns. Exists because nothing else in the loop launches the app: a blank first screen survived three EVAL rounds on a run whose every slice-check fixture was green. Run by the loop (build and launch) after run_cmd and build_probe; a mobile profile without one should be called out at GATE L0, so the 'on-device install unverified' risk has a named owner. Absent = no such step."
         }
       }
     },
@@ -1024,7 +1024,7 @@
         "scopes_without_t0": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "spec-evaluator: scopes whose contract exists but which hold no green T0 verdict for the round, while at least one other scope does. Derived by the loop. The round is still gradeable: each row such a scope owns is a FAIL citing the scope contract, never a reason to refuse the round. Absent when every scope is green."
+          "description": "spec-evaluator: scopes whose contract exists but which hold no green slice-check verdict for the round, while at least one other scope does. Derived by the loop. The round is still gradeable: each row such a scope owns is a FAIL citing the scope contract, never a reason to refuse the round. Absent when every scope is green."
         },
         "build_gate": {
           "type": "string",
@@ -1035,7 +1035,7 @@
           "items": {
             "type": "string"
           },
-          "description": "spec-evaluator: per-scope T0 verdict paths for this round. Listed-but-missing/red, or a scoped spec with none → status: failed (structural precondition, not a criterion)."
+          "description": "spec-evaluator: per-scope slice-check verdict paths for this round. Listed-but-missing/red, or a scoped spec with none → status: failed (structural precondition, not a criterion)."
         },
         "browser": {
           "type": "string",

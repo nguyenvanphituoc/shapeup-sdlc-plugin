@@ -34,8 +34,8 @@ $ claude
 > back inside the scope
   Edit(src/theme/tokens.ts) ......... ✅ permitted
 
-  BUILD  scope tokens ............... ✅ T0 green
-  hill 4/4 · derived from T0 artifacts, not self-report
+  BUILD  scope tokens ............... ✅ slice check green
+  hill 4/4 · derived from slice checks, not self-report
 ------------------------------------------------------------------------
 
 Raw hook stdout (write to src/billing/charge.ts):

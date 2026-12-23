@@ -1,7 +1,7 @@
 // Envelope schema gate — the order/result ports made mechanically checkable.
 //
 // The lesson already in the repo: structured artifacts + deterministic tooling beat prose
-// conventions (harness verify t0 is the most reliable component in the harness). This script makes
+// conventions (harness verify slice is the most reliable component in the harness). This script makes
 // the WorkOrder/WorkResult ports mechanically checkable: a malformed order never reaches a
 // worker, a malformed result is sent back before the loop applies it.
 //

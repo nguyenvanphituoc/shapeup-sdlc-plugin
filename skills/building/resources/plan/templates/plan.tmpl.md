@@ -17,15 +17,15 @@ entry_point: "[the composition root every slice attaches to]"
 ## Cases
 
 Every requirement answers all five kinds: `happy`, `boundary`, `invalid`, `state`, `failure`. A kind that
-does not apply is a row whose check is `n/a: <reason>`.
+does not apply is a row whose check is `n/a: <reason>`. `runs` is empty, or `round` for a slow check that runs once per round.
 
-| case | req | kind | given | expect | check |
-|---|---|---|---|---|---|
-| REQ-1.1 | REQ-1 | happy | [input] | [result] | [a command that exits 0 when it holds] |
-| REQ-1.2 | REQ-1 | boundary | [the edge value] | [result] | [command] |
-| REQ-1.3 | REQ-1 | invalid | [wrong type, missing, not a number] | [rejection] | [command] |
-| REQ-1.4 | REQ-1 | state | | | n/a: [reason] |
-| REQ-1.5 | REQ-1 | failure | | | n/a: [reason] |
+| case | req | kind | given | expect | check | runs |
+|---|---|---|---|---|---|---|
+| REQ-1.1 | REQ-1 | happy | [input] | [result] | [a command that exits 0 when it holds] | |
+| REQ-1.2 | REQ-1 | boundary | [the edge value] | [result] | [command] | |
+| REQ-1.3 | REQ-1 | invalid | [wrong type, missing, not a number] | [rejection] | [command] | |
+| REQ-1.4 | REQ-1 | state | | | n/a: [reason] | |
+| REQ-1.5 | REQ-1 | failure | | | n/a: [reason] | |
 
 ## Flows
 

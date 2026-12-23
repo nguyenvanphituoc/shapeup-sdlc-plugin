@@ -95,7 +95,7 @@ export function loadRules(cwd) {
 /** Whether a reader has been migrated to the rule table (its folder exists). */
 export const hasTable = (cwd, reader) => existsSync(join(knowledgeRulesDir(cwd), reader));
 
-const IMPERATIVE_GATE = /\b(?:always|must|never|should)?\s*(?:answer|resolve|decide|say|reply|choose|pick)\s+["'`]?(proceed|ship|skip|abort|loop|stop|run|hold|accept-cut-list|ship-all)\b/i;
+const IMPERATIVE_GATE = /\b(?:always|must|never|should)?\s*(?:answer|resolve|decide|say|reply|choose|pick)\s+["'`]?(proceed|ship|skip|abort|loop|stop|run|hold|accept-cut-list|ship-all|fix-findings)\b/i;
 const SHELL_LINE = /^\s*(?:\$\s|(?:npm|npx|node|git|curl|rm|cd)\s)/m;
 
 /**

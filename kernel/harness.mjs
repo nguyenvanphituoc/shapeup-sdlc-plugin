@@ -17,9 +17,10 @@
 //
 // THE VERBS, and the invariant each one exists to keep:
 //
-//   verify   t0 · envelope · skills    Measured, not claimed. A model verifying itself is claiming;
-//                                      these read artifacts and re-hash them. `t0` runs a scope's
-//                                      fixtures and keeps or reverts the tree; `envelope` checks an
+//   verify   slice · envelope · skills Measured, not claimed. A model verifying itself is claiming;
+//                                      these read artifacts and re-hash them. `slice` (once `t0`,
+//                                      still accepted) runs a slice's
+//                                      checks and keeps or reverts the tree; `envelope` checks an
 //                                      order or a result against its schema (and is the dispatch
 //                                      gate when called as a hook); `skills` reads the worker roster
 //                                      off disk.
@@ -53,7 +54,7 @@ import { isMain } from "./core/argv.mjs";
  */
 export const ROUTES = {
   verify: {
-    t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
+    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
   },
   gate: "./gate.mjs",
   run: "./run.mjs",

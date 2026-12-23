@@ -24,6 +24,8 @@ const text = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? "")).trim();
 const NA = /^n\/a\b/i;
 /** `n/a: <reason>` — an `n/a` with nothing after it says nothing, and is not accepted. */
 const reasoned = (v) => /^n\/a\s*:\s*\S/i.test(text(v));
+/** `runs: round` on a case: its check is slow, so it runs once per round and not at every attempt of a slice. */
+const perRound = (c) => /^round$/i.test(text(c.runs));
 const blankish = (v) => !text(v) || /^(—|-|tbd|todo|\?)$/i.test(text(v));
 
 // An expected value is often exactly what the cell reader treats as "nothing": an empty string, null. In the `given`
@@ -109,6 +111,15 @@ export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
     if (blankish(c.check) || (NA.test(text(c.check)) && !reasoned(c.check))) bad("case-check", `case ${id} needs a runnable check, or "n/a: <reason>"`);
     else if (!NA.test(text(c.check)) && blankish(c.expect)) bad("case-check", `case ${id} runs a check and does not say what it expects`);
   }
+  // One command runs in one place: marked slow in one row and not in another, it would still run at every attempt.
+  const marked = new Map();
+  for (const c of cases) {
+    if (text(c.runs) && !/^(slice|round)$/i.test(text(c.runs))) bad("case-runs", `case ${text(c.case)} has runs "${text(c.runs)}"; leave it empty, or write "round" for a slow check that runs once per round`);
+    if (NA.test(text(c.check)) || blankish(c.check)) continue;
+    const seen = marked.get(text(c.check));
+    if (seen !== undefined && seen !== perRound(c)) bad("case-runs", `"${text(c.check)}" is marked "runs: round" in one case and not in another (${text(c.case)}): mark every case that names it`);
+    marked.set(text(c.check), perRound(c));
+  }
   // What runs once per round over the whole tree is not any case's own check: repeated per case it runs once per
   // slice per attempt, which is where a build spends its waiting.
   const squash = (c) => String(c).trim().replace(/\s+/g, " ");
@@ -138,6 +149,10 @@ export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
   // A slice's fixtures are its requirements' checks. A requirement in two slices would make the first wait on code
   // the second writes, and a slice with none would have nothing to be green about: both can never close.
   for (const s of slices) if (!list(s.reqs).length) bad("slice-empty", `slice ${text(s.slice)} claims no requirement, so no check can ever turn it green`);
+  for (const s of slices) {
+    const own = cases.filter((c) => list(s.reqs).includes(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check));
+    if (own.length && own.every(perRound)) bad("slice-quick-check", `every check of slice ${text(s.slice)} runs once per round, so nothing can turn it green while it is built: give one case a quick check`);
+  }
   for (const req of reqIds) {
     const claimants = slices.filter((s) => list(s.reqs).includes(req)).map((s) => text(s.slice));
     if (!claimants.length) bad("req-unsliced", `${req} belongs to no slice, so nothing builds it`);
@@ -186,16 +201,28 @@ export const sliceIds = (plan) => list_(plan?.slices).map((s) => text(s.slice)).
 export const sliceDeps = (plan, id) => list(list_(plan?.slices).find((s) => text(s.slice) === id)?.depends_on).filter((d) => !NA.test(d));
 
 /**
- * One slice as the scope contract T0 and the write fence already read: its files are the substrate, and the
- * runnable checks of its requirements' cases are the fixtures.
+ * One slice as the scope contract the slice check and the write fence already read: its files are the substrate, and the
+ * quick checks of its requirements' cases are the fixtures. A slow one (`runs: round`) is the round's, not the slice's.
  * @returns {(object|null)} The contract, or null when the plan has no such slice.
  */
 export function sliceContract(plan, id) {
   const slice = list_(plan?.slices).find((s) => text(s.slice) === id);
   if (!slice) return null;
   const reqs = new Set(list(slice.reqs));
-  const checks = list_(plan.cases).filter((c) => reqs.has(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check)).map((c) => text(c.check));
+  const checks = list_(plan.cases).filter((c) => reqs.has(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check) && !perRound(c)).map((c) => text(c.check));
   return { schema_version: 1, scope_id: id, allowed_file_substrate: list(slice.files), depends_on: sliceDeps(plan, id), e2e_verification_fixtures: [...new Set(checks)] };
+}
+
+/** The slow checks of a plan, each once, with the slices whose requirements they prove. */
+export function slowChecks(plan) {
+  const out = new Map();
+  for (const c of list_(plan?.cases).filter((x) => perRound(x) && !NA.test(text(x.check)) && !blankish(x.check))) {
+    const slice = text(list_(plan.slices).find((s) => list(s.reqs).includes(text(c.req)))?.slice);
+    const at = out.get(text(c.check)) ?? new Set();
+    if (slice) at.add(slice);
+    out.set(text(c.check), at);
+  }
+  return [...out].map(([cmd, slices]) => ({ cmd, slices: [...slices] }));
 }
 
 /** The cases a judge must grade: every one whose check runs. */
@@ -229,7 +256,7 @@ export function traceVerdict(plan, verdict) {
 /**
  * Which slices are green: the tree on disk is the last attempt that was kept, so that attempt's score is the slice's state.
  * @param {object} plan - A parsed plan.
- * @param {object[]} trials - This run's T0 trial rows, in file order.
+ * @param {object[]} trials - This run's slice-check trial rows, in file order.
  * @returns {{green: string[], red: string[]}}
  */
 export function sliceStates(plan, trials) {

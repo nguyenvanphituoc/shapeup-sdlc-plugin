@@ -31,7 +31,7 @@ examples/                worked fixtures and negative controls for the oracles
 
 - **Single judge.** The verdict belongs to `spec-evaluator` alone; QA has no verdict and no
   score.
-- **EVAL exactly once per round.** QA sits after PASS, outside the loop — never a second
+- **EVAL exactly once per round.** QA sits after PASS and runs once (a finding may open one more round) — never a second
   evaluation pass.
 - **Ledger is the single source of truth.** Build and QA discoveries all funnel
   into one ledger; each writes only its own section.
@@ -44,7 +44,7 @@ examples/                worked fixtures and negative controls for the oracles
   round; the outer round budget ends the loop. Both route to the Cut-List Review gate — the run's ending is a ship
   decision made against what is green, never a kill. A plan of one slice has no partial ship:
   until it is green the round cannot close.
-- **The witness is mechanical.** A T0 verdict is a command's exit code and a hash, never a worker's
+- **The witness is mechanical.** A slice check is a command's exit code and a hash, never a worker's
   account of its own progress.
 - **Envelope port.** Every dispatch is WorkOrder in / WorkResult out; shared state is written
   only by the loop. A malformed order is denied before it reaches a worker.
