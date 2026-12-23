@@ -10,6 +10,8 @@ vocabulary you only need if you are extending the harness rather than running it
 |---|---|
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
 | **slice check** | The kernel's own run of a slice's quick checks, after each build attempt. A slice counts as built only when it passes. It writes an artifact to disk that the evaluator must cite. Earlier versions called it the slice check: the folder `t0/`, the `t0_*` fields and the `t0.*` signals keep that name. |
+| **enforced** | The status of a rule that a check of the project now holds. `/retro --fix` sets it after the kernel saw the check fail on the old mistake; the rule is no longer loaded. |
+| **run feedback** | `.shapeup/_feedback/<run id>.json`, written when a run closes: minutes per phase, what each round failed for, checks sent back for a proof, lessons kept and refused, writes denied. Local; nothing sends it. |
 | **proof** | What a builder returns per quick case: the behaviour it took out and the assertion that then failed. It shows that the check could have been red. |
 | **slow check** | A case's check that builds an app or drives a device. The plan marks it `runs: round`, and it runs once per round instead of at every attempt. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |

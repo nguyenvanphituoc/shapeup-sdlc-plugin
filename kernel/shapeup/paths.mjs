@@ -71,8 +71,16 @@ export const knowledgeRulesDir = (cwd) => join(knowledgeBaseDir(cwd), "rules");
 export const kbCompiledDir = (cwd) => join(localDir(cwd), "_kb", "compiled");
 /** The per-rule effect counters (one row per run per loaded rule). LOCAL: a counter is per machine. */
 export const kbEffect = (cwd) => join(localDir(cwd), "_kb", "effect.jsonl");
+/** The project file `kb enforce` is holding a mistake in, as it was. Exists only while a check runs. */
+export const enforceBackup = (cwd) => join(localDir(cwd), "_kb", "enforce", "backup.json");
 /** The cross-run learning index, one row per closed run. LOCAL, and outlives a run's trace being deleted. */
 export const learningIndex = (cwd) => join(localDir(cwd), "_learning", "index.jsonl");
+/** What one run says about the harness, kept beside the traces so replacing a run does not lose it. LOCAL. */
+export const feedbackFile = (cwd, runId) => join(localDir(cwd), "_feedback", `${runId}.json`);
+/** Every answer `plan proofs` gave in a run that differed from the one before it. */
+export const proofsLedger = (cwd, slug) => join(localRoot(cwd, slug), "proofs.jsonl");
+/** What `kb apply` made of the last delta of a run. */
+export const learnApplied = (cwd, slug) => join(localRoot(cwd, slug), "learning", "applied.json");
 /** The reflector's candidate file for one run. */
 export const learnCandidates = (cwd, slug) => join(localRoot(cwd, slug), "learning", "candidates.json");
 

@@ -152,7 +152,7 @@ with `K verify slice "<spec>plan.md" --slice S --round R --attempt A`. It runs t
 `/ship` with none runs the whole loop. A sub-command does one activity of it:
 `plan` — write the plan and cross GATE L1, then stop; `stop` — the census over the run in hand;
 `status` — `K run status --slug <slug>`: the head of the decision log, the gates crossed and by whom, and `<run>/override.md` if a person left one (the run never waits for it);
-`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three;
+`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three; `/retro --fix [rule id]` — `resources/retro/fix.md`;
 `intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
 
 ## Resume
@@ -176,6 +176,7 @@ contract; a line with `—` is a file the others read.
 | `9` | the ship report | `resources/ship/report.md` |
 | `10` | before the close, at every ending: reflect on the run, file what it taught | `resources/retro/reflect.md` |
 | `sub-command` | `retro`, `retro --scan`, `retro --research <stack>`: rules a person files, from feedback, the project on disk or the platform's docs | `resources/retro/retro.md` |
+| `sub-command` | `retro --fix`: a rule that advice did not keep becomes a check of the project | `resources/retro/fix.md` |
 | — | the template of the plan | `resources/plan/templates/plan.tmpl.md` |
 | — | the order for each operation: substrate, payload, where each field comes from | `resources/orders.md` |
 | — | which knowledge-base file is read where, and under what name a rule is filed | `resources/guidance.md` |

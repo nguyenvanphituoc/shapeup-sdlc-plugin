@@ -48,6 +48,7 @@ const MODULES = [
   "29-t0-revert.mjs",
   "30-round-once.mjs",
   "31-proofs.mjs",
+  "32-feedback-and-fix.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

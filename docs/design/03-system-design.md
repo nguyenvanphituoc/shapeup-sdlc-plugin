@@ -106,7 +106,7 @@ Every artifact lives in one of two roots, split by one question: does it need to
 | Root | Scope | Contents |
 |---|---|---|
 | **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, breadboard, spikes, glossary), `plan.md`, `project-profile.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/` |
-| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `run-args.json` (the launch record), `intake.md`, `breadboard.md`, `orders/` + `results/`, `receipts/`, `t0/`, `rounds/`, `build/`, `evaluation/`, `qa/`, `reports/`, `learning/`, `discovery/ledger.md`, `gates.jsonl`, `decision-log.md`, `override.md`, `warm.json`, `close.json`, `archive/`, and — at the `.shapeup/` root — `active-scope`, `active-order`, `last-run`, `run-session`, `decisions.jsonl`, `metrics/`, `_kb/`, `_learning/`, `safety-overrides.json` |
+| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `run-args.json` (the launch record), `intake.md`, `breadboard.md`, `orders/` + `results/`, `receipts/`, `t0/`, `rounds/`, `proofs.jsonl`, `build/`, `evaluation/`, `qa/`, `reports/`, `learning/`, `discovery/ledger.md`, `gates.jsonl`, `decision-log.md`, `override.md`, `warm.json`, `close.json`, `archive/`, and — at the `.shapeup/` root — `active-scope`, `active-order`, `last-run`, `run-session`, `decisions.jsonl`, `_feedback/`, `_learning/`, `_kb/`, `metrics/`, `_kb/`, `_learning/`, `safety-overrides.json` |
 
 The knowledge base is committed although it is policy: its rules describe how an agent should work *in this codebase*,
 which is a team property.

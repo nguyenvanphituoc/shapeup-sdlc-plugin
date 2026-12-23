@@ -7,8 +7,9 @@
 import { parsePlan, quickCases, sliceIds, traceVerdict } from "./plan.mjs";
 import { builds } from "./failures.mjs";
 import { planText, readJson } from "./state.mjs";
-import { resultsDir } from "./paths.mjs";
-import { join } from "node:path";
+import { resultsDir, proofsLedger, readRunId } from "./paths.mjs";
+import { readFileSync, appendFileSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
 
 const said = (v) => String(v ?? "").trim().length > 0;
 const roundOf = (order) => Number(order?.payload?.round ?? /-r(\d+)-a\d+$/.exec(order?.order_id ?? "")?.[1] ?? 1);
@@ -40,6 +41,23 @@ export function sliceProofs(cwd, slug, slice, round = 1) {
   }
   const cases = quickCases(plan, slice);
   return { unproven: cases.filter((c) => !shown.has(c) && !waived.has(c)), waived: cases.filter((c) => waived.has(c)).map((c) => ({ case: c, none: waived.get(c) })) };
+}
+
+/**
+ * Keep what was asked and answered, so a run can say how often a builder had to be sent back. Asking again and getting
+ * the same answer adds nothing. Best effort: a ledger that cannot be written never changes the answer.
+ */
+export function recordAsk(cwd, slug, { slice, round, unproven: missing, waived }) {
+  try {
+    const p = proofsLedger(cwd, slug);
+    const row = { run_id: readRunId(cwd, slug) ?? null, slice, round, unproven: missing, waived: waived.map((w) => w.case) };
+    const same = (l) => { const { at, ...r } = JSON.parse(l); return JSON.stringify(r) === JSON.stringify(row); };
+    let rows = []; try { rows = readFileSync(p, "utf8").split("\n").filter(Boolean); } catch { /* the first */ }
+    const last = rows.filter((l) => { const r = JSON.parse(l); return r.slice === slice && r.round === round && r.run_id === row.run_id; }).at(-1);
+    if (last && same(last)) return;
+    mkdirSync(dirname(p), { recursive: true });
+    appendFileSync(p, `${JSON.stringify({ ...row, at: new Date().toISOString() })}\n`);
+  } catch { /* see above */ }
 }
 
 /** Every case of the plan without a proof, over the slices a builder answered for. */

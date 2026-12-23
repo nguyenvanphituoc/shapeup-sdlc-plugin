@@ -62,7 +62,7 @@ the loop proposes lessons from the kernel's own records (the guard's metrics, th
 the dispatch receipts). The gate agent answers `file` or `skip`, and the kernel narrows `file` to `skip` unless the
 lesson's citations match rows it wrote and its failure class recurred or cost an attempt or a round. A filed lesson is one rule
 file on **probation**: promoted only after later runs show its failure class staying away, expired if the class never
-had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough and a lint, a type or a test is owed. When an order opens,
+had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough; `/retro --fix` then replaces it with a lint, a type or a test that was seen to catch the old mistake. When an order opens,
 the kernel chooses which rules it loads, within a token budget, and records the set on the dispatch receipt. A rule
 steers craft; it never decides a gate.
 → *Prevents: a lesson that is the loop's own say-so, and a rule nobody can show ever helped.*
@@ -204,7 +204,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
-| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it. A run reflects on itself before it closes. |
+| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
 | `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |

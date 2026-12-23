@@ -102,6 +102,7 @@ with the context to answer it.
   "order_id": "<copied>",
   "worker": "spec-evaluator",
   "status": "done",
+  "proofs_repeated": [ { "case": "REQ-1.4", "held": true } ],
   "verdict": {
     "overall": "PASS | FAIL",
     "report_path": ".shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md",

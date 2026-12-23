@@ -26,7 +26,10 @@ export const READERS = {
 };
 export const KINDS = ["guide", "check", "ask"];
 /** `needs-check`: the failure came back in a run that loaded the rule, so advice is not enough. It still loads until a check replaces it. */
-export const STATUSES = ["active", "probation", "needs-check", "retired", "expired"];
+/** `enforced`: a check of the project refuses the mistake (`enforced_by` names it), so no order has to be told. */
+export const STATUSES = ["active", "probation", "needs-check", "enforced", "retired", "expired"];
+/** The statuses no order loads. */
+const UNLOADED = ["enforced", "retired", "expired"];
 /** The default token budget for one order's compiled file. */
 export const DEFAULT_BUDGET = 2000;
 /** A body longer than this reads as an essay, and an essay is not loaded twice. */
@@ -54,6 +57,7 @@ export function whenKeys() {
 export function renderRule(meta, body) {
   const lines = ["---", `id: ${meta.id}`, `reader: ${meta.reader}`, `kind: ${meta.kind ?? "guide"}`, `when: ${canonicalWhen(meta.when ?? {})}`, `status: ${meta.status ?? "active"}`];
   if (meta.targets) lines.push(`targets: ${meta.targets}`);
+  if (meta.enforced_by) lines.push(`enforced_by: ${meta.enforced_by}`);
   if (meta.check) lines.push(`check: ${meta.check}`);
   if (meta.params) lines.push(`params: ${JSON.stringify(meta.params)}`);
   if (meta.overrides?.length) lines.push(`overrides: ${JSON.stringify(meta.overrides)}`);
@@ -136,6 +140,7 @@ export function lintRules(cwd) {
     if (/https?:\/\//.test(r.body)) add(r, "url", "a rule carries no URL — it would be read as a source and followed");
     if (SHELL_LINE.test(r.body)) add(r, "shell", "a rule carries no shell command — a command is not guidance, and a pasted one gets run");
     if (IMPERATIVE_GATE.test(r.body)) add(r, "gate-answer", "a rule never tells a gate what to answer; it may add a question or a check to a gate");
+    if (m.status === "enforced" && !m.enforced_by) add(r, "enforced-by", "an enforced rule names the command that enforces it: `kb enforce` writes it");
     if (m.kind === "check") { if (!m.check || !checks.has(m.check)) add(r, "check-name", `check "${m.check ?? ""}" is not in the registry (${[...checks].join(", ") || "empty"}); a new check arrives only with a release`); }
     else if (m.check) add(r, "check-name", "only a rule of kind check names a check");
     if (m.kind === "check" && m.check && checks.has(m.check)) for (const e of paramProblems(m.check, m.params)) add(r, "check-params", e);
@@ -196,7 +201,7 @@ const title = (body) => body.split(/\s+/).slice(0, 8).join(" ");
  */
 export function selectRules({ cwd, reader, facts, budget = DEFAULT_BUDGET }) {
   const all = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes(reader));
-  const live = all.filter((r) => !["retired", "expired"].includes(r.meta.status));
+  const live = all.filter((r) => !UNLOADED.includes(r.meta.status));
   const matched = live.filter((r) => whenMatches(r.meta.when ?? {}, facts));
   const overridden = new Set(matched.flatMap((r) => r.meta.overrides ?? []));
   const kept = matched.filter((r) => !overridden.has(r.meta.id));
@@ -292,7 +297,7 @@ export function applyToOrder(cwd, slug, order, opt = {}) {
  */
 export function compileBuilding(cwd) {
   if (!hasTable(cwd, "building")) return null;
-  const rules = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes("building") && !["retired", "expired"].includes(r.meta.status));
+  const rules = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes("building") && !UNLOADED.includes(r.meta.status));
   const sections = [["general", rules.filter((r) => !r.meta.when?.gate)], ...GATE_IDS.map((g) => [g, rules.filter((r) => whenMatches(r.meta.when ?? {}, { gate: [g] }) && r.meta.when?.gate)])];
   const load_set = [...new Set(rules.map((r) => r.rev))].sort();
   const body = sections.filter(([, rs]) => rs.length).map(([name, rs]) => `## ${name}\n\n${rs.sort((a, b) => a.meta.id.localeCompare(b.meta.id)).map((r) => `- **${r.meta.id}** — ${r.body.replace(/\n+/g, " ")}`).join("\n")}\n`);

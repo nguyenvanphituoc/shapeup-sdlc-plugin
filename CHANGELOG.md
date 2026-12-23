@@ -12,6 +12,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** Ship Sign-off refuses `ship` over a slice built after the last passing Verdict. What ships is what was judged.
 - **Changed.** The builder proves each case by its own check and no longer runs the whole slice check before it returns; the loop runs it once per attempt.
 - **Changed.** Round Close is not answered by the kernel for a later round in which nothing was built.
+- **Added.** `/retro --fix [rule id]` replaces a rule that advice did not keep with a lint, a type or a test of your project. You agree to the change first; the rule becomes `enforced` once the kernel has seen the check fail on the old mistake (`kb enforce`).
+- **Added.** Each run leaves a feedback file, `.shapeup/_feedback/<run id>.json`: minutes, rounds and what they failed for, checks sent back for a proof, proofs the evaluator repeated, lessons, denials. It stays on your machine. `run feedback` writes it again.
 - **Fixed.** A lesson is no longer refused because the rule table was already crowded or red: only an error the lesson itself adds undoes it, and `crowded` is a warning.
 - **Changed.** A lesson names what went wrong. `round.ge2` and `attempt.ge2` are refused as its class, and three causes are new: `slice.red`, `build.escalated` and `round.checks`.
 - **Changed.** A rule is judged by its own failure, not by its class. A run that meets it again names the rule (`recurs`), and the rule becomes `needs-check` instead of being retired and filed as a defect. A rule retired by the old test can be set back to `active` by hand.

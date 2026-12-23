@@ -18,7 +18,7 @@ order you write** — the kernel sets them, and the dispatch receipt copies the 
 
 A rule's `when` names any of `operation`, `step`, `archetype`, `gate` (a `building` rule) and `signal` — the failure classes the
 kernel derives for an order (a fix after a slice-check regression, a second round, red round checks, a previous verdict's failed dimension). A rule with no `when`
-applies to every order of its reader. A rule is `active`, `probation` (filed by a run, not yet shown to work), `needs-check` (its failure came back all the same), `retired` or `expired`; the
+applies to every order of its reader. A rule is `active`, `probation` (filed by a run, not yet shown to work), `needs-check` (its failure came back all the same), `enforced` (a check of the project refuses the mistake; `/retro --fix`), `retired` or `expired`; the
 kernel loads the first three. A rule of kind `check` names a closed check the kernel runs with the slice check over the scope's fixtures and reports as findings, never as a verdict.
 
 **Never read:** a rule for `spec-evaluator` (the judge is not coachable — a coached judge is a second grader) or for the stop

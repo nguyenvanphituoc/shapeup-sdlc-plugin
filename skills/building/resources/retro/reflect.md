@@ -37,7 +37,7 @@ A run that failed is the one with the most to teach, and the close retires the f
 5. **Probation.** `K kb review --slug <slug>` says what the runs so far show about each rule still on probation: a rule whose
    class had a base rate and stayed away is promoted, one with no base rate expires after enough runs, and one a candidate names in `recurs`
    becomes `needs-check`: advice did not hold, so a lint, a type or a test has to. It still loads until that exists. The class
-   coming back for another reason counts neither way. Name each `needs-check` rule in your last message, for the PO. When it reports a change, open a `learn` order (if step 4 did not) and run
+   coming back for another reason counts neither way. Name each `needs-check` rule in your last message, for the PO, with `/retro --fix <id>`. When it reports a change, open a `learn` order (if step 4 did not) and run
    `K kb review --slug <slug> --apply` — a change of `status` and nothing else. A rule is never promoted on a stretch in which
    its class never occurred: that is a check that cannot fail.
 6. **Then close the run** (`K order close`). The close writes the run's row in the cross-run index from the ledgers, so the next

@@ -64,7 +64,7 @@ test that passes whatever the code does is a FAIL of the case it stands for.
 most if they were wrong (a `state`, `failure` or `boundary` case, one whose `red` line is vague), and any `none` whose
 reason you doubt. On a copy outside the project, take out what `removed` names and run the check: green is a FAIL of that
 case, and then you repeat the slice's other proofs as well. Never do it in the project itself. When the copy takes minutes to
-build, repeat one. A proof you did not repeat is not evidence, and its case is graded as any other.
+build, repeat one. List each you repeated in `proofs_repeated`, with `held: false` when the check stayed green. A proof you did not repeat is not evidence, and its case is graded as any other.
 
 ## Integration (`integration`)
 

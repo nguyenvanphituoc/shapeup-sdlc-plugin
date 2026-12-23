@@ -61,6 +61,18 @@
         "$ref": "domain.schema.json#/$defs/CaseProof"
       }
     },
+    "proofs_repeated": {
+      "type": "array",
+      "description": "spec-evaluator: the builders' proofs it repeated on a copy, and whether each held (the check went red again without the behaviour).",
+      "items": {
+        "type": "object",
+        "required": ["case", "held"],
+        "properties": {
+          "case": { "type": "string" },
+          "held": { "type": "boolean" }
+        }
+      }
+    },
     "assumptions": {
       "type": "array",
       "items": {

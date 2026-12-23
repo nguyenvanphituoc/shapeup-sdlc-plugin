@@ -12,7 +12,7 @@ import { runArgs } from "./core/argv.mjs";
 import { resultsDir } from "./shapeup/paths.mjs";
 import { readText as read, planText, planInputs, buildState } from "./shapeup/state.mjs";
 import { planProblems, parsePlan, openRisks, traceVerdict, sliceIds } from "./shapeup/plan.mjs";
-import { sliceProofs } from "./shapeup/proofs.mjs";
+import { sliceProofs, recordAsk } from "./shapeup/proofs.mjs";
 
 export const ARGV_SPEC = {
   usage: "harness.mjs plan <check|trace|next|proofs> --slug <slug> [--slice <id>] [--cwd <dir>] [--breadboard <path>] [--round <n>]",
@@ -40,6 +40,7 @@ export function cli(rawArgv) {
   if (args._[0] === "proofs") {
     if (!sliceIds(parsePlan(md)).includes(args.slice)) { console.error(`plan proofs: --slice names no slice of the plan (${sliceIds(parsePlan(md)).join(", ")})`); process.exit(2); }
     const p = sliceProofs(cwd, args.slug, args.slice, args.round ?? 1);
+    recordAsk(cwd, args.slug, { slice: args.slice, round: args.round ?? 1, ...p });
     console.log(JSON.stringify({ ok: !p.unproven.length, slice: args.slice, ...p }, null, 2));
     process.exit(p.unproven.length ? 1 : 0);
   }
