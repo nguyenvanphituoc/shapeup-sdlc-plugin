@@ -54,6 +54,13 @@
         "type": "string"
       }
     },
+    "proofs": {
+      "type": "array",
+      "description": "task-executor: one entry per quick case of the slice, saying that its check was seen to fail without the behaviour. `plan proofs` lists the cases that have none.",
+      "items": {
+        "$ref": "domain.schema.json#/$defs/CaseProof"
+      }
+    },
     "assumptions": {
       "type": "array",
       "items": {

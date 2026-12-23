@@ -8,6 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Added.** A case may say `runs: round`: its check is slow, and runs once per round after the slices are built instead of at every attempt. A red one sends back only the slices whose cases name it.
 - **Added.** `run checks --read` says whether the recorded results still hold for the code on disk. While they do, the evaluator cites them instead of running a slow check again.
 - **Added.** Cut-List Review may answer `fix-findings`, once per run: a finding of the hunt that has a repro and breaks a requirement becomes a case, and one more round builds and judges it.
+- **Added.** The builder shows each quick check failing without the behaviour it stands for, in its result's `proofs`. `plan proofs` lists the cases without one, Round Close is not answered by the kernel over them, and the evaluator repeats a few.
 - **Changed.** Ship Sign-off refuses `ship` over a slice built after the last passing Verdict. What ships is what was judged.
 - **Changed.** The builder proves each case by its own check and no longer runs the whole slice check before it returns; the loop runs it once per attempt.
 - **Changed.** Round Close is not answered by the kernel for a later round in which nothing was built.

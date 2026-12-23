@@ -7,6 +7,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runArgsPath, resultsDir, hammerCensus } from "./paths.mjs";
 import { parsePlan, planProblems, openRisks, traceVerdict } from "./plan.mjs";
+import { unproven } from "./proofs.mjs";
 import { planText, planInputs, readJson, runTrials, runGates, lastVerdict, buildState, roundChecksProblem } from "./state.mjs";
 
 /** Why nothing past the build may be answered mechanically, or null: only a round the judge passed carries on by itself. */
@@ -35,6 +36,8 @@ const ANSWERS = {
     // A later round exists to fix something. One that built nothing (feedback that never became a case) would be judged
     // over the code the last round already had.
     if (round > 1 && !runTrials(cwd, slug).some((t) => t.round === round)) return { needs: `nothing was built in round ${round}: what it was opened to fix is not a case of the plan` };
+    const blind = unproven(cwd, slug, round);
+    if (blind.length) return { needs: `no builder has shown that the check of ${blind.join(", ")} can fail` };
     const shared = roundChecksProblem(cwd, slug, round);
     return shared ? { needs: shared } : { decision: "proceed", note: `every slice is built and witnessed for round ${round}` };
   },

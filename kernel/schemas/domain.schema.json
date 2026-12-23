@@ -311,6 +311,22 @@
         }
       }
     },
+    "CaseProof": {
+      "description": "That a case's check can fail. Either what was taken out and the line that then failed, or why the case cannot be shown.",
+      "x-tier": "EMBEDDED",
+      "x-location": "the build's WorkResult",
+      "x-writer": "task-executor",
+      "x-readers": "`plan proofs`, Round Close, spec-evaluator (it repeats a few)",
+      "anyOf": [
+        { "type": "object", "required": ["case", "removed", "red"], "properties": {
+          "case": { "type": "string", "description": "The case id, as the plan writes it." },
+          "removed": { "type": "string", "description": "The behaviour taken out, with file:line, or `not written yet` when the check ran before the code." },
+          "red": { "type": "string", "description": "The assertion of this case that failed, as the check printed it. A compile error is not one." } } },
+        { "type": "object", "required": ["case", "none"], "properties": {
+          "case": { "type": "string" },
+          "none": { "type": "string", "description": "Why the check cannot be shown failing from inside the slice's files." } } }
+      ]
+    },
     "Discovery": {
       "description": "The universal currency of surprise: one raw discovered line. Producers: task-executor (marker +, P3.7), qa-edge-hunter (always ~, repro required), the plan activity (overflow reports). NO producer writes the ledger — the loop appends every entry to discovery/ledger.md (single-writer, mechanically). Promotion ~ → must-have is always a human act at SHIP S.0/GATE H.",
       "x-tier": "EMBEDDED (projection into the LOCAL discovery ledger)",
@@ -1036,6 +1052,13 @@
         "build_gate": {
           "type": "string",
           "description": "spec-evaluator, qa-edge-hunter: this run's newest round build gate artifact (build/r<N>-t<T>.json) — each step's exit code and output tail, the record that the build ran and the app launched. Derived by `the loop`, absent when the gate never ran. Read it before grading a [ui] row NO EVIDENCE."
+        },
+        "proofs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "spec-evaluator: paths of the builders' results whose `proofs` say each quick check was seen to fail. The judge repeats a few; none of them is evidence by itself."
         },
         "t0_artifacts": {
           "type": "array",

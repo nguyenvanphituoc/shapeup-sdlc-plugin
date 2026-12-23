@@ -3,18 +3,21 @@
 //
 //   harness.mjs plan check --slug <slug> [--cwd <dir>] [--breadboard <path>]
 //   harness.mjs plan next  --slug <slug> --round <n> [--cwd <dir>]   what round n still has to build
+//   harness.mjs plan proofs --slug <slug> --slice <id> [--round <n>]  the quick cases nobody has seen fail
 //   harness.mjs plan trace --slug <slug> --round <n> [--cwd <dir>]   the verdict, by slice, and the ungraded cases
 //
-// EXIT CODES  0 well formed · 1 problems (JSON on stdout names the rule each breaks) · 2 usage
+// EXIT CODES  0 well formed, or every quick case proven · 1 problems (JSON on stdout names the rule each breaks) · 2 usage
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
 import { resultsDir } from "./shapeup/paths.mjs";
 import { readText as read, planText, planInputs, buildState } from "./shapeup/state.mjs";
-import { planProblems, parsePlan, openRisks, traceVerdict } from "./shapeup/plan.mjs";
+import { planProblems, parsePlan, openRisks, traceVerdict, sliceIds } from "./shapeup/plan.mjs";
+import { sliceProofs } from "./shapeup/proofs.mjs";
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs plan <check|trace|next> --slug <slug> [--cwd <dir>] [--breadboard <path>] [--round <n>]",
-  _: { arity: 1, max: 1, name: "check | trace | next" },
+  usage: "harness.mjs plan <check|trace|next|proofs> --slug <slug> [--slice <id>] [--cwd <dir>] [--breadboard <path>] [--round <n>]",
+  _: { arity: 1, max: 1, name: "check | trace | next | proofs" },
+  slice: { type: "str" },
   round: { type: "int", min: 1 },
   cwd: { type: "path" }, slug: { type: "str", required: true }, breadboard: { type: "path" },
 };
@@ -23,7 +26,7 @@ export function cli(rawArgv) {
   const args = runArgs(ARGV_SPEC, rawArgv);
   const cwd = args.cwd || process.cwd();
   const md = planText(cwd, args.slug);
-  if (!["check", "trace", "next"].includes(args._[0])) { console.error(ARGV_SPEC.usage); process.exit(2); }
+  if (!["check", "trace", "next", "proofs"].includes(args._[0])) { console.error(ARGV_SPEC.usage); process.exit(2); }
   if (md === null) {
     console.log(JSON.stringify({ ok: false, problems: [{ rule: "no-plan", detail: "there is no plan.md for this slug" }] }, null, 2));
     process.exit(1);
@@ -33,6 +36,12 @@ export function cli(rawArgv) {
     if (state === null) { console.error("plan next: the plan has no Slices table"); process.exit(2); }
     console.log(JSON.stringify({ round: args.round ?? 1, ...state }, null, 2));
     process.exit(0);
+  }
+  if (args._[0] === "proofs") {
+    if (!sliceIds(parsePlan(md)).includes(args.slice)) { console.error(`plan proofs: --slice names no slice of the plan (${sliceIds(parsePlan(md)).join(", ")})`); process.exit(2); }
+    const p = sliceProofs(cwd, args.slug, args.slice, args.round ?? 1);
+    console.log(JSON.stringify({ ok: !p.unproven.length, slice: args.slice, ...p }, null, 2));
+    process.exit(p.unproven.length ? 1 : 0);
   }
   if (args._[0] === "trace") {
     const result = read(join(resultsDir(cwd, args.slug), `evaluate-r${args.round ?? 1}.json`));

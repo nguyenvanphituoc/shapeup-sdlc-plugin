@@ -16,7 +16,7 @@ records, never an answer.
 |---|---|
 | `L0` Intake & Config | `<run>/run-args.json`, `<run>/intake.md`, `<spec>project-profile.md` |
 | `L1` Plan Review | the pitch, the breadboard, `<spec>plan.md`, the output of `K plan check` |
-| `L2` Round Close | `<spec>plan.md`, the output of `K plan next --round R`, `<run>/t0/verdicts/`, your build note for the round |
+| `L2` Round Close | `<spec>plan.md`, the output of `K plan next --round R` and of `K plan proofs` per slice, `<run>/t0/verdicts/`, your build note for the round |
 | `L3` Verdict | `<run>/results/evaluate-rR.json`, the output of `K plan trace --round R`, the rounds used and left, your build note when it records earlier features' scenarios |
 | `QA` QA Edge Hunt | the evaluation report, `<spec>plan.md` |
 | `H` Cut-List Review | `<run>/reports/hammer-census.json`, `<run>/discovery/ledger.md`, `<run>/results/hunt.json`, `<spec>plan.md`, the rounds used and left |

@@ -1,0 +1,81 @@
+// A green check counts only if it could have been red: the builder says how it saw each quick check fail, the kernel
+// names the cases nobody showed, and Round Close is not the kernel's to answer over them.
+import { join } from "node:path";
+import { scratch, put, kernel } from "../lib/fixture.mjs";
+
+const row = (n, kind, check, runs = "") => `| REQ-1.${n} | REQ-1 | ${kind} | x | y | ${check} | ${runs} |`;
+const PLAN = `## Requirements
+| req | clause |
+|---|---|
+| REQ-1 | a thing |
+
+## Cases
+| case | req | kind | given | expect | check | runs |
+|---|---|---|---|---|---|---|
+${row(1, "happy", "test -f a.mjs")}
+${row(2, "boundary", "test -s a.mjs")}
+${row(3, "invalid", "test -d .git", "round")}
+${row(4, "state", "n/a: none")}
+${row(5, "failure", "n/a: none")}
+
+## Flows
+| place | affordance | slice |
+|---|---|---|
+| n/a: none | | |
+
+## Slices
+| slice | reqs | files | entry_call_site |
+|---|---|---|---|
+| S1 | [REQ-1] | [a.mjs] | n/a: lib |
+
+## Risks
+| risk | answer | cut |
+|---|---|---|
+| a rabbit hole | handled | |
+`;
+
+export async function run(ctx) {
+  const { ROOT, ok, fail, section } = ctx;
+  const check = (c, m) => (c ? ok(m) : fail(m));
+  const s = scratch("proofs", { git: true });
+  const cwd = s.dir;
+  const K = (...a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+  try {
+    put(cwd, ".gitignore", ".shapeup/\n");
+    K("init", "run", "--slug", "w", "--intake-text", "t", "--max-rounds", "3");
+    put(cwd, "shapeup/w/plan.md", PLAN);
+    put(cwd, "a.mjs", "a\n");
+    const proofs = (round = 1, slice = "S1") => K("plan", "proofs", "--slug", "w", "--slice", slice, "--round", String(round));
+    const build = (round, list, extra = {}) => {
+      put(cwd, `.shapeup/w/orders/S1-r${round}-a1.json`, { order_id: `w/S1-r${round}-a1`, worker: "task-executor", operation: "execute", payload: { slice: "S1", round } });
+      return put(cwd, `.shapeup/w/results/S1-r${round}-a1.json`, { schema_version: 1, order_id: `w/S1-r${round}-a1`, status: "done", proofs: list, ...extra });
+    };
+    const shown = (c) => ({ case: c, removed: "the export — a.mjs:1", red: "expected a file" });
+    const close = (round) => { K("verify", "slice", "shapeup/w/plan.md", "--slice", "S1", "--round", String(round), "--attempt", "1"); K("run", "checks", "--slug", "w", "--round", String(round)); return K("gate", "--resolve", "L2", "--auto", "--slug", "w", "--round", String(round)); };
+
+    section("proofs — the cases nobody has seen fail");
+    check(proofs().status === 0, "a slice no builder has answered for is asked nothing");
+    check(proofs(1, "S9").status === 2, "a slice the plan does not have is a usage error");
+    build(1, [shown("REQ-1.1")]);
+    check(proofs().status === 1 && proofs().out.unproven.join() === "REQ-1.2", "a quick case without a proof is named; the slow one and the dismissed ones are not");
+    build(1, [shown("REQ-1.1"), { case: "REQ-1.2", removed: "x", red: " " }]);
+    check(proofs().out.unproven.join() === "REQ-1.2", "a proof that does not say what failed is none");
+    let g = close(1);
+    check(g.status === 4 && /REQ-1\.2 can fail/.test(g.out.reason), "and Round Close goes to the gate agent, though every check is green");
+    build(1, [shown("REQ-1.1"), { case: "REQ-1.2", none: "the size is set by the platform" }]);
+    check(proofs().status === 0 && proofs().out.waived[0]?.case === "REQ-1.2", "a stated reason answers the case, and stays visible");
+    check(close(1).status === 0, "with every quick case answered the round closes by itself");
+
+    section("proofs — a case the judge failed is shown again in the round that fixes it");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "REQ-1.1", verdict: "FAIL", evidence: "a.mjs:1" }, { criterion: "REQ-1.2", verdict: "PASS" }, { criterion: "REQ-1.3", verdict: "PASS" }] } });
+    build(2, []);
+    check(proofs(2).out.unproven.join() === "REQ-1.1", "its earlier proof does not count: the check was green over something broken");
+    build(2, [shown("REQ-1.1")]);
+    check(proofs(2).status === 0, "the new one does, and the other case keeps the answer it had");
+
+    section("proofs — the result carries them in a shape the envelope checks");
+    const env = (f) => kernel(ROOT, ["verify", "envelope", f, join(ROOT, "kernel/schemas/work-result.schema.json")], { cwd }).status;
+    check(env(build(2, [shown("REQ-1.1"), { case: "REQ-1.2", none: "why" }])) === 0, "a proof and a stated reason both validate");
+    check(env(build(2, [{ case: "REQ-1.1" }])) === 1, "a case with neither is an invalid result");
+  } finally { s.done(); }
+}

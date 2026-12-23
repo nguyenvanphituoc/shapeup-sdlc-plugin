@@ -128,7 +128,8 @@ Then build what `K plan next` lists: a slice that owns a case the last verdict d
 failed it). Dispatch `task-executor` with that operation, `payload.slice` = the slice, `payload.scope_contract` =
 `<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`; a `fix` also carries the failures
 `K plan trace --slug <slug> --round <R-1>` lands on this slice, as `payload.bugs`. `K order open` refuses an order that
-reaches outside the slice or whose `depends_on` is not green. The worker tries the command of the case it is on and does not run the whole slice check: after its result lands, **you run it, once**,
+reaches outside the slice or whose `depends_on` is not green. The worker tries the command of the case it is on and does not run the whole slice check. After its result lands, first ask
+`K plan proofs --slug <slug> --slice S --round R`: exit 1 names the quick cases whose check nobody has seen fail. The result goes back **once**, like an invalid one, with that list; what is still missing then goes to the gate agent at GATE L2. Then **you run the slice check, once**,
 with `K verify slice "<spec>plan.md" --slice S --round R --attempt A`. It runs the slice's quick checks; the slow ones are the round's. Read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
 
 | `status` | You |

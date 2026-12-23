@@ -213,6 +213,12 @@ export function sliceContract(plan, id) {
   return { schema_version: 1, scope_id: id, allowed_file_substrate: list(slice.files), depends_on: sliceDeps(plan, id), e2e_verification_fixtures: [...new Set(checks)] };
 }
 
+/** The cases of one slice whose check runs at every attempt. */
+export function quickCases(plan, id) {
+  const reqs = new Set(list(list_(plan?.slices).find((s) => text(s.slice) === id)?.reqs));
+  return list_(plan?.cases).filter((c) => reqs.has(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check) && !perRound(c)).map((c) => text(c.case));
+}
+
 /** The slow checks of a plan, each once, with the slices whose requirements they prove. */
 export function slowChecks(plan) {
   const out = new Map();

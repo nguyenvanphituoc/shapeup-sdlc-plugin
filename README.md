@@ -290,6 +290,8 @@ These hold across the harness and are the reason it stays predictable:
   green instead of being killed and shipping nothing.
 - **The witness is mechanical** — a slice check is a command's exit code and a hash, not a report; the
   evaluator re-hashes the artifact it cites.
+- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names, and the
+  evaluator repeats a few; a case with no proof takes Round Close to the gate agent.
 - **One writer per shared file** — the loop applies every ledger change; workers return data
   and never touch shared state.
 

@@ -38,6 +38,10 @@ minute gets `round` in the `runs` cell, in every case that names it: it then run
 and not at each attempt. Leave the cell empty otherwise. A slice needs at least one quick check, or nothing could turn it
 green while it is built: where the behaviour shows only on a device, add a quick case for the part that does not need one.
 
+**Name a check that can fail.** It observes what `expect` says, on every surface the clause names. Before you point a case at a
+test that exists, open it and see that it sets up the case's `given`; otherwise name a new test. The builder has to show each
+quick check failing without the behaviour, so a check that cannot is found there and costs an attempt.
+
 Never put a command the profile lists under `round_checks` in a case: those run once per round over the whole tree,
 and `plan check` refuses the repeat. A check is a command that exits 0 when the case holds: a test file or a package script (`npm test`,
 `node --test <file>`), never a `node -e` one-liner, which a headless session's permission prompt refuses. The plan

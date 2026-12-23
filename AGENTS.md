@@ -116,7 +116,7 @@ that skill's phase table and nowhere else; this block keeps only the shape and w
 |------|---------------|---------|
 | Kick-off (`/ship intake` alone: a non-English pitch gets an English copy and a glossary, and the run opens on the copy) | **Intake & Config** (preflight first: the worker roster and the model floor) | the loop |
 | Plan — read the pitch and the code, write `plan.md` (`/ship plan` stops here) | **Plan Review** | the loop (**plan**, no sub-agent) |
-| Build — per slice, its quick checks run by the kernel once per attempt, substrate-fenced, then the project's whole-tree checks and the plan's slow checks once per round; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
+| Build — per slice, each quick check shown to fail without its behaviour, then run by the kernel once per attempt, substrate-fenced, then the project's whole-tree checks and the plan's slow checks once per round; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
 | Evaluation, once per round — the plan's cases, citing the slice checks; a slow check is read from the round's record while the code is unchanged | **Verdict** (FAIL → what failed goes into the plan as cases, then the next round fixes the slices they name) | `spec-evaluator` worker |
 | QA Edge Hunt, after the first PASS — six lenses minus what the evaluation covered; findings with a repro, no verdict (`--no-qa` skips it, on the record) | **QA Edge Hunt** | `qa-edge-hunter` worker |
 | Census — QA findings, the discovery ledger, slices out of attempts, compared with the baseline, never the ideal | **Cut-List Review** (a finding or a red slice sends it to the gate agent; `fix-findings` puts a finding that breaks a requirement into the plan and opens one more round, once per run), then **Ship Sign-off** | the loop (`/ship stop`) |
@@ -166,6 +166,7 @@ discoveries from its result. A new behaviour found during the run is a new case 
 - **QA is a level-up, not a gate** — it never blocks on what it finds; `--no-qa` or a `skip` answer skips it on the record; the round budget outranks the Hunter. What it cannot do is go missing unrecorded: Ship Sign-off refuses `ship` over an owed hunt that never ran.
 - **Role separation** — Evaluator grades, task-executor fixes, QA discovers.
 - **Envelope port** — every dispatch is WorkOrder in / WorkResult out; a malformed order is hook-denied; the loop checks a result against the schema before it applies it. Workers: stateless, craft-only, pipeline-blind.
+- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names; Round Close goes to the gate agent over a case with no such proof, and the evaluator repeats a few of them. That a proof is true is the builder's word until it is repeated.
 - **The witness is mechanical** — a verdict cites each slice check by an artifact whose hash the evaluator re-computes; a green one is evidence about the fixtures, not about whether the feature was built.
 
 ## Setup & Execution

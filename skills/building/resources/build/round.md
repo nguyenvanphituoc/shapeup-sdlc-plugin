@@ -23,6 +23,10 @@ or drives a device costs its minutes three times over the same code.
 `--read` runs nothing: it says whether the results were recorded by this run, all green, and over the code that is on disk
 now. A builder whose slice is itself the slow script still runs it while writing it. A red slow check goes back to the slices whose cases name it.
 
+**A green check counts only if it could have been red.** The builder sees each quick check fail once, without the behaviour, and
+says how in its result's `proofs`; `K plan proofs` lists the cases without one; the judge repeats a few on a copy. Slow
+checks are left out: proving one costs what running it once a round saves.
+
 **Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
 runs them after the slices are built and before Round Close. A command of ten minutes or more is stopped there: split it. A slice's own checks stay narrow. Red is treated like a
 red build: skip the evaluation, put the Verdict gate to the gate agent, and the next round's `fix` orders carry the
