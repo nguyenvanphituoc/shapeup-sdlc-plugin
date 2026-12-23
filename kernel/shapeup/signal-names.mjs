@@ -9,6 +9,12 @@ const SCHEMA = join(dirname(fileURLToPath(import.meta.url)), "../schemas/domain.
 export const signalNames = () => JSON.parse(readFileSync(SCHEMA, "utf8")).$defs.KbSignal.enum;
 
 /**
+ * Classes that say a round or an attempt was spent and not what went wrong. They choose which rules load; a lesson
+ * cannot target one, because almost every run has it and so nothing could show whether the rule held.
+ */
+export const CONSEQUENCES = ["round.ge2", "attempt.ge2"];
+
+/**
  * The pathology id a signal names (`pathology.PA3` → `PA3`), or null when the vocabulary lacks it — so the id a
  * hook writes is one the vocabulary holds, and renaming it in one place cannot leave the other behind.
  */

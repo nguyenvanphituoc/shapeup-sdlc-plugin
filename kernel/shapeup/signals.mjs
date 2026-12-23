@@ -9,6 +9,7 @@ import { join, basename } from "node:path";
 import { signalNames, pathologyId } from "./signal-names.mjs";
 import { better } from "../core/t0.mjs";
 import { trials as trialsPath, resultsDir, metricsShard } from "./paths.mjs";
+import { redScore, escalatedBuilds, roundFailures } from "./failures.mjs";
 
 export { signalNames, pathologyId };
 
@@ -50,9 +51,11 @@ export function signalsFor(cwd, slug, order) {
     }
   }
 
-  const r = Math.max(0, round - 1);
-  const ev = readJson(join(resultsDir(cwd, slug), `evaluate-r${r}.json`));
-  for (const c of ev?.verdict?.criteria ?? ev?.criteria ?? []) if (c?.verdict === "FAIL") out.add(`eval.fail.${c.dimension || "spec-conformance"}`);
+  if (last && redScore(last)) out.add("slice.red");
+  if (escalatedBuilds(cwd, slug).length) out.add("build.escalated");
+
+  // The last verdict's failed dimensions (`eval.fail.<dimension>`) and `round.checks` when its shared checks were red.
+  for (const c of roundFailures(cwd, slug, Math.max(0, round - 1))) out.add(c);
 
   const hunt = readJson(join(resultsDir(cwd, slug), "hunt.json"));
   for (const d of hunt?.discoveries ?? []) { const l = lensOf(d?.lens); if (l) out.add(`qa.lens.${l}`); }

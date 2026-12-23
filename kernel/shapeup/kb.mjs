@@ -25,7 +25,8 @@ export const READERS = {
   "building": { code: "bu", legacy: ["building", "tech-lead"] },
 };
 export const KINDS = ["guide", "check", "ask"];
-export const STATUSES = ["active", "probation", "retired", "expired"];
+/** `needs-check`: the failure came back in a run that loaded the rule, so advice is not enough. It still loads until a check replaces it. */
+export const STATUSES = ["active", "probation", "needs-check", "retired", "expired"];
 /** The default token budget for one order's compiled file. */
 export const DEFAULT_BUDGET = 2000;
 /** A body longer than this reads as an essay, and an essay is not loaded twice. */
@@ -101,11 +102,12 @@ const SHELL_LINE = /^\s*(?:\$\s|(?:npm|npx|node|git|curl|rm|cd)\s)/m;
 /**
  * Lint the rule table. Every finding names its file and says what to change.
  * @param {string} cwd - Project root.
- * @returns {{file: string, rule: string, message: string}[]} The problems; empty means clean.
+ * A finding with `warn` is about the table as a whole and never a reason to refuse a rule: see {@link lintErrors}.
+ * @returns {{file: string, rule: string, message: string, warn?: boolean}[]} The findings; empty means clean.
  */
 export function lintRules(cwd) {
   const out = []; const keys = whenKeys(); const rules = loadRules(cwd);
-  const add = (r, rule, message) => out.push({ file: r.rel, rule, message });
+  const add = (r, rule, message, warn) => out.push({ file: r.rel, rule, message, ...(warn ? { warn } : {}) });
   const byId = new Map(); const byRev = new Map(); const sigCount = new Map();
   const checks = new Set(checkNames());
   for (const r of rules) {
@@ -127,7 +129,7 @@ export function lintRules(cwd) {
     }
     if (m.id && r.rel.split("/").pop().split(".")[0] !== m.id) add(r, "filename", `the file name starts with the id: ${m.id}.<slug>.md`);
     if (r.rev) { if (byRev.has(r.rev)) add(r, "rev-duplicate", `says the same thing as ${byRev.get(r.rev)} (same reader, kind, when and body)`); byRev.set(r.rev, r.rel); }
-    if (m.status === "active" && (m.kind ?? "guide") !== "check") { const sig = `${r.readers.join(",")}|${canonicalWhen(when)}`; sigCount.set(sig, (sigCount.get(sig) ?? 0) + 1); if (sigCount.get(sig) === 4) add(r, "crowded", "more than 3 active rules share one reader and one `when` — merge them or narrow one"); }
+    if (m.status === "active" && (m.kind ?? "guide") !== "check") { const sig = `${r.readers.join(",")}|${canonicalWhen(when)}`; sigCount.set(sig, (sigCount.get(sig) ?? 0) + 1); if (sigCount.get(sig) === 4) add(r, "crowded", "more than 3 active rules share one reader and one `when` — merge them or narrow one", true); }
     const words = r.body.split(/\s+/).filter(Boolean).length;
     if (words > MAX_BODY_WORDS) add(r, "long", `${words} words; keep a rule to about ${MAX_BODY_WORDS} or split it`);
     if (/\.shapeup\//.test(r.body) || /\bTASK-\d+/.test(r.body)) add(r, "tier", "a rule is committed: it cannot name a run-trace path or a board id, which resolve only where they were written");
@@ -143,6 +145,15 @@ export function lintRules(cwd) {
   }
   return out;
 }
+
+/** The findings that make a rule load wrong, warnings left out. */
+export const lintErrors = (cwd) => lintRules(cwd).filter((p) => !p.warn);
+
+/**
+ * The errors a write added to the table. What was wrong before it is somebody else's to mend, and refusing a new
+ * lesson over it loses the lesson and mends nothing.
+ */
+export const addedErrors = (before, after) => { const had = new Set(before.map((p) => `${p.file}|${p.rule}|${p.message}`)); return after.filter((p) => !had.has(`${p.file}|${p.rule}|${p.message}`)); };
 
 const LEGACY_RULE = /^- \*\*(KB-[A-Z]+-\d+)\*\*\s*[—-]\s*([\s\S]*?)(?=^- \*\*KB-|\n## |\n# |$(?![\s\S]))/gm;
 

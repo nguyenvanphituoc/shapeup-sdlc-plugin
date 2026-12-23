@@ -148,8 +148,8 @@ the models on the dispatch receipts.
 
 **Lessons.** Before a run closes, at every ending, the loop proposes lessons from the kernel's own records, the gate
 agent answers Retro Ownership, and the kernel narrows `file` to `skip` unless a lesson's citations match rows it
-wrote and its failure class recurred or cost an attempt. A filed lesson starts on **probation**: later runs promote
-it, expire it or retire it as a defect. Outside a run, `/retro` files what a person decided — from feedback,
+wrote and its failure class recurred or cost an attempt or a round. A filed lesson starts on **probation**: later runs promote
+it, expire it, or mark it `needs-check` when its failure came back although the rule was loaded: advice was not enough. Outside a run, `/retro` files what a person decided — from feedback,
 `--scan` (the project on disk) or `--research <stack>` (official documentation only) — and asks the PO which reader
 owns each rule. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
 `spec-evaluator` (single judge) and never the census. **Guidance never decides a gate**: a rule may add a question

@@ -82,6 +82,8 @@ for (const ending of ["shipped", "escalated"]) {
     { id: "C2", reader: "harness-defect", class: "t0.regressed", body: "A second attempt that regresses is reverted with no word to the worker about which fixture it broke.", citations: [{ ledger: reg.ledger, run_id: reg.run_id, row_digest: reg.row_digest }] },
     { id: "C3", reader: "plan", class: "pathology.PA3", body: "From the pitch alone.", citations: [{ ledger: "pitch", row_digest: "deadbeef" }] },
   ] });
+  const filed = K(["kb", "evidence", "--slug", slug]).out?.rules_loaded?.find((r) => r.status === "probation");
+  check(ending === "shipped" ? !filed : Boolean(filed), ending === "shipped" ? "no lesson of an earlier run was loaded" : "kb evidence shows the lesson the first run filed, which this run had");
   const g = K(["gate", "--resolve", "COACH-1", "--slug", slug, "--answer", "file", "--by", "agent:gate-agent", "--note", "C1 to task-executor; C2 a mechanism defect"]);
   check(g.status === 0 && g.out?.decision === "file" && g.out.candidates.join() === "C1,C2" && g.out.dropped_candidates?.[0]?.id === "C3", "the gate files C1 and C2 and the kernel drops C3 (its only source is the pitch)");
   const gateRow = jl(`.shapeup/${slug}/gates.jsonl`).at(-1);
@@ -99,11 +101,15 @@ for (const ending of ["shipped", "escalated"]) {
   const added = a.out?.applied?.find((x) => x.op === "ADD");
   check(ending !== "shipped" || (added && /status: probation/.test(readFileSync(join(proj, added.file), "utf8")) && /targets: pathology.PA3/.test(readFileSync(join(proj, added.file), "utf8"))), ending === "shipped" ? "the new rule is on probation and names the class it targets" : "the same lesson filed in a second run is not filed twice");
   check(K(["kb", "lint"]).status === 0, "the table is clean under lint");
+  if (filed) {
+    const p = join(proj, `.shapeup/${slug}/learning/candidates.json`); const c = JSON.parse(readFileSync(p, "utf8"));
+    c.candidates[0].recurs = filed.id; writeFileSync(p, JSON.stringify(c));
+  }
   const rv = K(["kb", "review", "--slug", slug]);
   const mine = rv.out?.rules?.find((r) => r.id === (added?.id ?? a.out?.applied?.find((x) => x.op === "ADD")?.id));
-  check(rv.status === 0 && (ending === "shipped" ? mine?.to === null : mine?.to === "retired"), ending === "shipped"
+  check(rv.status === 0 && (ending === "shipped" ? mine?.to === null : mine?.to === "needs-check"), ending === "shipped"
     ? "kb review lists the new rule as waiting for a base rate"
-    : "the rule the first run filed was loaded in this run and the class it targets happened again, so review retires it");
+    : "the rule the first run filed was loaded in this run and its failure is named as come back, so review marks it needs-check");
   put(`.shapeup/${slug}/results/learn.json`, { schema_version: 1, order_id: `${slug}/learn`, worker: "building", status: "done" });
 
   if (ending === "shipped") {
@@ -116,7 +122,7 @@ for (const ending of ["shipped", "escalated"]) {
   const idx = jl(".shapeup/_learning/index.jsonl");
   check(idx.length === idxBefore + 1 && idx.at(-1).run_id === runId && idx.at(-1).status === ending && idx.at(-1).classes.includes("pathology.PA3"), "the close wrote the run's row of the cross-run index from the ledgers");
   const eff = jl(".shapeup/_kb/effect.jsonl");
-  check(eff.every((r) => r.rule_id && r.targets), "the effect counters are written beside it (a rule that targets a class and was loaded)");
+  check((ending === "shipped" || eff.length) && eff.every((r) => r.rule_id && r.targets && typeof r.recurred === "boolean"), "the effect counters are written beside it (a rule that targets a class and was loaded)");
 }
 console.log(`\nproject: ${proj}`);
 if (i < 0) rmSync(proj, { recursive: true, force: true });

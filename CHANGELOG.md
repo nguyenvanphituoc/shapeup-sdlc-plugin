@@ -11,6 +11,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Changed.** Ship Sign-off refuses `ship` over a slice built after the last passing Verdict. What ships is what was judged.
 - **Changed.** The builder proves each case by its own check and no longer runs the whole slice check before it returns; the loop runs it once per attempt.
 - **Changed.** Round Close is not answered by the kernel for a later round in which nothing was built.
+- **Fixed.** A lesson is no longer refused because the rule table was already crowded or red: only an error the lesson itself adds undoes it, and `crowded` is a warning.
+- **Changed.** A lesson names what went wrong. `round.ge2` and `attempt.ge2` are refused as its class, and three causes are new: `slice.red`, `build.escalated` and `round.checks`.
+- **Changed.** A rule is judged by its own failure, not by its class. A run that meets it again names the rule (`recurs`), and the rule becomes `needs-check` instead of being retired and filed as a defect. A rule retired by the old test can be set back to `active` by hand.
 - **Changed.** What was called T0 is now called the **slice check**, and its command is `verify slice`. `verify t0` still works; the `t0/` folder, the `t0_*` fields and the `t0.*` signals keep their names.
 
 ## [8.1.0] — 2026-12-11 · A shorter run, one plan–build–test cycle

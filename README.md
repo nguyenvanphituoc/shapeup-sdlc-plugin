@@ -60,9 +60,9 @@ enforced by a hook, and the loop alone applies every ledger change.
 **4. A run learns from itself, and the kernel decides what it learned.** Before a run closes — at every ending —
 the loop proposes lessons from the kernel's own records (the guard's metrics, the slice-check trial ledger, the gate ledger,
 the dispatch receipts). The gate agent answers `file` or `skip`, and the kernel narrows `file` to `skip` unless the
-lesson's citations match rows it wrote and its failure class recurred or cost an attempt. A filed lesson is one rule
+lesson's citations match rows it wrote and its failure class recurred or cost an attempt or a round. A filed lesson is one rule
 file on **probation**: promoted only after later runs show its failure class staying away, expired if the class never
-had a base rate, retired (and filed as a defect) if the class returns while the rule was loaded. When an order opens,
+had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough and a lint, a type or a test is owed. When an order opens,
 the kernel chooses which rules it loads, within a token budget, and records the set on the dispatch receipt. A rule
 steers craft; it never decides a gate.
 → *Prevents: a lesson that is the loop's own say-so, and a rule nobody can show ever helped.*
@@ -152,7 +152,7 @@ rest of this README after this table and nothing will be a surprise.
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. The kernel answers when the evidence is enough, a gate agent otherwise. |
 | **case** | One behaviour of a requirement (happy, boundary, invalid, state, failure) with the command that proves it, or the reason it does not apply. |
-| **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or retired by what later runs show. It never decides a gate. |
+| **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or marked `needs-check` by what later runs show. It never decides a gate. |
 | **discovery ledger** | The one file everything found mid-run gets written to, so nothing is lost between rounds. |
 
 A longer version, including the internals, is in [docs/glossary.md](docs/glossary.md).
@@ -305,10 +305,10 @@ Stated plainly, because you will hit them:
 - **The gates are verified; the craft is not.** A hook that denies is proven by a test that
   watches it deny. A skill that writes a good plan is, past what `plan check` reads, taken on trust.
 
-- **The learning loop is checked against fixtures and a scripted run, not a model-driven one.** The rule
-  conditions (`operation`, `step`, `archetype`, `gate`, `signal`), the failure-class vocabulary, the `plan` and
-  `building` readers, and the writing, probation and retirement of a lesson have not yet been exercised by a real run
-  that produced a lesson (`npm run verify:learning` drives the real kernel and hooks with the loop's moves scripted).
+- **The learning loop records lessons; it has not been shown to improve a run.** The
+  mechanics are proven by `npm run verify:learning`, which drives the real kernel and hooks with the loop's moves scripted.
+  Whether a filed lesson makes the next run better has not been shown: that a rule's failure came back is the run's own
+  report, checked against its records only for having happened.
   A rule has one reader; file it once per reader.
 - **Codex is experimental.** Its hook payloads are read from the Codex CLI's source at release `rust-v0.174.0`, not recorded from a live session.
 

@@ -48,7 +48,9 @@ read rules (`task-executor`, `qa-edge-hunter`, `plan`, `building`), or `harness-
 the harness should fix rather than a rule a worker could follow. **When you are unsure, choose `harness-defect`:** a wrong rule steers
 every later run, a wrong defect entry costs a line in a queue. Answer `file` only when at least one candidate
 stands; the kernel re-reads the run's own ledgers and narrows `file` to `skip` when no candidate's citations
-match a row it wrote, so an answer cannot supply the evidence. A candidate's body is a lesson, never an answer
+match a row it wrote, so an answer cannot supply the evidence. Check each candidate against the rules the run had
+(`rules_loaded` of `kb evidence`): one that repeats a rule is that rule failing again, so its id belongs in `recurs`, and advice
+in other words is not a new lesson. A candidate's body is a lesson, never an answer
 to a gate. Put your baseline — what you would have filed without the reflector's say-so — in the log first.
 
 A run that is waiting for nobody ends on a record: `hold` and `abort` end it, with your reason in the log.

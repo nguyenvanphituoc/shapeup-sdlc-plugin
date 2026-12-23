@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, rmdirSync, appendFileSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { parseRule, idOf, slugOf, normalizeText } from "../core/rules.mjs";
-import { READERS, loadRules, lintRules, renderRule } from "./kb.mjs";
+import { READERS, loadRules, lintRules, lintErrors, addedErrors, renderRule } from "./kb.mjs";
 import { verifyCandidates, DEFECT, runClasses, attemptsCost } from "./learning.mjs";
 import { review } from "./probation.mjs";
 import { knowledgeRulesDir, knowledgeBaseDir, learningIndex, readRunId } from "./paths.mjs";
@@ -29,6 +29,7 @@ function nextDefectId(text) {
  */
 export function applyDelta({ cwd, slug, delta, date }) {
   if (!Array.isArray(delta)) return { ok: false, applied: [], problems: ["the delta is a JSON list of operations, each with `op` and `from_candidate`"] };
+  const red = lintErrors(cwd);
   const { kept } = verifyCandidates(cwd, slug);
   const byId = new Map(kept.map((c) => [c.id, c]));
   const undo = []; const applied = []; const problems = [];
@@ -41,6 +42,7 @@ export function applyDelta({ cwd, slug, delta, date }) {
     if (!c) { problems.push(`${op?.op ?? "?"}: "${op?.from_candidate}" is not a candidate the kernel verified for this run`); continue; }
     if (op.op === "ADD") {
       if (c.reader === DEFECT) { problems.push(`ADD: candidate ${c.id} is a harness-defect; file it with DEFECT`); continue; }
+      if (c.recurs) { problems.push(`ADD: candidate ${c.id} says ${c.recurs} failed again; that is not a new rule. Say it better with EDIT, or leave it to \`kb review --apply\``); continue; }
       const body = normalizeText(op.body ?? c.body ?? "");
       if (!body) { problems.push(`ADD: candidate ${c.id} has no body`); continue; }
       const reader = c.reader; const id = idOf(READERS[reader].code, body);
@@ -78,7 +80,7 @@ export function applyDelta({ cwd, slug, delta, date }) {
       applied.push({ op: "DEFECT", id, candidate: c.id });
     } else problems.push(`unknown operation "${op?.op}"`);
   }
-  const lint = problems.length ? [] : lintRules(cwd);
+  const lint = problems.length ? [] : addedErrors(red, lintErrors(cwd));
   if (problems.length || lint.length) {
     const root = knowledgeRulesDir(cwd);
     for (const [p, text] of before) {
@@ -89,7 +91,7 @@ export function applyDelta({ cwd, slug, delta, date }) {
     }
     return { ok: false, applied: [], problems: [...problems, ...lint.map((l) => `lint: ${l.file} [${l.rule}] ${l.message}`)] };
   }
-  return { ok: true, applied, problems: [] };
+  return { ok: true, applied, problems: [], warnings: lintRules(cwd).filter((l) => l.warn).map((l) => `${l.file} [${l.rule}] ${l.message}`) };
 }
 
 /** The cross-run index row for a run that is closing — facts only, from the run's own ledgers. */
@@ -108,28 +110,20 @@ export function writeIndexRow(cwd, slug, status) {
 }
 
 /**
- * Apply the status changes a review found: promote, expire or retire — a change of the file's `status` and nothing
- * else. A retirement because the class came back is also a defect: the rule did not hold, which is a fact about the
- * harness or the rule, and it goes to the register with an id.
+ * Apply the status changes a review found: promote, expire, or mark a rule `needs-check` — a change of the file's
+ * `status` and nothing else. A rule that did not hold is not a defect of the harness, so the register is left alone.
  * @returns {{ok: boolean, applied: object[], problems: string[]}} The changes made.
  */
-export function applyReview({ cwd, slug, date }) {
-  const day = date ?? new Date().toISOString().slice(0, 10);
+export function applyReview({ cwd, slug }) {
+  const red = lintErrors(cwd);
   const applied = [];
   for (const d of review(cwd, slug)) {
     if (!d.to) continue;
     const r = loadRules(cwd).find((x) => x.meta.id === d.id && !x.errors.length);
     if (!r) continue;
     writeFileSync(r.file, renderRule({ ...r.meta, status: d.to }, r.body));
-    const row = { op: d.to === "active" ? "PROMOTE" : d.to === "expired" ? "EXPIRE" : "RETIRE", id: d.id, why: d.why };
-    if (d.to === "retired") {
-      const p = DEFECTS(cwd); const text = existsSync(p) ? readFileSync(p, "utf8") : "# Harness Defect Register\n\n> Read by no worker.\n\n## Defects\n\n";
-      const id = nextDefectId(text); mkdirSync(dirname(p), { recursive: true });
-      writeFileSync(p, `${text.replace(/\s*$/, "\n")}\n- **${id}** — Rule ${d.id} did not hold: ${d.why}. Class: ${d.targets}. · from \`${slug}\` (${day})\n`);
-      row.defect = id;
-    }
-    applied.push(row);
+    applied.push({ op: d.to === "active" ? "PROMOTE" : d.to === "expired" ? "EXPIRE" : "NEEDS-CHECK", id: d.id, why: d.why });
   }
-  const bad = lintRules(cwd);
+  const bad = addedErrors(red, lintErrors(cwd));
   return { ok: bad.length === 0, applied, problems: bad.map((l) => `lint: ${l.file} [${l.rule}] ${l.message}`) };
 }

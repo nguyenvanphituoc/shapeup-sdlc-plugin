@@ -3,9 +3,9 @@
 //
 //   harness.mjs kb review --slug <slug> [--apply] [--cwd <dir>]
 //
-// Without --apply it only reports. With --apply it promotes, expires or retires — a change of the rule file's
+// Without --apply it only reports. With --apply it promotes, expires or marks `needs-check` — a change of the rule file's
 // `status` and nothing else — and it runs only while a `learn` order of this run is open, so the fence covers
-// the write. A rule retired because its class came back is also filed to the defect register.
+// the write. A rule is marked only when a candidate of the run says its failure came back (`recurs`).
 // Exit 0 · 1 refused · 2 malformed input.
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
