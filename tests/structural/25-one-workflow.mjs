@@ -95,7 +95,7 @@ export async function run(ctx) {
     check(bought.find((x) => x.by === "task-executor")?.changed === "yes" && bought.find((x) => x.by === "qa-edge-hunter")?.changed === "no", "a build that kept an attempt changed the run; a hunt that filed nothing did not");
     check(K(["order", "open", "--slug", "w", "--order", put(cwd, ".shapeup/w/orders/S1-r1-a1.json", { schema_version: 1, order_id: "w/S1-r1-a1", worker: "task-executor", mode: "orchestrated", operation: "execute", payload: { slice: "S1" }, substrate: { allowed: ["a.mjs"] } })]).status === 0, "an order id may carry the slice's own name, capital and all");
     const rep = K(["run", "report", "--slug", "w"]).out;
-    check(rep?.rows?.some((x) => x.step === "gate L1" && x.by === "mechanical" && x.changed === "no") && rep.rows.some((x) => x.step === "T0 witness"), "the report lists each step that ran, from the ledgers");
+    check(rep?.rows?.some((x) => x.step === "gate L1" && x.by === "mechanical" && x.changed === "no") && rep.rows.some((x) => x.step === "slice checks"), "the report lists each step that ran, from the ledgers");
     put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 1\n---\n");
     check(K(["run", "setup", "--slug", "w"]).status === 1, "a failing setup_probe refuses before an executor meets it");
     put(cwd, "shapeup/w/project-profile.md", "---\nsetup_probe: exit 0\nserve_cmd: node -e \"setInterval(()=>{},1000)\"\nready_probe: exit 0\n---\n");

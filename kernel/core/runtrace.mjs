@@ -1,7 +1,7 @@
 // runtrace — where a run writes, and which run a record belongs to, for whatever tier names it is given.
 //
 // The mechanism only: `runTrace({ shared, local, decisionsEnv })` returns the path builders every
-// run-trace file resolves through — receipt, launch record, orders, results, dispatch receipts, the T0
+// run-trace file resolves through — receipt, launch record, orders, results, dispatch receipts, the slice check
 // ledgers, the gate ledger, the run pointers, the decision ledger, the run key and the project-root
 // probe — over a committed root and a gitignored root the caller names. Nothing here knows what either
 // root is called or what a workflow keeps under them beyond the run trace; a workflow's own artifacts
@@ -27,7 +27,7 @@ import { createHash } from "node:crypto";
 
 /**
  * The receipt's filename, as a constant rather than a literal at each call site: {@link runIdFromRoot}
- * resolves a receipt from a run root it was handed directly (`verify t0` gets `--out <run root>` and
+ * resolves a receipt from a run root it was handed directly (`verify slice` gets `--out <run root>` and
  * never derives a slug), so it cannot go through `receipt`, which takes `(cwd, slug)`.
  */
 export const RECEIPT_FILE = "receipt.json";
@@ -96,7 +96,7 @@ export function readReceipt(path) {
 }
 
 /**
- * The run key for a run whose local root is known directly (`verify t0` is handed the run root as
+ * The run key for a run whose local root is known directly (`verify slice` is handed the run root as
  * `--out` and never derives a slug, so asking it for one would mean inferring identity from a directory name).
  * @param {string} runRoot - The feature's local root.
  * @returns {(string|null)} The run key, or null when no readable receipt lives there.
@@ -140,7 +140,7 @@ export function runTrace({ shared, local, decisionsEnv }) {
   const dispatchReceipts = (cwd, slug) => join(localRoot(cwd, slug), "receipts", "dispatch.jsonl");
   /** Opened orders — one appended row each time `openOrder` arms one. What the fence counts as live starts here. */
   const openedOrders = (cwd, slug) => join(localRoot(cwd, slug), "receipts", "opened.jsonl");
-  /** T0 verification artifacts. */
+  /** slice-check verification artifacts. */
   const t0Dir = (cwd, slug) => join(localRoot(cwd, slug), "t0");
   /** Immutable per-attempt verdict artifacts the evaluator must cite. */
   const verdictsDir = (cwd, slug) => join(t0Dir(cwd, slug), "verdicts");

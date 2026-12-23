@@ -35,6 +35,7 @@ import { validate, SCHEMAS_DIR } from "./verify/envelope.mjs";
 import * as core from "./core/order.mjs";
 import { applyToOrder } from "./shapeup/kb.mjs";
 import { writeIndexRow } from "./shapeup/learn.mjs";
+import { writeFeedback } from "./shapeup/feedback.mjs";
 import { recordEffect } from "./shapeup/probation.mjs";
 
 /** The endings a run may record. */
@@ -139,7 +140,10 @@ export const closeRun = (cwd, slug, status, cause, extra = {}) => {
   // the loop and the reflector never write the counts a lesson must clear.
   recordEffect(cwd, slug);
   writeIndexRow(cwd, slug, status);
-  return core.closeRun(shapeupTrace, cwd, slug, status, cause, extra);
+  const closed = core.closeRun(shapeupTrace, cwd, slug, status, cause, extra);
+  // After the close record, so the wall clock is whole. Never a reason for a run not to end.
+  try { writeFeedback(cwd, slug); } catch { /* the run has ended all the same */ }
+  return closed;
 };
 
 /**

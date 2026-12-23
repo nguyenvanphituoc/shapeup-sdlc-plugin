@@ -11,7 +11,7 @@ import { resolve, join, dirname, relative } from "node:path";
 import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { runArgs } from "../core/argv.mjs";
 import { idOf, slugOf, normalizeText } from "../core/rules.mjs";
-import { READERS, KINDS, renderRule, lintRules } from "../shapeup/kb.mjs";
+import { READERS, KINDS, renderRule, lintErrors, addedErrors } from "../shapeup/kb.mjs";
 import { activeScope, knowledgeRulesDir } from "../shapeup/paths.mjs";
 
 export const ARGV_SPEC = {
@@ -34,9 +34,10 @@ export function cli(rawArgv) {
   const body = normalizeText(args.body); const id = idOf(READERS[args.reader].code, body);
   const file = join(knowledgeRulesDir(cwd), args.reader, `${id}.${slugOf(body)}.md`);
   if (existsSync(file)) { console.log(JSON.stringify({ ok: true, id, file: relative(cwd, file), already_present: true })); process.exit(0); }
+  const before = lintErrors(cwd);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, renderRule({ id, reader: args.reader, kind: args.kind ?? "guide", when: args.when ?? {}, status: "active", check: args.check, params: args.params, aliases: args.alias ? [args.alias] : [] }, body));
-  const bad = lintRules(cwd);
+  const bad = addedErrors(before, lintErrors(cwd));
   if (bad.length) { rmSync(file, { force: true }); for (const p of bad) console.error(`✋ kb add: ${p.file} [${p.rule}] ${p.message}`); process.exit(1); }
   console.log(JSON.stringify({ ok: true, id, file: relative(cwd, file) }));
   process.exit(0);

@@ -25,7 +25,11 @@ export const READERS = {
   "building": { code: "bu", legacy: ["building", "tech-lead"] },
 };
 export const KINDS = ["guide", "check", "ask"];
-export const STATUSES = ["active", "probation", "retired", "expired"];
+/** `needs-check`: the failure came back in a run that loaded the rule, so advice is not enough. It still loads until a check replaces it. */
+/** `enforced`: a check of the project refuses the mistake (`enforced_by` names it), so no order has to be told. */
+export const STATUSES = ["active", "probation", "needs-check", "enforced", "retired", "expired"];
+/** The statuses no order loads. */
+const UNLOADED = ["enforced", "retired", "expired"];
 /** The default token budget for one order's compiled file. */
 export const DEFAULT_BUDGET = 2000;
 /** A body longer than this reads as an essay, and an essay is not loaded twice. */
@@ -53,6 +57,7 @@ export function whenKeys() {
 export function renderRule(meta, body) {
   const lines = ["---", `id: ${meta.id}`, `reader: ${meta.reader}`, `kind: ${meta.kind ?? "guide"}`, `when: ${canonicalWhen(meta.when ?? {})}`, `status: ${meta.status ?? "active"}`];
   if (meta.targets) lines.push(`targets: ${meta.targets}`);
+  if (meta.enforced_by) lines.push(`enforced_by: ${meta.enforced_by}`);
   if (meta.check) lines.push(`check: ${meta.check}`);
   if (meta.params) lines.push(`params: ${JSON.stringify(meta.params)}`);
   if (meta.overrides?.length) lines.push(`overrides: ${JSON.stringify(meta.overrides)}`);
@@ -95,17 +100,18 @@ export function loadRules(cwd) {
 /** Whether a reader has been migrated to the rule table (its folder exists). */
 export const hasTable = (cwd, reader) => existsSync(join(knowledgeRulesDir(cwd), reader));
 
-const IMPERATIVE_GATE = /\b(?:always|must|never|should)?\s*(?:answer|resolve|decide|say|reply|choose|pick)\s+["'`]?(proceed|ship|skip|abort|loop|stop|run|hold|accept-cut-list|ship-all)\b/i;
+const IMPERATIVE_GATE = /\b(?:always|must|never|should)?\s*(?:answer|resolve|decide|say|reply|choose|pick)\s+["'`]?(proceed|ship|skip|abort|loop|stop|run|hold|accept-cut-list|ship-all|fix-findings)\b/i;
 const SHELL_LINE = /^\s*(?:\$\s|(?:npm|npx|node|git|curl|rm|cd)\s)/m;
 
 /**
  * Lint the rule table. Every finding names its file and says what to change.
  * @param {string} cwd - Project root.
- * @returns {{file: string, rule: string, message: string}[]} The problems; empty means clean.
+ * A finding with `warn` is about the table as a whole and never a reason to refuse a rule: see {@link lintErrors}.
+ * @returns {{file: string, rule: string, message: string, warn?: boolean}[]} The findings; empty means clean.
  */
 export function lintRules(cwd) {
   const out = []; const keys = whenKeys(); const rules = loadRules(cwd);
-  const add = (r, rule, message) => out.push({ file: r.rel, rule, message });
+  const add = (r, rule, message, warn) => out.push({ file: r.rel, rule, message, ...(warn ? { warn } : {}) });
   const byId = new Map(); const byRev = new Map(); const sigCount = new Map();
   const checks = new Set(checkNames());
   for (const r of rules) {
@@ -127,13 +133,14 @@ export function lintRules(cwd) {
     }
     if (m.id && r.rel.split("/").pop().split(".")[0] !== m.id) add(r, "filename", `the file name starts with the id: ${m.id}.<slug>.md`);
     if (r.rev) { if (byRev.has(r.rev)) add(r, "rev-duplicate", `says the same thing as ${byRev.get(r.rev)} (same reader, kind, when and body)`); byRev.set(r.rev, r.rel); }
-    if (m.status === "active" && (m.kind ?? "guide") !== "check") { const sig = `${r.readers.join(",")}|${canonicalWhen(when)}`; sigCount.set(sig, (sigCount.get(sig) ?? 0) + 1); if (sigCount.get(sig) === 4) add(r, "crowded", "more than 3 active rules share one reader and one `when` — merge them or narrow one"); }
+    if (m.status === "active" && (m.kind ?? "guide") !== "check") { const sig = `${r.readers.join(",")}|${canonicalWhen(when)}`; sigCount.set(sig, (sigCount.get(sig) ?? 0) + 1); if (sigCount.get(sig) === 4) add(r, "crowded", "more than 3 active rules share one reader and one `when` — merge them or narrow one", true); }
     const words = r.body.split(/\s+/).filter(Boolean).length;
     if (words > MAX_BODY_WORDS) add(r, "long", `${words} words; keep a rule to about ${MAX_BODY_WORDS} or split it`);
     if (/\.shapeup\//.test(r.body) || /\bTASK-\d+/.test(r.body)) add(r, "tier", "a rule is committed: it cannot name a run-trace path or a board id, which resolve only where they were written");
     if (/https?:\/\//.test(r.body)) add(r, "url", "a rule carries no URL — it would be read as a source and followed");
     if (SHELL_LINE.test(r.body)) add(r, "shell", "a rule carries no shell command — a command is not guidance, and a pasted one gets run");
     if (IMPERATIVE_GATE.test(r.body)) add(r, "gate-answer", "a rule never tells a gate what to answer; it may add a question or a check to a gate");
+    if (m.status === "enforced" && !m.enforced_by) add(r, "enforced-by", "an enforced rule names the command that enforces it: `kb enforce` writes it");
     if (m.kind === "check") { if (!m.check || !checks.has(m.check)) add(r, "check-name", `check "${m.check ?? ""}" is not in the registry (${[...checks].join(", ") || "empty"}); a new check arrives only with a release`); }
     else if (m.check) add(r, "check-name", "only a rule of kind check names a check");
     if (m.kind === "check" && m.check && checks.has(m.check)) for (const e of paramProblems(m.check, m.params)) add(r, "check-params", e);
@@ -143,6 +150,15 @@ export function lintRules(cwd) {
   }
   return out;
 }
+
+/** The findings that make a rule load wrong, warnings left out. */
+export const lintErrors = (cwd) => lintRules(cwd).filter((p) => !p.warn);
+
+/**
+ * The errors a write added to the table. What was wrong before it is somebody else's to mend, and refusing a new
+ * lesson over it loses the lesson and mends nothing.
+ */
+export const addedErrors = (before, after) => { const had = new Set(before.map((p) => `${p.file}|${p.rule}|${p.message}`)); return after.filter((p) => !had.has(`${p.file}|${p.rule}|${p.message}`)); };
 
 const LEGACY_RULE = /^- \*\*(KB-[A-Z]+-\d+)\*\*\s*[—-]\s*([\s\S]*?)(?=^- \*\*KB-|\n## |\n# |$(?![\s\S]))/gm;
 
@@ -185,7 +201,7 @@ const title = (body) => body.split(/\s+/).slice(0, 8).join(" ");
  */
 export function selectRules({ cwd, reader, facts, budget = DEFAULT_BUDGET }) {
   const all = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes(reader));
-  const live = all.filter((r) => !["retired", "expired"].includes(r.meta.status));
+  const live = all.filter((r) => !UNLOADED.includes(r.meta.status));
   const matched = live.filter((r) => whenMatches(r.meta.when ?? {}, facts));
   const overridden = new Set(matched.flatMap((r) => r.meta.overrides ?? []));
   const kept = matched.filter((r) => !overridden.has(r.meta.id));
@@ -281,7 +297,7 @@ export function applyToOrder(cwd, slug, order, opt = {}) {
  */
 export function compileBuilding(cwd) {
   if (!hasTable(cwd, "building")) return null;
-  const rules = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes("building") && !["retired", "expired"].includes(r.meta.status));
+  const rules = loadRules(cwd).filter((r) => !r.errors.length && r.readers.includes("building") && !UNLOADED.includes(r.meta.status));
   const sections = [["general", rules.filter((r) => !r.meta.when?.gate)], ...GATE_IDS.map((g) => [g, rules.filter((r) => whenMatches(r.meta.when ?? {}, { gate: [g] }) && r.meta.when?.gate)])];
   const load_set = [...new Set(rules.map((r) => r.rev))].sort();
   const body = sections.filter(([, rs]) => rs.length).map(([name, rs]) => `## ${name}\n\n${rs.sort((a, b) => a.meta.id.localeCompare(b.meta.id)).map((r) => `- **${r.meta.id}** — ${r.body.replace(/\n+/g, " ")}`).join("\n")}\n`);

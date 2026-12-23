@@ -1,6 +1,6 @@
-// env — the machine a T0 verdict was measured on.
+// env — the machine a slice-check verdict was measured on.
 //
-// A T0 artifact records `exit 0`, `pass: true` and a captured tail, and the harness treats that as
+// A slice-check artifact records `exit 0`, `pass: true` and a captured tail, and the harness treats that as
 // the fact a generator cannot fabricate. What it did not record is that the command's outcome
 // depended on state outside the tree. Measured on a consumer whose toolchain resolves its build
 // plugins through a cache keyed by the project's ABSOLUTE PATH: the working tree built green; a
@@ -145,7 +145,7 @@ export function canonical(value) {
 }
 
 /**
- * The environment block a T0 verdict carries.
+ * The environment block a slice-check verdict carries.
  *
  * @param {string} rawCwd - The directory the fixtures ran in; resolved to an absolute path here.
  * @param {object} [opts] - `commands` (the fixture command lines) and `profilePath`.

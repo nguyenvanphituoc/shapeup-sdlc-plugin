@@ -10,13 +10,13 @@
 //   {"op":"RETIRE","from_candidate":"C1","id":"te-…"}
 //   {"op":"DEFECT","from_candidate":"C2","body":"…"}               an entry in the defect register
 //
-// It runs only while a `learn` order of this run is open, and keeps nothing that leaves the table failing
-// lint. Exit 0 applied · 1 refused (the reason on stderr, nothing written) · 2 malformed input.
-import { resolve } from "node:path";
-import { readFileSync } from "node:fs";
+// It runs only while a `learn` order of this run is open, and keeps nothing that adds an error to the table's
+// lint; what was already wrong there, and a crowded table, are named and do not refuse the delta. Exit 0 applied · 1 refused (the reason on stderr, nothing written) · 2 malformed input.
+import { resolve, dirname } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { runArgs } from "../core/argv.mjs";
 import { applyDelta } from "../shapeup/learn.mjs";
-import { activeOrder } from "../shapeup/paths.mjs";
+import { activeOrder, learnApplied } from "../shapeup/paths.mjs";
 
 export const ARGV_SPEC = {
   usage: "harness.mjs kb apply --slug <slug> --delta <path> [--cwd <dir>]",
@@ -35,7 +35,8 @@ export function cli(rawArgv) {
   let delta;
   try { delta = JSON.parse(readFileSync(args.delta, "utf8")); } catch (e) { console.error(`kb apply: --delta is not readable JSON (${e.message})`); process.exit(2); }
   const r = applyDelta({ cwd, slug: args.slug, delta });
+  try { const p = learnApplied(cwd, args.slug); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, `${JSON.stringify({ run_id: live.run_id ?? null, ...r }, null, 2)}\n`); } catch { /* a record, never a reason to refuse */ }
   if (!r.ok) { for (const p of r.problems) console.error(`✋ kb apply: ${p}`); console.log(JSON.stringify({ ok: false, problems: r.problems })); process.exit(1); }
-  console.log(JSON.stringify({ ok: true, applied: r.applied }));
+  console.log(JSON.stringify({ ok: true, applied: r.applied, ...(r.warnings.length ? { warnings: r.warnings } : {}) }));
   process.exit(0);
 }

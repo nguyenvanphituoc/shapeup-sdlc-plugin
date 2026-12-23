@@ -17,9 +17,9 @@ order you write** — the kernel sets them, and the dispatch receipt copies the 
 | `building` | the run opens: the loop's own rules are compiled by section — a general one and one per gate — into the launch record (`kb.path`) | you read the general section at Intake & Config; the gate agent reads the section of the gate it answers |
 
 A rule's `when` names any of `operation`, `step`, `archetype`, `gate` (a `building` rule) and `signal` — the failure classes the
-kernel derives for an order (a fix after a T0 regression, a second round, a previous verdict's failed dimension). A rule with no `when`
-applies to every order of its reader. A rule is `active`, `probation` (filed by a run, not yet shown to work), `retired` or `expired`; the
-kernel loads the first two. A rule of kind `check` names a closed check the kernel runs with T0 over the scope's fixtures and reports as findings, never as a verdict.
+kernel derives for an order (a fix after a slice-check regression, a second round, red round checks, a previous verdict's failed dimension). A rule with no `when`
+applies to every order of its reader. A rule is `active`, `probation` (filed by a run, not yet shown to work), `needs-check` (its failure came back all the same), `enforced` (a check of the project refuses the mistake; `/retro --fix`), `retired` or `expired`; the
+kernel loads the first three. A rule of kind `check` names a closed check the kernel runs with the slice check over the scope's fixtures and reports as findings, never as a verdict.
 
 **Never read:** a rule for `spec-evaluator` (the judge is not coachable — a coached judge is a second grader) or for the stop
 step's census (its ownership, exhaustion and requirement claims come from files, not from guidance). `K kb lint` refuses both.

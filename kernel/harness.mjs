@@ -17,20 +17,21 @@
 //
 // THE VERBS, and the invariant each one exists to keep:
 //
-//   verify   t0 · envelope · skills    Measured, not claimed. A model verifying itself is claiming;
-//                                      these read artifacts and re-hash them. `t0` runs a scope's
-//                                      fixtures and keeps or reverts the tree; `envelope` checks an
+//   verify   slice · envelope · skills Measured, not claimed. A model verifying itself is claiming;
+//                                      these read artifacts and re-hash them. `slice` (once `t0`,
+//                                      still accepted) runs a slice's
+//                                      checks and keeps or reverts the tree; `envelope` checks an
 //                                      order or a result against its schema (and is the dispatch
 //                                      gate when called as a hook); `skills` reads the worker roster
 //                                      off disk.
 //   gate                               An answer with a source, not a vibe.
-//   run      report · status · setup · warm   What each step bought, who answered what, the setup probe, the served app.
+//   run      report · feedback · status · setup · warm   What each step bought, who answered what, the setup probe, the served app.
 //   plan     check                     The one planning artifact, read against every rule a script can read.
 //   init     run                       Opens a run, or refuses it (exit 3). Writes the receipt and
 //                                      the launch record, and refuses a model below the floor.
 //   attest   skill                     A worker reports which skill it loaded, labelled as its own word
 //                                      (a host that cannot preload a skill gives no stronger evidence).
-//   kb       lint · migrate · select · evidence · apply · add · review   The rule table: one file per rule, refused when malformed, chosen by
+//   kb       lint · migrate · select · evidence · apply · add · review · enforce   The rule table: one file per rule, refused when malformed, chosen by
 //                                      the kernel per order. A rule steers craft and never decides a gate.
 //   order    open · close              Arms and retires the write fence's pointer, and records how a
 //                                      run ended.
@@ -53,7 +54,7 @@ import { isMain } from "./core/argv.mjs";
  */
 export const ROUTES = {
   verify: {
-    t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
+    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
   },
   gate: "./gate.mjs",
   run: "./run.mjs",
@@ -61,7 +62,7 @@ export const ROUTES = {
   init: { run: "./init/run.mjs" },
   order: "./order.mjs",
   attest: { skill: "./attest.mjs" },
-  kb: { lint: "./kb/lint.mjs", migrate: "./kb/migrate.mjs", select: "./kb/select.mjs", evidence: "./kb/evidence.mjs", apply: "./kb/apply.mjs", add: "./kb/add.mjs", review: "./kb/review.mjs" },
+  kb: { lint: "./kb/lint.mjs", migrate: "./kb/migrate.mjs", select: "./kb/select.mjs", evidence: "./kb/evidence.mjs", apply: "./kb/apply.mjs", add: "./kb/add.mjs", review: "./kb/review.mjs", enforce: "./kb/enforce.mjs" },
 };
 
 /** Every `<verb> <action>` pair, for the usage text and the unknown-verb rejection. */

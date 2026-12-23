@@ -12,7 +12,7 @@ leaves defects behind it. A run that left no receipt did not happen; loading the
 running them.
 
 You drive the run, in this session. What stands between you and a claim of "done" is five mechanisms and
-nothing else: the **receipt** `init run` writes, the **gate resolver**, the **T0 witness** that runs a
+nothing else: the **receipt** `init run` writes, the **gate resolver**, the **slice check** that runs a
 slice's checks and re-hashes what it cites, the **write fence** that refuses a worker's write outside
 its order's substrate, and the **dispatch receipts** that name which agent ran. Everything else in this
 file is your own discipline, and no script checks it for you — so after every action, read the files
@@ -57,14 +57,14 @@ On Codex and the ChatGPT desktop app no variable is expanded in a skill: there `
 ## The phases — do the first one whose condition holds, then read the files again
 
 There is one workflow: every pitch takes every row. A large one has a longer plan, not more rows.
-**The round R** is 1 plus the number of this run's Verdict rows answered `loop`: read it, never remember it.
+**The round R** is 1 plus this run's Verdict rows answered `loop` plus its Cut-List Review rows answered `fix-findings`: read it, never remember it.
 
 **Every gate is put to the kernel first, then to the gate agent. Never answer one yourself.** Run
 `K gate --resolve <GATE> --auto --slug <slug>` (with `--round R`, and `--verdict pass|fail` at L3): it answers
 `mechanical` when the evidence on disk is enough and nothing contests it. Exit 4 `needs-gate-agent` says why, and
 then you spawn the agent `shapeup-sdlc-plugin:gate-agent` (model: `models.eval` from the launch record, else `models.exec`) with the gate, that reason and the paths to read (`resources/gates.md`) — not your own opinion of the answer. It reads the decision log (`<run>/decision-log.md`, written by it alone), decides, and records the answer itself with `K gate --resolve <GATE> … --answer <d> --by agent:gate-agent`.
 Its reply is one of: **a decision** (go on); **findings**, each naming a file (repair them and start it again; a second return with findings at the same gate closes the run `escalated`);
-**a refusal by the kernel** on the evidence (write the report if the census exists and close the run `escalated`). `hold` closes it `escalated`, `abort` closes it `aborted`. If the agent gives no answer, start it once more; if that one gives none either, close the run `escalated` at that gate.
+**a refusal by the kernel** on the evidence (a refused `fix-findings` is answered again, with the finding on the cut list; for any other, write the report if the census exists and close the run `escalated`). `hold` closes it `escalated`, `abort` closes it `aborted`. If the agent gives no answer, start it once more; if that one gives none either, close the run `escalated` at that gate.
 A kernel refusal, a fence denial, a failed preflight and a host permission prompt are not questions and are never put to the gate agent.
 
 | # | Condition | Do |
@@ -72,12 +72,12 @@ A kernel refusal, a fence denial, a failed preflight and a host permission promp
 | 0 | `<run>/close.json` exists | the run has ended: report its `status` and `cause`, and stop. Reopening it is the PO's decision, taken after the run (`init run --force`) |
 | 1 | no `<spec>plan.md`, or GATE L1 not crossed | write the plan (`resources/plan/plan.md`); then GATE L1 (Plan Review) |
 | 2 | `K plan next --slug <slug> --round R` lists a slice under `ready` | **build** each (below), then ask again: finishing one frees the slices waiting on it |
-| 3 | `ready` is empty and GATE L2 not crossed for R | when the profile declares `round_checks`, `K run checks --slug <slug> --round R` once; then GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
+| 3 | `ready` is empty and GATE L2 not crossed for R | when the profile declares `round_checks` or a case says `runs: round`, `K run checks --slug <slug> --round R` once, in the background when the plan has slow checks; then GATE L2 (Round Close, round R). `exhausted` slices are proposals for GATE H |
 | 4 | no `results/evaluate-rR.json` (skipped under `noEval`, and when this round's checks are red) | **dispatch** `spec-evaluator`, with the earlier features' scenarios started in the background beside it (`resources/build/round.md`). With red round checks go to row 5 instead: there is nothing worth judging |
 | 5 | GATE L3 not crossed for R | read the background scenarios into the build note, then GATE L3 (Verdict, round R). `loop` puts the feedback into the plan (**Between rounds**, below) and starts round R+1 at row 2; `pass` goes on to row 6; `stop` goes to row 8 |
 | 6 | the last Verdict is a pass (or `not-evaluated` under `noEval`) and GATE QA not crossed | GATE QA (QA Edge Hunt). A failed build is not hunted |
 | 7 | QA answered `run` and no `results/hunt.json` | **dispatch** `qa-edge-hunter`. Do not move on without it: GATE L4 refuses `ship` over a hunt the run owed and never ran, and the only recorded way out is the gate agent answering QA `skip` |
-| 8 | no census file, or GATE H not crossed | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review) |
+| 8 | no census file, or GATE H not crossed since the last Verdict | do the census (`resources/ship/census.md`) and write `<run>/reports/hammer-census.json`; then GATE H (Cut-List Review). `fix-findings` puts the findings it names into the plan (**Between rounds**, below) and starts round R+1 at row 2, once per run; the hunt is not run again |
 | 9 | no `<spec>REPORT.md`, or GATE L4 not crossed | write the ship report (`resources/ship/report.md`); then GATE L4 (Ship Sign-off) |
 | 10 | GATE L4 crossed, or the run cannot go on (it ends `escalated` or `aborted`) | reflect on the run (`resources/retro/reflect.md`): candidates from the run's own ledgers, GATE COACH-1, a `learn` order and `K kb apply` when the answer is `file`. **Then** `K order close --slug <slug> --status <shipped\|escalated\|aborted> --cause "<verdict, rounds>"`; `shipped` is refused (exit 1) unless this run's L4 row says `ship`, so a refusal here means the gate was not crossed — go back to phase 9 |
 
@@ -108,12 +108,12 @@ The same five moves for every worker. `resources/orders.md` has the order for ea
 
 ## Between rounds — the feedback goes into the plan
 
-A round is plan, build, test. After a `loop`, and before the first order of the new round:
+A round is plan, build, test. After a `loop` or a `fix-findings`, and before the first order of the new round:
 
 1. **Read what failed first**: `K plan trace --slug <slug> --round <R-1>` (when a judge ran), the round checks, the build
-   note and the gate agent's entry. Keep that list: once a case is added, the same trace also calls it ungraded.
+   note and the gate agent's entry; after `fix-findings`, the findings that entry names, with their repros. Keep that list: once a case is added, the same trace also calls it ungraded.
 2. **Add a case for each behaviour no case row names yet** — a bug filed beyond its case, an earlier scenario this round
-   broke, a reason the gate agent gave for looping over a PASS. It goes under the requirement it breaks, with a new id,
+   broke, a reason the gate agent gave for looping over a PASS, a finding sent back. It goes under the requirement it breaks, with a new id,
    the values that failed, and the check. Rows already there stay as they are, and a red lint, typecheck, build or
    launch gets no row: it travels in the fix order.
 3. **Name a check the slice already runs** where the test belongs in that file. A new command changes the score's
@@ -128,8 +128,9 @@ Then build what `K plan next` lists: a slice that owns a case the last verdict d
 failed it). Dispatch `task-executor` with that operation, `payload.slice` = the slice, `payload.scope_contract` =
 `<spec>plan.md`, and a substrate whose `allowed` is exactly the slice's `files`; a `fix` also carries the failures
 `K plan trace --slug <slug> --round <R-1>` lands on this slice, as `payload.bugs`. `K order open` refuses an order that
-reaches outside the slice or whose `depends_on` is not green. The worker looks at its own work with
-`K verify t0 "<spec>plan.md" --slice S --round R --attempt A --no-ratchet`, which records no attempt. After its result lands, **run the command yourself, without `--no-ratchet`** and read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
+reaches outside the slice or whose `depends_on` is not green. The worker tries the command of the case it is on and does not run the whole slice check. After its result lands, first ask
+`K plan proofs --slug <slug> --slice S --round R`: exit 1 names the quick cases whose check nobody has seen fail. The result goes back **once**, like an invalid one, with that list; what is still missing then goes to the gate agent at GATE L2. Then **you run the slice check, once**,
+with `K verify slice "<spec>plan.md" --slice S --round R --attempt A`. It runs the slice's quick checks; the slow ones are the round's. Read `status` from the JSON on stdout, never from the exit code (a `kept` red-but-improved attempt exits 1):
 
 | `status` | You |
 |---|---|
@@ -139,7 +140,7 @@ reaches outside the slice or whose `depends_on` is not green. The worker looks a
 | `reverted` or `crash` | the tree was restored; try again. `left_unreverted` names files kept as they are because another slice worked on them since: put them in the next order's `digested_errors` |
 
 `K plan next` counts the attempts: a slice at `attemptBudget` without a green, and every slice behind it, is listed
-`exhausted`. It never stops the round. Slices that are ready together share no file, so they build at once, up to
+`exhausted`. It never stops the round. **Nothing is built after a passing Verdict except as a new round**: GATE L4 refuses `ship` over a slice no judge saw. Slices that are ready together share no file, so they build at once, up to
 `maxParallelScopes`. Check that `<run>/receipts/dispatch.jsonl` attests each dispatch: one with no receipt did not run the shipped worker.
 
 ## The breakers
@@ -151,7 +152,7 @@ reaches outside the slice or whose `depends_on` is not green. The worker looks a
 `/ship` with none runs the whole loop. A sub-command does one activity of it:
 `plan` — write the plan and cross GATE L1, then stop; `stop` — the census over the run in hand;
 `status` — `K run status --slug <slug>`: the head of the decision log, the gates crossed and by whom, and `<run>/override.md` if a person left one (the run never waits for it);
-`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three;
+`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three; `/retro --fix [rule id]` — `resources/retro/fix.md`;
 `intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
 
 ## Resume
@@ -175,6 +176,7 @@ contract; a line with `—` is a file the others read.
 | `9` | the ship report | `resources/ship/report.md` |
 | `10` | before the close, at every ending: reflect on the run, file what it taught | `resources/retro/reflect.md` |
 | `sub-command` | `retro`, `retro --scan`, `retro --research <stack>`: rules a person files, from feedback, the project on disk or the platform's docs | `resources/retro/retro.md` |
+| `sub-command` | `retro --fix`: a rule that advice did not keep becomes a check of the project | `resources/retro/fix.md` |
 | — | the template of the plan | `resources/plan/templates/plan.tmpl.md` |
 | — | the order for each operation: substrate, payload, where each field comes from | `resources/orders.md` |
 | — | which knowledge-base file is read where, and under what name a rule is filed | `resources/guidance.md` |

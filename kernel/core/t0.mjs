@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// T0 mechanical verification layer.
+// slice-check mechanical verification layer.
 //
 // Runs a scope's e2e fixtures and its DB probe (zero LLM tokens). Writes one
 // verdict artifact per attempt that spec-evaluator (T1) must cite; a verdict without it is
@@ -19,7 +19,7 @@
 //   • `score()`  — the comparable outcome vector (§2.1). No new measurement is taken.
 //   • `better()` — strict lexicographic comparison; a tie is NOT better, because a tie that counts
 //                  as an improvement makes a sawtooth look like a ratchet.
-//   • `trials.jsonl` — one append-only row per T0 run, with `baseline_trial` as the parent link.
+//   • `trials.jsonl` — one append-only row per slice-check run, with `baseline_trial` as the parent link.
 //                  That single field is the experiment DAG (lineage + SUPERSEDES) with no graph
 //                  store, and it is what the next attempt's history is read from.
 //
@@ -28,7 +28,7 @@
 // N+1 build on attempt N instead of restarting from unexplained code.
 //
 // Usage:
-//   node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify t0 <scope-contract.json> \
+//   node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify slice <scope-contract.json> \
 //        --round N --attempt M [--cwd <dir>] [--out <dir>]
 //        [--no-ratchet]
 //
@@ -169,7 +169,7 @@ export function runDbProbe(dbProbeCmd, cwd) {
 }
 
 /**
- * Combine the fixtures and the DB probe into the overall T0 verdict.
+ * Combine the fixtures and the DB probe into the overall slice-check verdict.
  *
  * THERE IS NO CROSS-SCOPE ARM: it was declared but nothing ever wrote the registry it read, so it never ran
  * while its absence held the top phase shut. A cross-scope regression is caught by the round build gate, which
@@ -190,14 +190,14 @@ export function computeVerdict({ fixtures, dbProbe }) {
 }
 
 /**
- * The comparable T0 outcome — a VECTOR, not a float, because the arms are not fungible.
+ * The comparable slice-check outcome — a VECTOR, not a float, because the arms are not fungible.
  *
  * Every number here is a reduce over data `writeArtifact` already persists (`fixtures:
  * [{cmd, exit, pass}]`). Nothing new is measured; a number that has always been on disk is
  * finally counted.
  *
  * @param {{fixtures:{results:Array<{pass:boolean}>}, dbProbe:({pass:boolean}|null)}} parts - The
- *   two T0 sub-results.
+ *   two slice-check sub-results.
  * @returns {{fixtures_passed:number, fixtures_total:number, db_probe:(0|1|null)}} The score vector.
  *   `db_probe` is null when no probe is declared, which is never a failure — only an absence.
  */
@@ -238,9 +238,9 @@ export function better(next, current) {
   // On a GREEN scope there is no score left to win. Every further attempt ties BY CONSTRUCTION, so
   // `false` restores the tree every time and the scope can never change again: the pawl stops being
   // a pawl and becomes a weld. That is exactly the state a spec-conformance round is in. EVAL
-  // returns FAIL citing bugs T0's fixtures do not test — a bare stack trace, an error message that
+  // returns FAIL citing bugs the slice check's fixtures do not test — a bare stack trace, an error message that
   // does not match the catalogue, validation ordered after a load — the next round's workers fix
-  // them, T0 scores 1/1 again because its fixtures never tested the prose, and the ratchet throws
+  // them, the slice check scores 1/1 again because its fixtures never tested the prose, and the ratchet throws
   // the fix away.
   //
   // Measured on a live run: round 2 produced six trials, 0 kept, 6 reverted, `bin/todo.js` byte-for-
@@ -248,7 +248,7 @@ export function better(next, current) {
   // harness's central promise — is inert for precisely the defects EVAL is best at finding.
   //
   // So: a green tie KEEPS. The tree may move when the score cannot, because by then the work being
-  // done is work T0 does not measure, and refusing it does not protect the scope — it freezes it.
+  // done is work the slice check does not measure, and refusing it does not protect the scope — it freezes it.
   if (isGreenScore(next) && isGreenScore(current)) return true;
   return false;
 }
@@ -327,7 +327,7 @@ export function readTrials(path) {
 /**
  * Append one row to the trial ledger.
  *
- * WRITER RULE. `verify t0` writes this, never the loop. The single-writer invariant governs
+ * WRITER RULE. `verify slice` writes this, never the loop. The single-writer invariant governs
  * WORKER-DERIVED shared state — ledger, verdict — because a worker's claims must pass
  * through one applier. A trial row is a MECHANICAL FACT produced by running commands, in exactly
  * the same class as the verdict artifact this script already owns; routing it through an envelope
@@ -378,7 +378,7 @@ export function nextTrialNo(dir, round, attempt) {
 /**
  * Distill every failing command's output into AEGIS {file,line,core_message} triples.
  * @param {{fixtures:{results:Array<{pass:boolean,stdout:string,stderr:string}>},
- *   dbProbe:({pass:boolean,stdout:string,stderr:string}|null)}} parts - The T0 sub-results.
+ *   dbProbe:({pass:boolean,stdout:string,stderr:string}|null)}} parts - The slice-check sub-results.
  * @returns {Array<{file:(string|null), line:(number|null), core_message:string, kind:string}>}
  *   Deduped triples across all failing logs; [] when nothing failed.
  */
@@ -398,7 +398,7 @@ function sha256(text) {
 }
 
 /**
- * Write the T0 verdict artifact spec-evaluator (T1) must cite — IMMUTABLY (invariant I4:
+ * Write the slice-check verdict artifact spec-evaluator (T1) must cite — IMMUTABLY (invariant I4:
  * every superseded object remains addressable).
  *
  * WHAT THIS REPLACED, and why the remedy is `wx` rather than a guard. The address used to be
@@ -449,7 +449,7 @@ export function writeArtifact(outDir, round, attempt, verdictBody) {
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs verify t0 <scope-contract.json> --round N --attempt M [--slice <id>] [--cwd <dir>] [--out <dir>] " +
+  usage: "harness.mjs verify slice <scope-contract.json> --round N --attempt M [--slice <id>] [--cwd <dir>] [--out <dir>] " +
          "[--no-ratchet]",
   _: { arity: 1, max: 1, name: "scope-contract.json" },
   round: { type: "int", min: 1, required: true },
@@ -461,7 +461,7 @@ export const ARGV_SPEC = {
 };
 
 /**
- * Run the T0 evidence layer for one attempt and write the verdict artifact the judge cites.
+ * Run the slice-check evidence layer for one attempt and write the verdict artifact the judge cites.
  *
  * @param {string[]} rawArgv - The subcommand's own arguments (harness.mjs strips the verb words).
  * @returns {(Promise<void>|void)} Settles when the subcommand has written its output; most paths
@@ -481,7 +481,7 @@ export async function cli(rawArgv, profile) {
   const cwd = args.cwd || process.cwd();
   // WHERE THE VERDICT LANDS is the caller's `outRoot`, never derived from the contract's own location:
   // contracts live in the committed tier and verdicts in the run trace, and a default that followed the
-  // contract wrote real greens where the only reader never looked. `--out` still wins: `verify t0` is
+  // contract wrote real greens where the only reader never looked. `--out` still wins: `verify slice` is
   // also called with an explicit run root, and that caller knows better than any derivation.
   const outDir = args.out || outRoot(cwd, slugFromPath(contractPath));
   const round = args.round;
@@ -567,7 +567,7 @@ export async function cli(rawArgv, profile) {
   // COUNTED WITHIN THE SCOPE, NEVER ACROSS THE FILE. This used to be
   // `readTrials(trialsPath).length + 1` — every row in the run, whoever wrote it — which is a
   // read-modify-write counter over a file that concurrent scopes append to. Scopes build in
-  // parallel, so several `verify t0` processes reach this line at once, each reads the same length
+  // parallel, so several `verify slice` processes reach this line at once, each reads the same length
   // and each writes the same ordinal: four concurrent scopes produced ordinals [1,1,1,4] and
   // [1,1,3,3]. The ordinal is only ever consumed WITHIN a scope — `baseline` is picked from
   // `priorTrials`, which is already filtered by `scope_id`, and the ratchet report groups by scope

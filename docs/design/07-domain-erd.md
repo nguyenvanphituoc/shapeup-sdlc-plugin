@@ -7,7 +7,7 @@
 | Tier | Holds |
 |---|---|
 | Committed, `shapeup/<slug>/` | shaping, `plan.md`, project profile, `REPORT.md`; `shapeup/knowledge-base/` |
-| Local, `.shapeup/<slug>/` | receipt, launch record, orders, results, T0 verdicts and trials, receipts, gate ledger, decision log, evaluation, QA, census |
+| Local, `.shapeup/<slug>/` | receipt, launch record, orders, results, slice-check verdicts and trials, receipts, gate ledger, decision log, evaluation, QA, census |
 
 ## 7.1 — The envelope port
 

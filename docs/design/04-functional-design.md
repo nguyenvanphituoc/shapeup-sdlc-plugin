@@ -30,16 +30,19 @@ only waits for another costs a second reading of the code and a second check, an
 
 For each slice, in dependency order and at once where independent: write the order (its substrate is the slice's
 files), open it (refused if it reaches outside the slice or a dependency is not green), dispatch the builder, then
-witness with T0: the checks of the slice's requirements run, the score is compared with the last kept attempt, and
-the tree moves forward only when it improves. A red check is run once more; green the second time is `flaky`.
+run the slice check: the quick checks of the slice's requirements run, the score is compared with the last kept attempt, and
+the tree moves forward only when it improves. Before that, `plan proofs` asks for the quick cases whose check the builder has not
+shown failing without the behaviour; the result goes back once for them, and the evaluator repeats a few of the proofs. A red check is run once more; green the second time is `flaky`.
 
-The project's whole-tree commands (`round_checks`) then run once, not once per slice.
+The project's whole-tree commands (`round_checks`) then run once, not once per slice, and after them the slow checks the plan
+marks `runs: round`. The evaluator reads those results while the code is unchanged. A red slow check goes back to the slices whose cases name it.
 
 When every slice is green or out of attempts, the round closes and the evaluator grades the cases once. `plan trace`
 reads the verdict back through case, requirement and slice, so the next round fixes the slices that failed. Before it does, each behaviour that
 failed and has no case yet is added to the plan as one, which also puts its slice back in the build; Plan Review is not
 repeated. The hunt stays outside this loop:
-it runs once, after the first PASS, and its findings go to the census.
+it runs once, after the first PASS, and its findings go to the census. At the Cut-List Review the gate agent may send back, once per
+run, a finding that has a repro and breaks a requirement: it becomes a case and one more round builds and judges it.
 
 ## 4.4 — The circuit breakers
 
@@ -56,7 +59,7 @@ nothing contests it. Otherwise the gate agent answers, and its entry goes to the
 |---|---|---|
 | Intake & Config | never | gate agent |
 | Plan Review | the plan check is clean and no risk is open | gate agent |
-| Round Close | every slice is built and witnessed for this round | gate agent; refused outright with none green |
+| Round Close | every slice is built and witnessed for this round, and every quick check was shown to be able to fail | gate agent; refused outright with none green |
 | Verdict | a verdict is on disk; a pass also grades every runnable case and fails none | gate agent |
 | QA Edge Hunt | the last verdict passed (skip under `--no-qa`) | gate agent |
 | Cut-List Review | the last verdict passed, the census exists, no finding, every slice done | gate agent |

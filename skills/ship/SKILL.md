@@ -32,7 +32,7 @@ Additional flags, pass through to `building` only when the user names them:
 - `--no-qa` → skip the QA Edge Hunt. QA is a level-up, not a gate.
 - `--no-eval` → skip the evaluator; the run ships as not evaluated, and says so.
 - `--rounds N` → override the outer circuit breaker (build+eval cycles, default 3). Passed to `init run` as `--max-rounds N`.
-- `--attempts N` → override the inner circuit breaker (per-slice T0 attempts, default 5). Passed to `init run` as `--attempts N`.
+- `--attempts N` → override the inner circuit breaker (per-slice build attempts, default 5). Passed to `init run` as `--attempts N`.
 - `--exec-model / --eval-model / --qa-model <name>` → override the resolved model matrix for this run
   only (highest precedence over `.claude/settings.local.json` / `.claude/settings.json` / skill defaults).
 

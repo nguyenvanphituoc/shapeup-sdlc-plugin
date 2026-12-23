@@ -1,6 +1,6 @@
 // ledger — one append-only JSONL row, best-effort.
 //
-// Every ledger in a run (decisions, gate crossings, T0 trials) is the same act: make the directory,
+// Every ledger in a run (decisions, gate crossings, slice-check trials) is the same act: make the directory,
 // append one small line. `O_APPEND` of one line needs no lock, so concurrent writers cannot clobber each
 // other's row, and a write that could fail the call it records would cost more than the row is worth —
 // so a failure returns false instead of throwing.

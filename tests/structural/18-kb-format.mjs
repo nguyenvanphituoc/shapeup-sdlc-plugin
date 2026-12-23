@@ -95,6 +95,7 @@ export async function run(ctx) {
       try {
         for (let i = 1; i <= 4; i++) put(crowded.dir, `shapeup/knowledge-base/rules/task-executor/te-0000000${i}.r${i}.md`, rule({ id: `te-0000000${i}` }, `Distinct rule number ${i} about different things.`));
         check(kb.lintRules(crowded.dir).some((p) => p.rule === "crowded"), "lint catches: more than three active rules with one `when` (crowded)");
+        check(kb.lintErrors(crowded.dir).length === 0, "and it is a warning: a crowded table loads, within the budget");
       } finally { crowded.done(); }
     }
   } finally { s.done(); }

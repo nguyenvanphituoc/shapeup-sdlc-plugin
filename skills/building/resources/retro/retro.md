@@ -251,7 +251,7 @@ status: active
 ```
 
 `status` is `probation` for a rule the reflector filed (it earns `active` by what the following runs show), `active` for a
-person's, then `retired` or `expired`. `kind` is `guide` (steers craft), `ask` (adds a question to a gate block) or `check`
+person's, then `needs-check` (its failure came back in a run that had it: `/retro --fix` builds the lint, type or test it is owed), `enforced` (that check exists), `retired` or `expired`. `kind` is `guide` (steers craft), `ask` (adds a question to a gate block) or `check`
 (names a check the kernel already has). A rule never tells a gate what to answer; `K kb lint` refuses one that does.
 
 ## Hard rules

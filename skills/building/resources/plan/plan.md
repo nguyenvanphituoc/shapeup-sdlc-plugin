@@ -33,6 +33,15 @@ question, naming the way left out, before you write the case.
 | Slices | the tables above | start with one slice holding every requirement. Add another only for work that shares no file with it and needs nothing it builds, so both build at once: work that has to wait for other work, or edits its files, is the same slice. Name files, never a glob; a requirement belongs to one slice; each names the call site that reaches it |
 | Risks | the pitch's rabbit holes and no-gos, and your own open questions | every row has an answer or a recorded cut before the plan is done |
 
+**Mark a slow check.** A check that builds an app, drives a simulator, emulator or browser farm, or takes more than about a
+minute gets `round` in the `runs` cell, in every case that names it: it then runs once per round, after the slices are built,
+and not at each attempt. Leave the cell empty otherwise. A slice needs at least one quick check, or nothing could turn it
+green while it is built: where the behaviour shows only on a device, add a quick case for the part that does not need one.
+
+**Name a check that can fail.** It observes what `expect` says, on every surface the clause names. Before you point a case at a
+test that exists, open it and see that it sets up the case's `given`; otherwise name a new test. The builder has to show each
+quick check failing without the behaviour, so a check that cannot is found there and costs an attempt.
+
 Never put a command the profile lists under `round_checks` in a case: those run once per round over the whole tree,
 and `plan check` refuses the repeat. A check is a command that exits 0 when the case holds: a test file or a package script (`npm test`,
 `node --test <file>`), never a `node -e` one-liner, which a headless session's permission prompt refuses. The plan

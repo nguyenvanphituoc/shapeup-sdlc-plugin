@@ -33,7 +33,7 @@
   <text class="l l20" x="22" y="492" fill="#d2a8ff">    substrate and named the path it does not cover.</text>
   <text class="l l22" x="22" y="534" fill="#f0f6fc">&gt; back inside the scope</text>
   <text class="l l23" x="22" y="555" fill="#3fb950">  Edit(src/theme/tokens.ts) ......... ✅ permitted</text>
-  <text class="l l25" x="22" y="597" fill="#3fb950">  BUILD  scope tokens ............... ✅ T0 green</text>
-  <text class="l l26" x="22" y="618" fill="#79c0ff">  hill 4/4 · derived from T0 artifacts, not self-report</text>
+  <text class="l l25" x="22" y="597" fill="#3fb950">  BUILD  scope tokens ............... ✅ slice check green</text>
+  <text class="l l26" x="22" y="618" fill="#79c0ff">  hill 4/4 · derived from slice checks, not self-report</text>
   <rect class="cur" x="22" y="629" width="8.7" height="14" fill="#3fb950"/>
 </svg>

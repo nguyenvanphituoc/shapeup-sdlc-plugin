@@ -3,6 +3,26 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [8.2.0] — 2026-12-24 · Checks that can fail, and lessons that hold
+
+- **Not yet measured.** No full run has used this version. Showing that each quick check can fail costs builder time, and whether it saves more in rounds is not known; the feedback file of a run is there to tell.
+
+- **Added.** A case may say `runs: round`: its check is slow, and runs once per round after the slices are built instead of at every attempt. A red one sends back only the slices whose cases name it.
+- **Added.** `run checks --read` says whether the recorded results still hold for the code on disk. While they do, the evaluator cites them instead of running a slow check again.
+- **Added.** Cut-List Review may answer `fix-findings`, once per run: a finding of the hunt that has a repro and breaks a requirement becomes a case, and one more round builds and judges it.
+- **Added.** The builder shows each quick check failing without the behaviour it stands for, in its result's `proofs`. `plan proofs` lists the cases without one, Round Close is not answered by the kernel over them, and the evaluator repeats a few.
+- **Changed.** Ship Sign-off refuses `ship` over a slice built after the last passing Verdict. What ships is what was judged.
+- **Changed.** The builder proves each case by its own check and no longer runs the whole slice check before it returns; the loop runs it once per attempt.
+- **Changed.** Round Close is not answered by the kernel for a later round in which nothing was built.
+- **Added.** `/retro --fix [rule id]` replaces a rule that advice did not keep with a lint, a type or a test of your project. You agree to the change first; the rule becomes `enforced` once the kernel has seen the check fail on the old mistake (`kb enforce`).
+- **Added.** Each run leaves a feedback file, `.shapeup/_feedback/<run id>.json`: minutes, rounds and what they failed for, checks sent back for a proof, proofs the evaluator repeated, lessons, denials. It stays on your machine. `run feedback` writes it again.
+- **Fixed.** A lesson is no longer refused because the rule table was already crowded or red: only an error the lesson itself adds undoes it, and `crowded` is a warning.
+- **Changed.** A lesson names what went wrong. `round.ge2` and `attempt.ge2` are refused as its class, and three causes are new: `slice.red`, `build.escalated` and `round.checks`.
+- **Changed.** A rule is judged by its own failure, not by its class. A run that meets it again names the rule (`recurs`), and the rule becomes `needs-check` instead of being retired and filed as a defect. A rule retired by the old test can be set back to `active` by hand.
+- **Changed.** What was called T0 is now called the **slice check**, and its command is `verify slice`. `verify t0` still works; the `t0/` folder, the `t0_*` fields and the `t0.*` signals keep their names.
+
 ## [8.1.0] — 2026-12-11 · A shorter run, one plan–build–test cycle
 
 - **Changed.** After a failed round the feedback goes into the plan, as cases, before the builder is dispatched again, and the slice owning a new case is offered again even over a PASS. The hunt stays outside the loop.

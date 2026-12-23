@@ -37,7 +37,7 @@
       "note": "answered by agent:gate-agent",
       "refused": "proceed",
       "unfinished_slices": [],
-      "reason": "GATE L2 cannot be answered \"proceed\": no slice of a plan has a green T0 trial, so there is nothing to evaluate. Build and witness a slice first.",
+      "reason": "GATE L2 cannot be answered \"proceed\": no slice of a plan has passed its slice check, so there is nothing to evaluate. Build a slice and check it first.",
       "ok": false
     },
     "err": ""

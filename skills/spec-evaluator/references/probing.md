@@ -60,6 +60,12 @@ The probe loop per [ui] criterion:
 Run the suite the cases name, and read each test file a case's check runs: it must assert what its case expects. A
 test that passes whatever the code does is a FAIL of the case it stands for.
 
+**Repeat a few of the builder's proofs.** For each slice take two or three from `payload.proofs`, the ones that would hurt
+most if they were wrong (a `state`, `failure` or `boundary` case, one whose `red` line is vague), and any `none` whose
+reason you doubt. On a copy outside the project, take out what `removed` names and run the check: green is a FAIL of that
+case, and then you repeat the slice's other proofs as well. Never do it in the project itself. When the copy takes minutes to
+build, repeat one. List each you repeated in `proofs_repeated`, with `held: false` when the check stayed green. A proof you did not repeat is not evidence, and its case is graded as any other.
+
 ## Integration (`integration`)
 
 Follow each slice's `entry_call_site` from the entry point to the slice's code, and drive each Flows row through the

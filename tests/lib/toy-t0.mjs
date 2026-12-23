@@ -1,4 +1,4 @@
-// The T0 mechanism driven by the second workflow's profile, as a subprocess (the CLI exits the process).
+// The slice-check mechanism driven by the second workflow's profile, as a subprocess (the CLI exits the process).
 import * as core from "../../kernel/core/t0.mjs";
 import { snapshot, restore, keptRef } from "../../kernel/core/ratchet.mjs";
 import { TRACE, NAMES, CONTRACT_SPEC } from "./toy-profile.mjs";

@@ -40,13 +40,13 @@ does not permit. A run that left no receipt did not happen.
 
 (The Round Close gate is advisory over unfinished slices: it records a warning and names them. A round with no green slice cannot cross it.)
 
-**2. Progress is measured, not claimed.** A slice counts as built only when `verify t0` runs
+**2. Progress is measured, not claimed.** A slice counts as built only when the kernel (`verify slice`) runs
 its checks and writes an artifact to disk — with each command's exit code,
 its captured output, and whether it ran at all. The evaluator must cite that artifact, and a worker's own account of its progress counts for nothing.
 One limit, stated here because the point of this section is that a claim without a mechanism
 behind it is the thing this harness exists to prevent: the evaluator is told to re-hash each artifact it cites, and
 no script checks that it did. What the runtime does hold is that the judge's own write fence freezes the verdicts
-directory. A T0 artifact is
+directory. A slice-check artifact is
 also evidence about the machine that produced it, and now says so: each verdict carries where it
 ran — the absolute path, the git tree, the resolved toolchain, lockfile digests, declared cache
 directories and a digest over an allowlist of environment values — so a disagreeing re-run can be
@@ -58,11 +58,11 @@ enforced by a hook, and the loop alone applies every ledger change.
 → *Prevents: two parallel executors rewriting one file, and one's work vanishing.*
 
 **4. A run learns from itself, and the kernel decides what it learned.** Before a run closes — at every ending —
-the loop proposes lessons from the kernel's own records (the guard's metrics, the T0 trial ledger, the gate ledger,
+the loop proposes lessons from the kernel's own records (the guard's metrics, the slice-check trial ledger, the gate ledger,
 the dispatch receipts). The gate agent answers `file` or `skip`, and the kernel narrows `file` to `skip` unless the
-lesson's citations match rows it wrote and its failure class recurred or cost an attempt. A filed lesson is one rule
+lesson's citations match rows it wrote and its failure class recurred or cost an attempt or a round. A filed lesson is one rule
 file on **probation**: promoted only after later runs show its failure class staying away, expired if the class never
-had a base rate, retired (and filed as a defect) if the class returns while the rule was loaded. When an order opens,
+had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough; `/retro --fix` then replaces it with a lint, a type or a test that was seen to catch the old mistake. When an order opens,
 the kernel chooses which rules it loads, within a token budget, and records the set on the dispatch receipt. A rule
 steers craft; it never decides a gate.
 → *Prevents: a lesson that is the loop's own say-so, and a rule nobody can show ever helped.*
@@ -143,7 +143,8 @@ rest of this README after this table and nothing will be a surprise.
 | Term | In plain English |
 |---|---|
 | **round** | One build → evaluate cycle. A FAIL verdict starts round *r+1*. |
-| **T0** | The smoke test a slice must pass before it counts as built: its checks. Writes an artifact to disk that the evaluator must cite. |
+| **slice check** | The kernel's own run of a slice's quick checks, after each build attempt. A slice counts as built only when it passes. It writes an artifact to disk that the evaluator must cite. |
+| **slow check** | A case's check that builds an app or drives a device. The plan marks it `runs: round`, and it runs once per round instead of at every attempt. |
 | **substrate** | The exact list of files one dispatch is allowed to write, stamped into its work order. A hook blocks anything outside it — and anything the order marks frozen. |
 | **slice** | One row of the plan: the requirements it owns and the files it may write. What one worker builds. A plan has one unless parts of the work can be built at the same time. |
 | **plan** | The one committed planning file: requirements, the cases each answers at its edges, the flows a user touches, the slices, the risks. |
@@ -151,7 +152,7 @@ rest of this README after this table and nothing will be a surprise.
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
 | **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. The kernel answers when the evidence is enough, a gate agent otherwise. |
 | **case** | One behaviour of a requirement (happy, boundary, invalid, state, failure) with the command that proves it, or the reason it does not apply. |
-| **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or retired by what later runs show. It never decides a gate. |
+| **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or marked `needs-check` by what later runs show. It never decides a gate. |
 | **discovery ledger** | The one file everything found mid-run gets written to, so nothing is lost between rounds. |
 
 A longer version, including the internals, is in [docs/glossary.md](docs/glossary.md).
@@ -168,6 +169,7 @@ flowchart LR
     Pitch --> Plan["Plan Review"] --> Build --> Close["Round Close"] --> Verdict
     Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA["QA Edge Hunt"] --> Cut["Cut-List Review"] --> Ship["Ship Sign-off"] --> Retro["Retro Ownership"]
+    Cut -- "finding breaks a requirement, once" --> Plan
 ```
 
 **There is one workflow.** `/ship <pitch>` reads the pitch and the code and writes one `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices to build and the risks. A script refuses a plan with a requirement that leaves a kind of case unanswered, an affordance with no flow, or two independent slices sharing a file. Then the work is built and witnessed (as one slice, unless parts of it can be built at the same time), the evaluator grades the cases once per round, the finished work is hunted for edge cases, and it ships. A large pitch has a longer plan, not more steps.
@@ -182,8 +184,8 @@ flowchart LR
 | Intake & Config | `building` | The `intake` sub-command, done by the loop itself: a non-English intake (pitch/PRD/transcript) becomes a faithful English `<name>.en.md` plus a persisted glossary, verified (residual-language scan, structural diff) before the run opens on it. The harness is English-only downstream. |
 | Plan (Plan Review) | `building` | The loop that drives a run in your session, reading the run's files to decide what comes next. Planning is its `plan` activity, done in the loop's own context — no sub-agent — under a write fence: one `plan.md`, checked by `plan check`. |
 | Build | `task-executor` | Pure worker: work order in → code out. Assumption scan, minimum-code/surgical-change discipline, Layer 1/2/3 UI rules, substrate-sandboxed, zero-memory. Never writes boards/ledgers/run-state. |
-| Evaluate (Verdict) | `spec-evaluator` | The single judge (pure worker). Grades the plan's cases, the integration of each slice and the test files against the running app — skeptical, files `file:line` bugs, runs exactly once per build round. Requires a T0 artifact citation, grades UI affordance-only; verdict + refuted boxes return as data. |
-| QA (post-PASS) | `qa-edge-hunter` | Exploratory edge hunt on the running app through six fixed lenses, charting edges *outside* what the evaluator probed. Findings go to the ledger as QA findings; never blocks ship. |
+| Evaluate (Verdict) | `spec-evaluator` | The single judge (pure worker). Grades the plan's cases, the integration of each slice and the test files against the running app — skeptical, files `file:line` bugs, runs exactly once per build round. Requires a slice-check artifact citation, grades UI affordance-only; verdict + refuted boxes return as data. |
+| QA (post-PASS) | `qa-edge-hunter` | Exploratory edge hunt on the running app through six fixed lenses, charting edges *outside* what the evaluator probed. Findings go to the ledger; one that breaks a requirement may go back to the build once. Never blocks ship by itself. |
 | Every gate | `gate-agent` | The PO's stand-in during a run: reads the decision log, decides, records the answer under its own name. Not a pipeline worker. |
 | Stop (Cut-List Review) | `building` | The `stop` sub-command — the Cut-List Review gate, done by the loop itself: must-have census (every ownership, exhaustion and requirement claim names the file it came from) → baseline comparison (never vs. the ideal) → cut list + ship verdict, written as data that the Ship Sign-off gate reads. Handles the normal stop and both circuit-breaker triggers. |
 | Reflect and retro (before every close; `/retro` by hand) | `building` | A run reflects on itself before it closes, at every ending: lessons proposed from the kernel's own records, the Retro Ownership gate answered by the gate agent (`file` or `skip`), each lesson filed as one rule file on probation under committed `shapeup/knowledge-base/rules/<reader>/` (readers: `task-executor`, `qa-edge-hunter`, the `plan` activity, and the loop itself — workflow guidance, never a gate answer). The kernel chooses which rules an order loads, within a token budget, and records the set on the dispatch receipt. The `retro` sub-command files what a person decided; `--scan` seeds rules from the project on disk and `--research <stack>` from the platform's official documentation, every rule confirmed by the PO. Mechanism defects go to the harness-defect register instead. |
@@ -202,7 +204,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
-| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it. A run reflects on itself before it closes. |
+| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
 | `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |
@@ -278,16 +280,18 @@ it never does — as claims written to be falsified, with the grep to check them
 These hold across the harness and are the reason it stays predictable:
 
 - **One judge only** — the verdict belongs to `spec-evaluator`. QA has no verdict and no score.
-- **EVAL exactly once per round** — QA is not a second evaluation pass; it runs after PASS, outside the loop.
+- **EVAL exactly once per round** — QA is not a second evaluation pass; it runs once, after PASS. A finding that breaks a requirement can open one more round, once.
 - **Ledger is the single source of truth** — the builder and QA both report into `discovery/ledger.md`.
 - **QA is a level-up, not a gate** — `--no-qa` skips it; the circuit breaker outranks the hunter; findings default to `~`.
 - **Role separation** — evaluator grades, task-executor fixes, QA discovers; no one does another's job.
 - **Two circuit breakers** — an outer `round_budget` (build+eval cycles) nests an inner per-slice
-  `attempt_budget` (T0 attempts); an exhausted slice queues a Cut-List Review proposal instead of
+  `attempt_budget` (build attempts); an exhausted slice queues a Cut-List Review proposal instead of
   blocking the round, and running out of rounds routes to the Cut-List Review too, so a run out of budget ships what is
   green instead of being killed and shipping nothing.
-- **The witness is mechanical** — a T0 verdict is a command's exit code and a hash, not a report; the
+- **The witness is mechanical** — a slice check is a command's exit code and a hash, not a report; the
   evaluator re-hashes the artifact it cites.
+- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names, and the
+  evaluator repeats a few; a case with no proof takes Round Close to the gate agent.
 - **One writer per shared file** — the loop applies every ledger change; workers return data
   and never touch shared state.
 
@@ -303,10 +307,10 @@ Stated plainly, because you will hit them:
 - **The gates are verified; the craft is not.** A hook that denies is proven by a test that
   watches it deny. A skill that writes a good plan is, past what `plan check` reads, taken on trust.
 
-- **The learning loop is checked against fixtures and a scripted run, not a model-driven one.** The rule
-  conditions (`operation`, `step`, `archetype`, `gate`, `signal`), the failure-class vocabulary, the `plan` and
-  `building` readers, and the writing, probation and retirement of a lesson have not yet been exercised by a real run
-  that produced a lesson (`npm run verify:learning` drives the real kernel and hooks with the loop's moves scripted).
+- **The learning loop records lessons; it has not been shown to improve a run.** The
+  mechanics are proven by `npm run verify:learning`, which drives the real kernel and hooks with the loop's moves scripted.
+  Whether a filed lesson makes the next run better has not been shown: that a rule's failure came back is the run's own
+  report, checked against its records only for having happened.
   A rule has one reader; file it once per reader.
 - **Codex is experimental.** Its hook payloads are read from the Codex CLI's source at release `rust-v0.174.0`, not recorded from a live session.
 
@@ -334,11 +338,11 @@ skills/<name>/SKILL.md # the 6 harness skills (+ references/ and resources/)
 agents/<name>.md      # the 3 workers (task-executor, spec-evaluator, qa-edge-hunter) and the gate agent as plugin subagents:
                       #   each preloads its skill; a dispatch names the agent
 kernel/harness.mjs    # ONE entry point for every deterministic step; the whole permission grant
-kernel/{verify,init}/ #   its subcommands (the T0 witness, the envelope check, the roster check, init run), each binding the core to Shape Up
+kernel/{verify,init}/ #   its subcommands (the slice check, the envelope check, the roster check, init run), each binding the core to Shape Up
 kernel/{gate,order}.mjs #   the gate resolver, and the verb that arms and retires the fence
 kernel/kb/            #   the rule table: lint, select (what an order loads), add, apply, evidence, review, migrate
 kernel/core/          # the mechanism, free of any workflow: run trace + run key, hook runtime, ledger, gate resolver,
-                      #   T0 + ratchet, contract parser, envelope check, roster, argv (the typed CLI boundary), model floor,
+                      #   the slice check + ratchet, contract parser, envelope check, roster, argv (the typed CLI boundary), model floor,
                       #   host seam (which harness's payload a hook is reading, and the deny it answers with)
 kernel/shapeup/       # the data this plugin hands the core: root names, gate table + evidence rules, contract layouts, ratchet names, floor,
                       #   and the learning loop's vocabulary (signals, failure classes, probation, closed checks)

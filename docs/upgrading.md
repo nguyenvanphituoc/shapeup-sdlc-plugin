@@ -12,6 +12,14 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.2 — checks that can fail, lessons that hold
+
+- Finish or close a run before upgrading. In an open run a slice built by the earlier version has no `proofs`, so Round Close goes to the gate agent.
+- A builder now shows each quick check failing without the behaviour it stands for. Mark a check that takes more than about a minute `runs: round` in the plan: it is left out.
+- `round.ge2` and `attempt.ge2` are no longer accepted as the class of a lesson. A rule already filed under either stays as it is and waits for you.
+- A rule an earlier version `retired` because its class came back may have been retired for another rule's failure. Set its `status` back to `active` where it still holds, or name it in `/retro --fix`.
+- New: `/retro --fix`, and `.shapeup/_feedback/<run id>.json` after each run.
+
 ## To 8.1 — one slice by default
 
 - Finish or close a run before upgrading. The kept snapshot moved to `refs/shapeup/<run id>/<slice>/kept`; a run opened
@@ -100,7 +108,7 @@ what changes is the command surface and what the runtime still checks.
 **Removed kernel commands** — any script, CI step or note of yours that names one will fail:
 `compile`, `reduce ingest`, `reduce board`, `reduce ship`, `reduce hill`, `verify spec`, `verify build`,
 `verify budget`, `verify dispatch`, `probe resume | next | eval | owner | attempts | hunt | leg | requirements | t0 | digest`,
-and `init fit`. **Kept:** `verify t0 | envelope | skills`, `gate`, `init run`. **Added:** `order open | close`, which arms and retires the
+and `init fit`. **Kept:** `verify slice | envelope | skills`, `gate`, `init run`. **Added:** `order open | close`, which arms and retires the
 write fence.
 
 **Removed with them:** the `hill-chart` skill and the `/hill` command (their only writer was the removed hill
@@ -111,7 +119,7 @@ written; the run's ending is `close.json`.
 
 **What the runtime no longer checks** is stated in `AGENTS.md`: spec lint at the board review, single-writer
 ingest with its send-back-once refusals, the attested-attempt census, the round build gate, and the ship-report
-generator are now the loop's discipline. The write fence, the dispatch receipts, the T0 witness, the gate
+generator are now the loop's discipline. The write fence, the dispatch receipts, the slice check, the gate
 resolver and the envelope check are unchanged in what they refuse.
 
 ## Running it

@@ -7,7 +7,7 @@ A three-phase Shape Up loop driven by `/ship` — the `building` skill, in your 
 
 - **The receipt.** Opening a run writes a receipt (with the run's id, the intake's digest and the plugin copy that answered), the launch record, and the pointer every hook reads. A run that left no receipt did not happen.
 - **The gate resolver.** Every gate resolves from an answer the kernel gives on evidence or the gate agent records under its own name, and the decision's source is written to a ledger. An answer chooses among the answers a gate allows; it never supplies the evidence that makes one allowed: a Verdict `pass` needs an evaluation that says PASS, and a run with no evaluation records `not-evaluated`.
-- **The T0 witness.** A slice's checks are run, scored against the last kept attempt, and the artifact is hashed. The tree moves forward only when the score improves, or holds on a green one.
+- **The slice check.** A slice's quick checks are run by the kernel, scored against the last kept attempt, and the artifact is hashed. The tree moves forward only when the score improves, or holds on a green one.
 - **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a board id is refused at the write.
 - **The dispatch receipts.** Each dispatch leaves a row naming the agent the host says ran, with the tokens, duration and model the host measured beside the model the call asked for, so "the artifact exists" is never mistaken for "the shipped worker produced it", and "the record asked for this model" is never mistaken for "this model ran". The row also names the rules the kernel chose for that order (by revision), so which rules a worker had is a record and not a recollection.
 
@@ -18,10 +18,10 @@ Everything else in the workflow below — sequencing the phases, applying a work
 - Hook-denied: dispatching a worker without a schema-valid WorkOrder (a worker agent named with no order at all included), or with one that was never opened; writing outside the live order's substrate; writing a path a different dispatch's order owns; writing a committed file whose text names a run-trace path or a board id.
 - **The tier-direction rule is refused at the write.** A committed file cannot carry a `.shapeup/` path or a machine-local task id (`TASK-NNN`) — the run trace is gitignored, so either one resolves only where it was written. The knowledge base is outside the rule: those files are instructions, not references anyone resolves.
 - **Attested, not assumed.** A dispatch leaves a receipt naming the plugin's own agent as the host resolved it. A dispatch that fails is answered by the sub-agent improvising the craft, which every other check accepts — so the receipt, not the artifact, is the evidence the shipped skill produced it.
-- A run is unattended: the kernel or the gate agent answers each gate in the PO's place, and the decision's source is ledgered. The Round Close gate is advisory over unfinished slices and warns instead of blocking, but a round with no green slice at all can never cross it; a later `hold` withdraws an earlier `ship`; the Ship Sign-off gate reads the census file, the run's QA record (was a hunt owed, and did it run a charter or get an explicit `skip`) and the models on the dispatch receipts (no `exec` or `eval` worker ran below the floor; a model other than the one the launch record asked for is written into the gate's row, not refused) and nothing else before any answer may say `ship`.
+- A run is unattended: the kernel or the gate agent answers each gate in the PO's place, and the decision's source is ledgered. The Round Close gate is advisory over unfinished slices and warns instead of blocking, but a round with no green slice at all can never cross it; a later `hold` withdraws an earlier `ship`; the Ship Sign-off gate reads the census file, the run's QA record (was a hunt owed, and did it run a charter or get an explicit `skip`) and the models on the dispatch receipts (no `exec` or `eval` worker ran below the floor; a model other than the one the launch record asked for is written into the gate's row, not refused) and, before any answer may say `ship`, that nothing was built after the last passing Verdict: what ships is what was judged.
 - **Every run ends on a record.** Closing a run writes its status, its cause and its timestamp, and retires the fence's pointer, so an ended run stops fencing the checkout. A `shipped` ending is refused unless a Ship Sign-off row of the same run says `ship`, and the record names that sign-off; `escalated` and `aborted` need none. No gate waits for a person: the gate agent answers it in the session that reached it, and a run that cannot go on closes `escalated` or `aborted` with its reason. A run reflects on itself *before* it closes, at every ending, and the close writes the run's row in a local cross-run index from the kernel's own records — the counts a lesson must clear are never the loop's own.
 - **Your slices decide your concurrency.** Two slices that share a file never build at the same time: an edit is read-modify-write and concurrent writers silently drop each other's work. The plan check refuses a shared file between slices that do not depend on each other, and an order is refused until the slices it depends on are green.
-- The build+eval loop breaks only two ways: the evaluation passes → QA → Ship; or the outer `round_budget` is exhausted. A slice exhausting its per-slice `attempt_budget` queues a Cut-List Review proposal and never blocks the round; budget trips route to the Cut-List Review, so what is green ships and the run is never killed from outside. A plan of one slice has nothing else to ship: until that slice is green, the round cannot close.
+- The build+eval loop breaks only two ways: the evaluation passes → QA → Ship, with at most one more round when the Cut-List Review sends a finding back; or the outer `round_budget` is exhausted. A slice exhausting its per-slice `attempt_budget` queues a Cut-List Review proposal and never blocks the round; budget trips route to the Cut-List Review, so what is green ships and the run is never killed from outside. A plan of one slice has nothing else to ship: until that slice is green, the round cannot close.
 
 ### Enforcement by host
 
@@ -30,7 +30,7 @@ app (installed as a plugin, or with `npx shapeup-sdlc init --target codex`; expe
 
 | Held by the runtime | Claude Code | Codex / ChatGPT desktop |
 |---|---|---|
-| The receipt, the gate resolver, the T0 witness | yes | yes — they are commands, not hooks |
+| The receipt, the gate resolver, the slice check | yes | yes — they are commands, not hooks |
 | The write fence and the tier-direction rule | yes | yes, from the patch text — once the plugin's hooks are trusted; a run checks this when it opens and stops if the fence does not answer |
 | The safety spine on shell commands, secret reads included | yes | yes |
 | A dispatch without a valid WorkOrder is refused | yes | yes — the order is read from the dispatch message |
@@ -50,7 +50,7 @@ flowchart TD
     Betting{"Phase 2 — Betting\nPO decides"}
     Intake["Intake & Config"]
     Plan["Plan Review\n(one plan.md)"]
-    Round["BUILD round\n(one slice by default, T0-verified)"]
+    Round["BUILD round\n(one slice by default, each slice checked)"]
     Close["Round Close"]
     Verdict["Verdict"]
     QA["QA Edge Hunt"]
@@ -65,6 +65,7 @@ flowchart TD
     Round --> Close --> Verdict
     Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA --> Cut
+    Cut -- "finding breaks a requirement, once" --> Plan
     Round -- "round_budget exhausted" --> Cut
     Cut --> Ship --> Retro
 ```
@@ -79,10 +80,10 @@ plain name; the last column is the machine id the same gate carries in `decision
 |------|-----------------|-------------|------|
 | Intake & Config | Model/budget matrix set, worker roster confirmed on disk | gate agent | `L0` |
 | Plan Review | `plan.md` — every requirement answers its edge cases, every affordance has a flow, slices do not collide, no risk is open | kernel, else gate agent | `L1` |
-| Round Close | Every slice T0-green, before the round's work goes to evaluation (see note) | kernel, else gate agent | `L2` |
+| Round Close | Every slice green on its quick checks, and the round's whole-tree and slow checks green, before the round's work goes to evaluation (see note) | kernel, else gate agent | `L2` |
 | Verdict | The evaluator's PASS/FAIL judgment for the round | kernel, else gate agent | `L3` |
 | QA Edge Hunt | Exploratory findings outside what the evaluation already probed — never a verdict | kernel, else gate agent | `QA` |
-| Cut-List Review | The stop census and its baseline comparison — what ships, what's cut | kernel, else gate agent | `H` |
+| Cut-List Review | The stop census and its baseline comparison — what ships, what's cut, and whether a finding that breaks a requirement goes back to the build (once) | kernel, else gate agent | `H` |
 | Ship Sign-off | Final go/no-go, gated on the Cut-List Review's census | kernel, else gate agent | `L4` |
 | Retro Ownership | Whether the run taught anything worth filing, and which skill owns each lesson, before it's written to the knowledge base | kernel, else gate agent | `COACH-1` |
 
@@ -115,10 +116,10 @@ that skill's phase table and nowhere else; this block keeps only the shape and w
 |------|---------------|---------|
 | Kick-off (`/ship intake` alone: a non-English pitch gets an English copy and a glossary, and the run opens on the copy) | **Intake & Config** (preflight first: the worker roster and the model floor) | the loop |
 | Plan — read the pitch and the code, write `plan.md` (`/ship plan` stops here) | **Plan Review** | the loop (**plan**, no sub-agent) |
-| Build — per slice, T0-verified per attempt, substrate-fenced, then the project's whole-tree checks once; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
-| Evaluation, once per round — the plan's cases, T0 citation | **Verdict** (FAIL → what failed goes into the plan as cases, then the next round fixes the slices they name) | `spec-evaluator` worker |
+| Build — per slice, each quick check shown to fail without its behaviour, then run by the kernel once per attempt, substrate-fenced, then the project's whole-tree checks and the plan's slow checks once per round; slices that do not depend on each other build at once (`--parallel-scopes N`, default 4) | **Round Close** | `task-executor` worker |
+| Evaluation, once per round — the plan's cases, citing the slice checks; a slow check is read from the round's record while the code is unchanged | **Verdict** (FAIL → what failed goes into the plan as cases, then the next round fixes the slices they name) | `spec-evaluator` worker |
 | QA Edge Hunt, after the first PASS — six lenses minus what the evaluation covered; findings with a repro, no verdict (`--no-qa` skips it, on the record) | **QA Edge Hunt** | `qa-edge-hunter` worker |
-| Census — QA findings, the discovery ledger, slices out of attempts, compared with the baseline, never the ideal | **Cut-List Review** (a finding or a red slice sends it to the gate agent), then **Ship Sign-off** | the loop (`/ship stop`) |
+| Census — QA findings, the discovery ledger, slices out of attempts, compared with the baseline, never the ideal | **Cut-List Review** (a finding or a red slice sends it to the gate agent; `fix-findings` puts a finding that breaks a requirement into the plan and opens one more round, once per run), then **Ship Sign-off** | the loop (`/ship stop`) |
 | Ship report (`REPORT.md`, frozen at Ship Sign-off), then reflection at every ending, then close | **Retro Ownership** | the loop |
 
 **Traceability.** The plan registers the pitch's clauses as `REQ-<n>` rows, one atomic clause each, ids frozen once
@@ -141,16 +142,17 @@ and when the launch record's `exec` or `eval` model is below the floor (sonnet o
 dispatch; Ship Sign-off reads the model each receipt says ran, refuses `ship` over a worker below the floor, and
 writes a model other than the record's into the gate's row and the ship report.
 
-**Ship Sign-off reads three things and nothing else** before any answer may say `ship`: the census file, the run's
+**Ship Sign-off reads four things and nothing else** before any answer may say `ship`: when the last slice was built against the last passing Verdict, the census file, the run's
 QA record (a run whose round passed needs a hunt that ran a charter, or the QA Edge Hunt gate answered `skip`), and
 the models on the dispatch receipts.
 
 **Lessons.** Before a run closes, at every ending, the loop proposes lessons from the kernel's own records, the gate
 agent answers Retro Ownership, and the kernel narrows `file` to `skip` unless a lesson's citations match rows it
-wrote and its failure class recurred or cost an attempt. A filed lesson starts on **probation**: later runs promote
-it, expire it or retire it as a defect. Outside a run, `/retro` files what a person decided — from feedback,
+wrote and its failure class recurred or cost an attempt or a round. A filed lesson starts on **probation**: later runs promote
+it, expire it, or mark it `needs-check` when its failure came back although the rule was loaded: advice was not enough. Outside a run, `/retro` files what a person decided — from feedback,
 `--scan` (the project on disk) or `--research <stack>` (official documentation only) — and asks the PO which reader
-owns each rule. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
+owns each rule. `/retro --fix` turns a `needs-check` rule into a lint, a type or a test of the project: the PO agrees to the change
+first, and the rule becomes `enforced` only when the kernel has seen that check fail on the old mistake. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
 `spec-evaluator` (single judge) and never the census. **Guidance never decides a gate**: a rule may add a question
 or a check to a gate block, never an answer, a skip or a wider substrate.
 
@@ -160,12 +162,13 @@ discoveries from its result. A new behaviour found during the run is a new case 
 ### Architectural Invariants
 - **The gate agent is the one agent that reads the run's history.** It is started anew at each gate and each question, reads the decision log first, and is the log's only writer; it is not a pipeline worker and takes no order. The loop never answers a gate in its place.
 - **Single judge** — verdict belongs to `spec-evaluator`; QA has no verdict, no score.
-- **Evaluation exactly once per round** — QA sits after PASS, outside the loop.
+- **Evaluation exactly once per round** — QA sits after PASS and runs once; a finding it files can open one more round, which is judged like any other.
 - **Ledger = single source of truth** — every discovery flow writes only its own section, and the loop is the only writer of it.
 - **QA is a level-up, not a gate** — it never blocks on what it finds; `--no-qa` or a `skip` answer skips it on the record; the round budget outranks the Hunter. What it cannot do is go missing unrecorded: Ship Sign-off refuses `ship` over an owed hunt that never ran.
 - **Role separation** — Evaluator grades, task-executor fixes, QA discovers.
 - **Envelope port** — every dispatch is WorkOrder in / WorkResult out; a malformed order is hook-denied; the loop checks a result against the schema before it applies it. Workers: stateless, craft-only, pipeline-blind.
-- **The witness is mechanical** — a verdict that cites T0 cites an artifact whose hash the evaluator re-computes; a green T0 is evidence about the fixtures, not about whether the feature was built.
+- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names; Round Close goes to the gate agent over a case with no such proof, and the evaluator repeats a few of them. That a proof is true is the builder's word until it is repeated.
+- **The witness is mechanical** — a verdict cites each slice check by an artifact whose hash the evaluator re-computes; a green one is evidence about the fixtures, not about whether the feature was built.
 
 ## Setup & Execution
 
@@ -178,14 +181,15 @@ discoveries from its result. A new behaviour found during the run is a new case 
   to make for you. Above workspace trust sits Claude Code's own **auto-mode classifier**, which can
   still block a call the grant already covers, invisibly to anything this plugin ships — no rule or
   hook here can see it, let alone override it. When either layer stops an automated run, drive the
-  Build step by hand — write the order, dispatch, check the result, run T0 — one call at a time, until
+  Build step by hand — write the order, dispatch, check the result, run the slice check — one call at a time, until
   the run can resume unattended again.
 - **The decision log** (`.shapeup/<slug>/decision-log.md`) holds one entry per gate and per question — the decision, the reason, the answers rejected, the files read, what it rests on and what it assumed. It carries the context from gate to gate and is what the PO reads after the run; the ship report prints it at the top, entries to look at first on top.
-- Two storage tiers: COMMITTED `shapeup/<slug>/` (shaping, `plan.md`, project-profile, `REPORT.md` frozen at Ship Sign-off) vs GITIGNORED `.shapeup/` (orders/results, T0/eval/QA artifacts, ledgers, metrics, gate answers, and the launch record).
+- Two storage tiers: COMMITTED `shapeup/<slug>/` (shaping, `plan.md`, project-profile, `REPORT.md` frozen at Ship Sign-off) vs GITIGNORED `.shapeup/` (orders/results, slice-check, evaluation and QA artifacts, ledgers, metrics, gate answers, and the launch record).
+- **A closed run leaves a feedback file**, `.shapeup/_feedback/<run id>.json`: minutes per phase, what each round failed for, checks sent back for a proof, lessons kept and refused, writes denied. It is written from the kernel's own records, stays on the machine, and is what to hand over when reporting how a run went.
 - **Opening a run stages nothing.** The run is driven by the loop in your session, so there is no script to copy into your project and no launch to authorise beyond the two kernel Bash rules; opening writes the run's own trace and the **launch record** (`.shapeup/<slug>/run-args.json` — the models, budgets, dial and skip switches the run was launched with), and a run already open keeps the record it has.
 - **A write the substrate does not cover is denied for as long as the dispatch is in flight, and no longer.** A dispatch is live from the moment its order is opened until a result for *that* dispatch lands. A written order that has not been opened is a draft: it fences and permits nothing, so it can be corrected, and the loop can write the next build order while another slice is still building. An order in flight cannot be rewritten through the edit tools. The fence is armed by a pointer the loop sets when it opens an order, and it is enforced only while the pointer exists on disk: a missing pointer allows every write, which is why the loop sets and retires it through a command that reads it back instead of writing it by hand. **Every close retires the pointer**, so an escalated or aborted run stops fencing the checkout the moment it ends. An order nobody answered is resolved by abandoning it (the loop does this before it reports a dispatch that failed) or by re-opening the run with `--force`; either writes a self-labelled synthetic result, which is also what lets a count of attempts tell work nobody did apart from work that failed. Re-opening with `--force` also moves the replaced run's orders, results and reports into an archive folder of the run trace, so none of them can answer a gate of the new run. What the fence gates is narrower than "the project": it is this assistant's own edit path (a direct file write or edit call) outside the live order's substrate; a shell command, `git`, or any other editor still writes straight through it — except that the builder is refused a heredoc into the project while a build is in flight. The committed tier is never a worker's to write: those files belong to the orchestrator, whose window is a phase boundary rather than the middle of somebody else's order.
 - **The knowledge base is a table of rules, and the kernel chooses from it.** A rule is a small file: a reader, a condition (the kind of order, the planning step, the project's archetype, the gate, the failure class an order carries), a status and a body of about a hundred words. When an order opens the kernel reads the order, applies each rule's condition, stays inside a token budget, writes the chosen rules to one file the worker reads, and records the set on the order and the dispatch receipt. A rule steers craft: it may add a question or a check to a gate block, never an answer. Some rules are checks the kernel runs itself over a slice's checks; they report to the worker and never move a verdict or a gate. The lint refuses a malformed rule, a condition nothing can emit, a rule for the judge or the census, and one that tells a gate what to answer. A project that still has the old whole-file layout is read as before until it is split; the installer splits it and keeps the old files.
-- Every run has a `run_id` — the receipt mints it, and orders, T0 artifacts, trial rows and hook decisions all carry it. It is the only key that separates two runs of the same feature: everything else (`order_id`, round/attempt) repeats. It is **not** a time boundary — `/ship` over an open run resumes the same run and reuses the key, so one `run_id` legitimately spans every session after a kill.
+- Every run has a `run_id` — the receipt mints it, and orders, slice-check artifacts, trial rows and hook decisions all carry it. It is the only key that separates two runs of the same feature: everything else (`order_id`, round/attempt) repeats. It is **not** a time boundary — `/ship` over an open run resumes the same run and reuses the key, so one `run_id` legitimately spans every session after a kill.
 - Contracts: markdown on disk, JSON on the wire.
 - Never hard-code a storage root — generated paths resolve through the shared path resolver.
 - Hooks file under the project root they find above the shell's working directory (a run pointer, the committed tier, or a git boundary), never under the folder a worker happened to `cd` into — so a sub-folder shell neither splits the decision ledger nor slips the substrate fence. Nor does a folder inside the project that only looks like one: a copy of a plugin, or a vendored package, with a `shapeup/` folder of its own is looked past while a run is open above it. A separate git repository inside the project is not looked past: it is taken as its own project, and the run's fence does not reach into it.

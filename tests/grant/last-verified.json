@@ -1,8 +1,8 @@
 {
-  "cli_version": "2.1.337 (Claude Code)",
-  "plugin_version": "6.1.1",
+  "cli_version": "2.1.353 (Claude Code)",
+  "plugin_version": "8.2.0",
   "entry_point": "kernel/harness.mjs",
-  "git_sha": "8737088e5ce67e9fc436fbf8b7dc992cfb797ae2",
+  "git_sha": "b81d911e34081f6dc3b35e196bddb6508ba41299",
   "rules": 2,
   "cases": [
     {

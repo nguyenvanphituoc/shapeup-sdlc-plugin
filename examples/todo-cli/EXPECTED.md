@@ -9,7 +9,7 @@ The pitch is [`idea.md`](idea.md). A run is judged on what is on disk, not on wh
 
 ## B. The build
 
-- [ ] each slice has a kept, green T0 trial
+- [ ] each slice has a kept, green slice-check trial
 - [ ] no file outside the slices changed
 
 ## C. The verdict and the hunt

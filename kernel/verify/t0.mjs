@@ -1,7 +1,7 @@
-// t0 — Shape Up's T0 witness: the scope contract layout, where its fixtures and substrate sit, where a
-// scope's verdict lands, and the ratchet names, handed to the T0 mechanism in `../core/t0.mjs`.
+// t0 — Shape Up's slice check: the scope contract layout, where its fixtures and substrate sit, where a
+// scope's verdict lands, and the ratchet names, handed to the slice-check mechanism in `../core/t0.mjs`.
 //
-// Usage:  node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify t0 <scope-contract.md | plan.md --slice S> --round N --attempt M [--cwd <dir>] [--out <dir>] [--no-ratchet]
+// Usage:  node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" verify slice <scope-contract.md | plan.md --slice S> --round N --attempt M [--cwd <dir>] [--out <dir>] [--no-ratchet]
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as core from "../core/t0.mjs";
@@ -89,5 +89,5 @@ const PROFILE = {
 };
 
 export const ARGV_SPEC = core.ARGV_SPEC;
-/** Run the T0 evidence layer for one attempt and write the verdict artifact the judge cites. */
+/** Run the slice-check evidence layer for one attempt and write the verdict artifact the judge cites. */
 export const cli = (rawArgv) => core.cli(rawArgv, PROFILE);

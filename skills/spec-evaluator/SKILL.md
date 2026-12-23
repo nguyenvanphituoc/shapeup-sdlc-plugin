@@ -32,8 +32,9 @@ Invoked as `--order <path>`. Absent means unknown, never inferred.
 | `payload.dimensions[]` | When present, grade exactly these of the three below, at least one criterion under each. Absent = all three |
 | `payload.run_cmd`, `payload.launch_cmd` | How to start the deliverable; prefer `launch_cmd`. Neither, for something served → escalate, do not guess |
 | `payload.build_gate` | The round's build note: each step's command, exit code, output tail. A launch that succeeded means the app can be probed |
-| `payload.t0_artifacts[]` | Each slice's latest T0 verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
-| `payload.scopes_without_t0[]` | Slices with no green T0 while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
+| `payload.t0_artifacts[]` | Each slice's latest slice-check verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
+| `payload.scopes_without_t0[]` | Slices with no green slice check while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
+| `payload.proofs[]` | The builders' results. Their `proofs[]` say how each quick check was seen to fail: claims you repeat a few of |
 | `payload.browser` | `cli` (default) \| `mcp` \| `none` |
 | `substrate.own` | With your result, your whole write surface: `.shapeup/<slug>/evaluation/**` |
 
@@ -67,17 +68,20 @@ REPORT    write the report and return the WorkResult
 **PROBE.** `[cmd]`: run it, capture output and exit code. `[ui]`: drive the app, asserting on affordances
 (`test_id`, `role`, `data-state`), never colour or position. `[data]`: query the storage. **When a criterion
 names a command, run that command** — not an equivalent that works; if the named one fails, that is the finding.
-A check weaker than its row (it opens the dialog; the row says pre-filled) is not evidence for the row.
+**A case with `round` in its `runs` cell is slow and was run once for this round.** Before you build or change anything, ask
+`node "<kernel>" run checks --slug <slug> --round <R> --read`: exit 0 means the kernel ran it over the code on disk now, and
+its recorded exit code and output are your evidence, cited as such. Any other exit: run the command yourself. Either way you
+read what the check asserts. A check weaker than its row (it opens the dialog; the row says pre-filled) is not evidence for the row.
 
 **VERDICT.** PASS only on evidence that directly confirms. One FAIL fails its dimension, and every dimension must
-pass: a strong one never lifts a weak one. Recompute each cited T0 artifact's sha256 from disk — a hash from a
-ledger, a report or a message is a handed hash. A verdict without a T0 citation is invalid.
+pass: a strong one never lifts a weak one. Recompute each cited slice-check artifact's sha256 from disk — a hash from a
+ledger, a report or a message is a handed hash. A verdict without a slice-check citation is invalid.
 
 | Excuse | Reality |
 |---|---|
 | "The code clearly implements it" | Probe the running thing. |
 | "It failed, but the feature mostly works" | One FAIL fails the dimension. |
-| "The generator says tests pass" | Its prose is not evidence. |
+| "The generator says tests pass" | Its prose is not evidence. A kernel record that still holds is. |
 | "`npm test` is broken but `node --test` passes" | You graded a different criterion. |
 | "This case isn't really testable, count it" | A defect in the plan: surface it. |
 | "Re-probing is a waste" | A single snapshot lies. |
@@ -89,7 +93,7 @@ with the context to answer it.
 
 1. Write `.shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md`: the verdict; a table of criteria (id, dimension,
    verdict, confidence, evidence); flips; the bugs (severity, case id, `file:line`, repro, expected, actual);
-   the T0 citations; the next action.
+   the slice-check citations; the next action.
 2. Write `.shapeup/<slug>/results/<order-suffix>.json`:
 
 ```json
@@ -98,6 +102,7 @@ with the context to answer it.
   "order_id": "<copied>",
   "worker": "spec-evaluator",
   "status": "done",
+  "proofs_repeated": [ { "case": "REQ-1.4", "held": true } ],
   "verdict": {
     "overall": "PASS | FAIL",
     "report_path": ".shapeup/<slug>/evaluation/EVAL-FEATURE-<slug>.md",
@@ -123,7 +128,7 @@ loop's.
 - [ ] Every criterion is a case, a slice, a flow or a test file of the plan
 - [ ] Every runnable case graded by its id
 - [ ] Every PASS cites a confirming probe; every FAIL cites evidence and was probed twice
-- [ ] T0 citations with recomputed sha256
+- [ ] slice-check citations with recomputed sha256
 - [ ] Nothing written outside `evaluation/**` and your result
 - [ ] The WorkResult validates against `work-result.schema.json`
 

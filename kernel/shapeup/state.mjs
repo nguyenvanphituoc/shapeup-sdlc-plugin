@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { projectProfile, localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
 import { parseContract } from "../core/contract.mjs";
-import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, traceVerdict } from "./plan.mjs";
+import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, slowChecks, traceVerdict } from "./plan.mjs";
 import { readTrials } from "../core/t0.mjs";
+import { treeId } from "../core/ratchet.mjs";
+import { LOCAL, SHARED } from "../lib/paths.mjs";
 
 export const readText = (p) => { try { return readFileSync(p, "utf8"); } catch { return null; } };
 export const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
@@ -24,6 +26,33 @@ export function roundChecks(cwd, slug) {
   return (Array.isArray(v) ? v : v ? [v] : []).map((c) => String(c).trim()).filter(Boolean);
 }
 
+/** The slow checks the plan's cases name (`runs: round`), each with the slices it proves. */
+export function planSlowChecks(cwd, slug) {
+  const md = planText(cwd, slug);
+  return md === null ? [] : slowChecks(parsePlan(md));
+}
+
+/** Everything a round runs once: the project's own whole-tree checks, then the plan's slow ones. */
+export const onceARound = (cwd, slug) => [...new Set([...roundChecks(cwd, slug), ...planSlowChecks(cwd, slug).map((c) => c.cmd)])];
+
+/** The code on disk as one id, the workflow's own two folders left out. */
+export const codeId = (cwd) => treeId(cwd, [LOCAL, SHARED]);
+
+/**
+ * Whether round R's recorded checks may stand in for running them again: recorded by this run, all green, and over
+ * the code that is on disk now. Anything unknown is a no.
+ * @returns {{holds: boolean, reason: (string|null), record: (object|null)}}
+ */
+export function roundEvidence(cwd, slug, round) {
+  const record = readJson(roundRecord(cwd, slug, round));
+  const no = (reason) => ({ holds: false, reason, record });
+  if (!onceARound(cwd, slug).length) return no("nothing is declared to run once a round");
+  const problem = roundChecksProblem(cwd, slug, round);
+  if (problem) return no(problem);
+  if (!record.code) return no("the code the checks ran over was not identified (no git, or the checks changed files)");
+  return record.code === codeId(cwd) ? { holds: true, reason: null, record } : no("the code changed after the checks ran");
+}
+
 export const roundRecord = (cwd, slug, round) => join(localRoot(cwd, slug), "rounds", `checks-r${round}.json`);
 
 /**
@@ -31,24 +60,24 @@ export const roundRecord = (cwd, slug, round) => join(localRoot(cwd, slug), "rou
  * passed in this run, after the last slice was witnessed — a record older than a later attempt is about another tree.
  */
 export function roundChecksProblem(cwd, slug, round) {
-  const declared = roundChecks(cwd, slug);
+  const declared = onceARound(cwd, slug);
   if (!declared.length) return null;
   const record = readJson(roundRecord(cwd, slug, round));
   const runId = readRunId(cwd, slug);
   if (!record || (runId && record.run_id !== runId)) return `the round checks have not run for round ${round} (run checks)`;
+  const red = record.results.filter((r) => !r.pass).map((r) => r.cmd);
+  if (red.length) return `round checks red in round ${round}: ${red.join("; ")}`;
   const ran = new Set((record.results ?? []).map((r) => r.cmd));
   const missing = declared.filter((c) => !ran.has(c));
   if (missing.length) return `the round checks of round ${round} did not run: ${missing.join("; ")}`;
   const later = runTrials(cwd, slug).some((t) => t.round === round && Date.parse(t.at ?? "") > Date.parse(record.at));
-  if (later) return `a slice was witnessed after the round checks of round ${round}: run them again`;
-  const red = record.results.filter((r) => !r.pass).map((r) => r.cmd);
-  return red.length ? `round checks red in round ${round}: ${red.join("; ")}` : null;
+  return later ? `a slice was witnessed after the round checks of round ${round}: run them again` : null;
 }
 
 /** What `plan check` reads besides the plan itself. */
 export const planInputs = (cwd, slug) => ({ breadboard: readBreadboard(cwd, slug), roundChecks: roundChecks(cwd, slug) });
 
-/** This run's T0 trial rows. */
+/** This run's slice-check trial rows. */
 export const runTrials = (cwd, slug) => readTrials(trialsPath(cwd, slug)).filter(ofRun(cwd, slug));
 
 /** This run's gate rows, in the order they were written. */
@@ -96,10 +125,14 @@ export function buildState(cwd, slug, round = 1) {
     const { failed: traced, unbuilt } = traceVerdict(plan, verdict);
     // No verdict (the build or launch was red, so nobody judged) and a failure that lands on no slice are both
     // failures nobody can address, so every slice answers for them.
-    // A red shared check names no slice either, whatever the judge said.
+    // A red whole-tree check names no slice either, whatever the judge said. A red slow check does: the slices whose
+    // cases name it, and that is also why the round had no verdict.
     const shared = readJson(roundRecord(cwd, slug, round - 1));
-    const red = shared?.results?.some((r) => !r.pass) ?? false;
-    failed = !verdict || red || traced.some((f) => !f.slice) || (verdict.overall === "FAIL" && !traced.length) ? sliceIds(plan) : [...traced.map((f) => f.slice), ...unbuilt];
+    const red = (shared?.results ?? []).filter((r) => !r.pass).map((r) => r.cmd);
+    const slow = new Map(planSlowChecks(cwd, slug).map((c) => [c.cmd, c.slices]));
+    const owners = red.flatMap((cmd) => slow.get(cmd) ?? []);
+    const unowned = red.some((cmd) => !slow.get(cmd)?.length);
+    failed = (!verdict && !red.length) || unowned || traced.some((f) => !f.slice) || (verdict?.overall === "FAIL" && !traced.length) ? sliceIds(plan) : [...traced.map((f) => f.slice), ...(verdict ? unbuilt : []), ...owners];
   }
   const budget = readJson(runArgsPath(cwd, slug))?.budgets?.attemptBudget ?? 5;
   return nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });

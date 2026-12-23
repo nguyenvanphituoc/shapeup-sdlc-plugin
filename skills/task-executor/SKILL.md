@@ -1,6 +1,6 @@
 ---
 name: task-executor
-description: "Use this skill whenever a user wants to build one slice of a feature's plan — implement it, make its cases pass, and report evidence. Triggers on: \"build slice S1\", \"implement this slice\", \"execute the next slice\", or a `--order` dispatch from the `/ship` loop. Standalone it builds ONE slice; a whole feature (every slice, T0, the round) is `/ship`, never a chain of standalone calls. Implements exactly what the cases say — minimum code, surgical diffs, verified observable outcomes."
+description: "Use this skill whenever a user wants to build one slice of a feature's plan — implement it, make its cases pass, and report evidence. Triggers on: \"build slice S1\", \"implement this slice\", \"execute the next slice\", or a `--order` dispatch from the `/ship` loop. Standalone it builds ONE slice; a whole feature (every slice, the slice check, the round) is `/ship`, never a chain of standalone calls. Implements exactly what the cases say — minimum code, surgical diffs, verified observable outcomes."
 ---
 
 # Task Executor (pure worker)
@@ -42,14 +42,31 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 PLAN       read the plan and the code from disk, never from memory; surface every assumption
 IMPLEMENT  one case at a time: say the minimum code needed, write it inside the substrate,
            observe the outcome the case expects, record the evidence
-WITNESS    `node "<kernel>" verify t0 <plan> --slice <id> --round <R> --attempt <A> --no-ratchet`, once
+PROVE      each case by its own check, and that the check can fail (below)
 REPORT     write the WorkResult — the only thing the pipeline reads back
 ```
 
 A choice the plan leaves open (naming, error text, order of validation, defaults) goes in `assumptions[]`. Two
 equally valid readings of a case are a real ambiguity: escalate it. Check a change with the narrowest command;
-never poll with `until … sleep`. Do not run the project's whole-tree commands (lint, typecheck, the full suite): the
-loop runs them once per round, after every slice.
+never poll with `until … sleep`. Do not run the slice's whole set of checks before you
+return, nor the project's whole-tree commands (lint, typecheck, the full suite): the loop runs the first after your result and the
+second once per round. **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
+`assumptions[]` that you did not run it. Run it only when it is what you are fixing or when your slice writes the script itself.
+
+**Show that each quick check can fail.** A check that stays green without the behaviour proves nothing, and it is the most
+common reason a finished round is sent back. For every case of the slice whose `runs` cell is empty, see its check red once:
+
+- Cheapest first: run the check **before you write the behaviour**. Red on the case's own assertion is the proof (`"removed": "not written yet"`).
+- Otherwise take the behaviour out of the product code, the smallest edit that still compiles, run the check, and put it back
+  with the edit tool. Never `git checkout`, `git restore` or `git stash`: they take your unsaved work, and another slice's, with them.
+- **Do several cases in one run**: take out several behaviours at once when each case has an assertion of its own to fail.
+- It must fail on this case's assertion. A compile error, a crash elsewhere or another case's failure is not a proof.
+- **Still green? The check is wrong, not the proof.** Make it observe what `expect` says, where the user or caller meets it
+  (the drawn text, the stored row, the reply), with everything `given` names set up first. Then try again.
+- Run the checks once more with everything back in place.
+
+Record each in `proofs[]`. When it cannot be shown from inside your files, give the reason in `none`; "it is obvious" is not one.
+On a `fix`, do it again for each case in `payload.bugs`: the judge saw that one broken while its check was green.
 
 **Write and change files with the Write and Edit tools**, never `cat > file <<EOF` or `tee`: the write fence sees
 the tools, a heredoc goes round it (and is refused while your order is live), and a long file typed into a shell
@@ -130,6 +147,10 @@ with the context to answer it. Write `.shapeup/<slug>/results/<order-suffix>.jso
   "status": "done | partial | escalated | failed",
   "files_touched": [ { "path": "src/orders/create.ts", "change": "created" } ],
   "discoveries": [ { "marker": "+", "line": "empty-cart edge unhandled" } ],
+  "proofs": [
+    { "case": "REQ-2.1", "removed": "the total in the reply — src/orders/create.ts:33", "red": "expected 120, got undefined" },
+    { "case": "REQ-2.4", "none": "the state comes from the payment provider's sandbox, outside this slice" }
+  ],
   "assumptions": [ "amount is in minor units — inferred from the schema" ],
   "deviations": [ "REQ-2.3 fail: returns 200, expected 422 — src/orders/create.ts:41" ]
 }
@@ -140,7 +161,8 @@ you do not edit the plan, the ledger or any file outside your substrate.
 
 ## Checklist
 
-- [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`
+- [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`; a slow one you left to the round is named in `assumptions[]`
+- [ ] Every quick case has an entry in `proofs[]`, and everything taken out is back
 - [ ] Every file written is in the substrate
 - [ ] No hardcoded data standing in for a real call; no unused symbol left by your change
 - [ ] The result validates and its path was printed

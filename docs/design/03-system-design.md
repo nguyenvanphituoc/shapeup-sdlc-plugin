@@ -8,7 +8,7 @@ The loop (`building`, run by `/ship` in your own session) is the only stateful c
 receives a structured order, does its craft, and returns a structured result — it never reads
 or writes the run's shared files directly. Four plugin subagents (`agents/*.md`) carry the workers: each names its tools and preloads exactly one skill, and a dispatch names the agent.
 
-What the runtime holds is five things — the receipt, the gate resolver, the T0 witness, the write fence and the dispatch receipts — and nothing else. Sequencing the phases, applying a result, counting attempts, the census and the ship report are the loop's discipline.
+What the runtime holds is five things — the receipt, the gate resolver, the slice check, the write fence and the dispatch receipts — and nothing else. Sequencing the phases, applying a result, counting attempts, the census and the ship report are the loop's discipline.
 
 ## 3.1 — The envelope port
 
@@ -83,19 +83,21 @@ All of them are deliberately **fail-open** when there is nothing to verify (no a
 ## 3.4 — The run receipt and the gate answers
 
 Opening a run writes the receipt and the launch record. A gate is resolved by `gate --resolve <id>` with either `--answer` (the gate agent, under its own name) or `--auto` (the kernel, over evidence nothing contests). Both go through the same evidence rules, and the row records the source. A Verdict `pass` needs an evaluation that says PASS; Ship Sign-off needs a census that
-cleared, an owed QA hunt paid, and workers above the model floor; the latest sign-off is the one a `shipped` close rests on.
+cleared, an owed QA hunt paid, and workers above the model floor; the latest sign-off is the one a `shipped` close rests on. It also refuses `ship` when a slice was built after the last passing Verdict, or when findings were sent back and no round has been judged since.
 Re-opening a run with `--force` archives the replaced run's orders, results and reports, so none of them answers a gate
 of the new run.
 
-## 3.5 — T0 and the ratchet
+## 3.5 — The slice check and the ratchet
 
-`harness verify t0 plan.md --slice <id> --round R --attempt A` runs the slice's check commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
+`harness verify slice plan.md --slice <id> --round R --attempt A` runs the slice's quick check commands and writes a verdict artifact — each command's exit code, its captured output tail (bounded, marked truncated), whether it ran at all, and an environment fingerprint — then prints its path and sha256. The evaluator must cite that artifact and re-hashes it itself.
 
 The ratchet decides whether the attempt's tree survives: the score (fixtures passed of total) is compared with the last kept attempt, and the tree moves forward only on strict improvement — **including red-but-improved**, which is the point. A kept attempt snapshots the working tree under a shadow ref (`git stash create`); a reverted one restores the slice's own files from it, bounded by its substrate, from this run's snapshot only, and leaves a file another slice has worked on since (`left_unreverted`). The limit is real: the snapshot holds **tracked files only**, so a file an attempt *created* is not in it and a revert does not remove it — and an untracked edit is not rolled back. The exit code is not the branch selector: a kept red-but-improved attempt exits 1, so a caller reads `status` from the JSON.
 
+A case marked `runs: round` is not among them. `harness run checks` runs those once per round, after the profile's `round_checks`, and records each result with an id of the code it ran over (a git tree hash of the working copy, the two storage roots left out). `run checks --read` runs nothing and exits 0 only when that record is this run's, green, and about the code on disk now; the evaluator then cites it instead of running the command again. A check that changes files leaves no id, so its record is never reused.
+
 ## 3.6 — One workflow and one plan
 
-Every pitch takes the same steps. `shapeup/<slug>/plan.md` holds five tables (requirements, cases, flows, slices, risks); `harness plan check` reads the cross-table rules, `verify t0 --slice` witnesses one slice, and `order open` refuses an order that reaches outside its slice or runs before the slices it depends on are green. `harness gate --auto` answers a gate with the source `mechanical` when the evidence on disk is enough and nothing contests it, and otherwise hands it to the gate agent. `harness run` carries the report, the status, the round checks, the setup probe and the served app.
+Every pitch takes the same steps. `shapeup/<slug>/plan.md` holds five tables (requirements, cases, flows, slices, risks); `harness plan check` reads the cross-table rules, `verify slice --slice` checks one slice, and `order open` refuses an order that reaches outside its slice or runs before the slices it depends on are green. `harness gate --auto` answers a gate with the source `mechanical` when the evidence on disk is enough and nothing contests it, and otherwise hands it to the gate agent. `harness run` carries the report, the status, the round checks, the setup probe and the served app.
 
 ## 3.7 — Two storage roots
 
@@ -104,7 +106,7 @@ Every artifact lives in one of two roots, split by one question: does it need to
 | Root | Scope | Contents |
 |---|---|---|
 | **SHARED** — `shapeup/<slug>/` | Committed — the durable deliverable | `shaping/` (pitch, breadboard, spikes, glossary), `plan.md`, `project-profile.md`, `REPORT.md` (frozen at the Ship Sign-off gate), and — at the `shapeup/` root — `knowledge-base/` |
-| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `run-args.json` (the launch record), `intake.md`, `breadboard.md`, `orders/` + `results/`, `receipts/`, `t0/`, `rounds/`, `build/`, `evaluation/`, `qa/`, `reports/`, `learning/`, `discovery/ledger.md`, `gates.jsonl`, `decision-log.md`, `override.md`, `warm.json`, `close.json`, `archive/`, and — at the `.shapeup/` root — `active-scope`, `active-order`, `last-run`, `run-session`, `decisions.jsonl`, `metrics/`, `_kb/`, `_learning/`, `safety-overrides.json` |
+| **LOCAL** — `.shapeup/<slug>/` | Gitignored — run trace and machine state | `receipt.json`, `run-args.json` (the launch record), `intake.md`, `breadboard.md`, `orders/` + `results/`, `receipts/`, `t0/`, `rounds/`, `proofs.jsonl`, `build/`, `evaluation/`, `qa/`, `reports/`, `learning/`, `discovery/ledger.md`, `gates.jsonl`, `decision-log.md`, `override.md`, `warm.json`, `close.json`, `archive/`, and — at the `.shapeup/` root — `active-scope`, `active-order`, `last-run`, `run-session`, `decisions.jsonl`, `_feedback/`, `_learning/`, `_kb/`, `metrics/`, `_kb/`, `_learning/`, `safety-overrides.json` |
 
 The knowledge base is committed although it is policy: its rules describe how an agent should work *in this codebase*,
 which is a team property.

@@ -1,4 +1,4 @@
-// The check registry, executed: a rule of kind `check` names a closed check; the kernel runs it with T0 over the
+// The check registry, executed: a rule of kind `check` names a closed check; the kernel runs it with the slice check over the
 // scope's fixtures, a finding is an instruction to the worker, and a check that finds nothing adds nothing — to the
 // rules a worker reads, to the verdict, or to any gate.
 import { join, resolve } from "node:path";

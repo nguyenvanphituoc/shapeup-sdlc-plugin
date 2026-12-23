@@ -126,8 +126,8 @@ const script = [
   ["> back inside the scope", C.white, 1],
   ["  Edit(src/theme/tokens.ts) ......... ✅ permitted", C.green, 2],
   ["", C.fg, 0],
-  ["  BUILD  scope tokens ............... ✅ T0 green", C.green, 1],
-  ["  hill 4/4 · derived from T0 artifacts, not self-report", C.cyan, 4],
+  ["  BUILD  scope tokens ............... ✅ slice check green", C.green, 1],
+  ["  hill 4/4 · derived from slice checks, not self-report", C.cyan, 4],
 ];
 
 // ─── 3. Render the animated SVG ────────────────────────────────────────────────

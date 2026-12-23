@@ -13,6 +13,7 @@ flowchart TD
     Build --> Close["Round Close"] --> Verdict
     Verdict -- "FAIL: feedback into the plan" --> Plan
     Verdict -- PASS --> QA["QA Edge Hunt"] --> Cut["Cut-List Review"] --> Ship["Ship Sign-off"] --> Retro["Retro Ownership"]
+    Cut -- "finding breaks a requirement, once" --> Plan
 ```
 
 ## Roles
