@@ -33,7 +33,7 @@
 //                                      (a host that cannot preload a skill gives no stronger evidence).
 //   kb       lint · migrate · select · evidence · apply · add · review · enforce · score   The rule table: one file per rule, refused when malformed, chosen by
 //                                      the kernel per order. A rule steers craft and never decides a gate.
-//   order    open · close              Arms and retires the write fence's pointer, and records how a
+//   order    draft · open · close      Writes the order a step needs, arms and retires the write fence's pointer, and records how a
 //                                      run ended.
 //
 // EXIT CODES are the subcommand's own and are part of its contract: 0 success · 1 ran, answer is

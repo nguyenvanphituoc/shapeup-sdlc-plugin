@@ -7,10 +7,11 @@
 //
 // Read-only. It says what comes next; the fence and the gate resolver are still what refuse.
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { localRoot, sharedRoot, ordersDir, resultsDir, runArgsPath, receipt, report, hammerCensus, learnCandidates, openedOrders } from "./paths.mjs";
+import { localRoot, sharedRoot, ordersDir, resultsDir, runArgsPath, receipt, report, hammerCensus, learnCandidates, openedOrders, knowledgeBaseDir } from "./paths.mjs";
 import { openedPredicate } from "../core/order.mjs";
+import { parsePlan, sliceIds } from "./plan.mjs";
 import { readJson, planText, runGates, runTrials, buildState, onceARound, roundRecord, roundChecksProblem } from "./state.mjs";
 
 export const BLUEPRINT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "blueprint.json"), "utf8"));
@@ -22,6 +23,18 @@ const at = (row) => Date.parse(row?.at ?? "") || 0;
 const staleSince = (path, row) => { const m = mtime(path); return m === null || m < at(row); };
 /** The answers after which a run only has its ending left. */
 const STOPS = ["abort", "hold"];
+
+/** The attempt that would build a green slice again in this round: the one after its last trial. */
+export const repairOf = (f, slice) => ({ slice, operation: "fix", repair: true,
+  attempt: 1 + Math.max(0, ...runTrials(f.cwd, f.slug).filter((t) => t.scope_id === slice && t.round === f.round).map((t) => t.attempt ?? 0)) });
+
+/** A green slice with an order written for one more attempt is being repaired: it is work again until that is checked. */
+function withRepairs(f, build) {
+  if (!build) return build;
+  const repairs = build.done.map((slice) => repairOf(f, slice)).filter((r) => f.dispatch(`${r.slice}-r${f.round}-a${r.attempt}`) !== "none");
+  const open = new Set(repairs.map((r) => r.slice));
+  return { ...build, ready: [...build.ready, ...repairs], done: build.done.filter((s) => !open.has(s)) };
+}
 
 /** What a run's files say, gathered once, so that every predicate reads the same moment. */
 export function facts(cwd, slug, { escalate = false } = {}) {
@@ -47,7 +60,7 @@ export function facts(cwd, slug, { escalate = false } = {}) {
       return !order ? "none" : isOpened(order) ? "in-flight" : "draft";
     },
     answered: (stem) => { const r = readJson(join(resultsDir(cwd, slug), `${stem}.json`)); return !!r && r.status !== "abandoned"; },
-    get build() { return (this._build ??= { v: buildState(cwd, slug, round) }).v; },
+    get build() { return (this._build ??= { v: withRepairs(this, buildState(cwd, slug, round)) }).v; },
     get checks() {
       if (!onceARound(cwd, slug).length) return "none";
       if (!roundChecksProblem(cwd, slug, round)) return "green";
@@ -57,6 +70,35 @@ export function facts(cwd, slug, { escalate = false } = {}) {
     },
   };
 }
+
+/** A path as the project spells it: relative to its root, with forward slashes. */
+export const inProject = (cwd, p) => relative(cwd, p).split(sep).join("/");
+
+/** The report the judge wrote for this round, or the result that carries its verdict. */
+export function evalReport(f) {
+  const result = join(resultsDir(f.cwd, f.slug), `evaluate-r${f.round}.json`);
+  const path = readJson(result)?.verdict?.report_path;
+  if (path && existsSync(join(f.cwd, path))) return path;
+  return existsSync(result) ? inProject(f.cwd, result) : null;
+}
+
+/** What a `<name>` in the blueprint stands for; one with no value here leaves its entry out. */
+export const PLACES = {
+  run: (f) => inProject(f.cwd, localRoot(f.cwd, f.slug)),
+  spec: (f) => inProject(f.cwd, sharedRoot(f.cwd, f.slug)),
+  kb: (f) => inProject(f.cwd, knowledgeBaseDir(f.cwd)),
+  R: (f) => f.round,
+  "eval-report": evalReport,
+  slice: (f, s) => s.slice ?? sliceIds(parsePlan(planText(f.cwd, f.slug) ?? "")),
+  A: (f, s) => s.attempt,
+  "slice-files": (f, s) => s.files,
+};
+
+/** Fill a list of templates. A name that stands for several things gives one entry for each. */
+export const fill = (f, templates, scope = {}) => templates.flatMap((t) => [...t.matchAll(/<([^>]+)>/g)].reduce((made, [tag, name]) => {
+  const v = PLACES[name](f, scope);
+  return v === null || v === undefined ? [] : [v].flat().flatMap((x) => made.map((m) => m.replaceAll(tag, String(x))));
+}, [t]));
 
 const crossed = (f, step) => !!f.last(step.gate);
 const crossedInRound = (f, gate) => f.gates.some((r) => r.gate === gate && (r.round ?? 1) === f.round);
@@ -116,11 +158,19 @@ export function next(cwd, slug, opts = {}) {
   for (const k of ["unit", "gate"]) if (step[k]) out[k] = step[k];
   if (step.answers) out.answers = Object.keys(step.answers);
   if (step.output) out.output = step.output.replaceAll("<R>", String(f.round));
+  if (step.gate) {
+    // What the gate agent is sent: paths that are there, those that are not, and the commands whose output it needs.
+    const paths = fill(f, step.reads ?? []);
+    out.read = [...paths, ...fill(f, ["<run>/override.md"])].filter((p) => existsSync(join(cwd, p)));
+    out.absent = paths.filter((p) => !out.read.includes(p));
+    out.ask = fill(f, step.asks ?? []).map((c) => `${c} --slug ${slug}`);
+    out.rounds = { used: f.round, budget: f.args.budgets?.maxRounds ?? null };
+  }
   if (step.id === "ended") Object.assign(out, { status: f.closed.status, cause: f.closed.cause ?? null });
   if (step.id === "close") out.status = ending(f);
   if (step.id === "build") {
     const max = f.args.maxParallelScopes ?? 4;
-    const todo = f.build.ready.map((s) => { const stem = `${s.slice}-r${f.round}-a${s.attempt}`; return { ...s, stem, state: f.dispatch(stem) }; });
+    const todo = f.build.ready.map((s) => { const [stem] = fill(f, [step.order.stem], s); return { ...s, stem, state: f.dispatch(stem) }; });
     const flying = todo.filter((s) => s.state === "in-flight");
     // An answered attempt the ledger has no trial of is one whose slice check was never run.
     out.check = todo.filter((s) => s.state === "answered");
@@ -129,17 +179,19 @@ export function next(cwd, slug, opts = {}) {
     out.waiting = f.build.waiting;
     out.exhausted = f.build.exhausted;
     if (!out.check.length && !out.dispatch.length) out.wait = true;
-  } else if (step.runs === "agent") {
-    const stem = step.output.split("/").at(-1).replace(".json", "").replaceAll("<R>", String(f.round));
+  } else if (step.order) {
+    const [stem] = fill(f, [step.order.stem]);
     out.stem = stem;
-    if (f.dispatch(stem) === "in-flight") Object.assign(out, { in_flight: [stem], wait: true });
+    if (step.runs === "agent" && f.dispatch(stem) === "in-flight") Object.assign(out, { in_flight: [stem], wait: true });
   }
   return out;
 }
 
 /** What is wrong with a blueprint, one line each: a name nothing answers to, a place nothing leads to. */
-export function blueprintProblems(bp, { gates, units }) {
+export function blueprintProblems(bp, { gates, units, payload, operations }) {
   const steps = stepsOf(bp), ids = steps.map((s) => s.id), out = [];
+  const carried = new Set(steps.flatMap((s) => s.order?.payload ?? []));
+  for (const p of Object.keys(payload)) if (!carried.has(p)) out.push(`payload field "${p}" is carried by no order`);
   const named = new Set([...steps.map((s) => s.when), ...bp.stages.map((s) => s.skip_when).filter(Boolean)]);
   for (const n of named) if (!Object.hasOwn(PREDICATES, n)) out.push(`no predicate is called "${n}"`);
   for (const p of Object.keys(PREDICATES)) if (!named.has(p)) out.push(`predicate "${p}" is used by no step`);
@@ -148,6 +200,14 @@ export function blueprintProblems(bp, { gates, units }) {
   for (const s of steps.slice(0, -1)) if (s.when === "always") out.push(`step "${s.id}" always holds, so nothing after it is reached`);
   for (const s of steps) {
     if ((s.runs === "gate") !== !!s.gate) out.push(`step "${s.id}" runs ${s.runs} and names ${s.gate ? "a" : "no"} gate`);
+    if (s.runs === "agent" && !s.order) out.push(`step "${s.id}" runs an agent and has no order`);
+    if (s.runs === "gate" && !s.reads?.length) out.push(`step "${s.id}" gives its gate nothing to read`);
+    if (s.order && !operations.includes(s.order.operation)) out.push(`step "${s.id}" orders "${s.order.operation}", which is no operation`);
+    // With nothing allowed, frozen or its own, an order would arm a fence that holds nothing.
+    if (s.order && !s.order.frozen?.length) out.push(`the order of step "${s.id}" freezes nothing`);
+    for (const p of s.order?.payload ?? []) if (!Object.hasOwn(payload, p)) out.push(`step "${s.id}" carries "${p}", which nothing fills`);
+    const { stem, allowed = [], frozen = [], own = [] } = s.order ?? {};
+    for (const [, name] of [stem, ...allowed, ...frozen, ...own, ...(s.reads ?? []), ...(s.asks ?? [])].join(" ").matchAll(/<([^>]+)>/g)) if (!Object.hasOwn(PLACES, name)) out.push(`step "${s.id}" names <${name}>, which stands for nothing`);
     if (["agent", "loop"].includes(s.runs) && !units(s)) out.push(`step "${s.id}" names a unit that is not there: ${s.unit}`);
     if (!["gate", "none"].includes(s.runs) && !s.output) out.push(`step "${s.id}" has no output, so nothing says it is done`);
     for (const to of Object.values(s.answers ?? {})) if (!ids.includes(to)) out.push(`step "${s.id}" leads to "${to}", which is no step`);

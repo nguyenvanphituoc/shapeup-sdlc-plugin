@@ -18,7 +18,9 @@ export async function run(ctx) {
   const check = (c, m) => (c ? ok(m) : fail(m));
   const { BLUEPRINT, blueprintProblems, stepsOf } = await import(join(ROOT, "kernel/shapeup/blueprint.mjs"));
   const { VALID_BY_GATE } = await import(join(ROOT, "kernel/gate.mjs"));
-  const env = { gates: VALID_BY_GATE, units: (s) => existsSync(join(ROOT, s.runs === "agent" ? `agents/${s.unit}.md` : `skills/building/${s.unit}`)) };
+  const { PAYLOAD } = await import(join(ROOT, "kernel/shapeup/draft.mjs"));
+  const operations = json(join(ROOT, "kernel/schemas/domain.schema.json")).$defs.Operation.enum;
+  const env = { payload: PAYLOAD, operations, gates: VALID_BY_GATE, units: (s) => existsSync(join(ROOT, s.runs === "agent" ? `agents/${s.unit}.md` : `skills/building/${s.unit}`)) };
   const problems = (edit = () => {}) => { const bp = structuredClone(BLUEPRINT); edit(bp, (id) => stepsOf(bp).find((s) => s.id === id)); return blueprintProblems(bp, env); };
 
   section("blueprint — sound as shipped, and unsound when broken");
@@ -31,6 +33,12 @@ export async function run(ctx) {
     ["an answer the gate does not allow", (bp, s) => { s("sign-off").answers.maybe = "close"; }],
     ["a unit that is not there", (bp, s) => { s("report").unit = "resources/ship/gone.md"; }],
     ["a step with no output", (bp, s) => { delete s("census").output; }],
+    ["an order field nothing fills", (bp, s) => { s("hunt").order.payload.push("appurl"); }],
+    ["a field no order carries any more", (bp, s) => { s("build").order.payload = ["slice"]; }],
+    ["a place that stands for nothing", (bp, s) => { s("build").order.own.push("<runs>/x"); }],
+    ["an order with no freeze", (bp, s) => { delete s("evaluate").order.frozen; }],
+    ["an agent with no order", (bp, s) => { delete s("evaluate").order; }],
+    ["a gate with nothing to read", (bp, s) => { delete s("verdict").reads; }],
     ["no unconditional last step", (bp) => { bp.stages[2].steps.pop(); }],
   ]) check(problems(edit).length > 0, `${what} is a problem`);
 
@@ -108,7 +116,7 @@ export async function run(ctx) {
   try {
     const n = await k.drive({ until: (x) => x.step === "build" });
     const stem = n.dispatch[0].stem;
-    k.openOrder(stem, "task-executor", "execute", { slice: "S1", scope_contract: "shapeup/w/plan.md", verify: { test_cmd: "true" }, round: 1 }, { allowed: ["a.mjs"] });
+    k.dispatch("build");
     let r = k.next();
     check(r.step === "build" && r.wait && r.in_flight.join() === stem && !r.dispatch.length, "an order in flight is waited for, not sent again");
     put(k.cwd, "a.mjs", "x"); k.result(stem, "task-executor");

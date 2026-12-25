@@ -2,7 +2,7 @@
 // for the workers and the gate agent; the gates, the orders, the slice check, the round checks and the close are the
 // real ones. A scenario says what the stubs answer.
 import { join } from "node:path";
-import { scratch, put, kernel, existsSync } from "./fixture.mjs";
+import { scratch, put, kernel, json, existsSync } from "./fixture.mjs";
 
 const row = (req, id, kind, expect, check) => `| ${id} | ${req} | ${kind} | | ${expect} | ${check} | |`;
 const na = (req, from) => ["boundary", "invalid", "state", "failure"].map((k, i) => row(req, `${req}.${from + i}`, k, "", `n/a: nothing to ${k}`)).join("\n");
@@ -44,32 +44,38 @@ export function project(ROOT, { shape = "one", init = [], profile = null, verdic
   const s = scratch("drive", { git: true });
   const cwd = s.dir;
   const K = (...a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
-  const trail = [];
+  const trail = [], orders = [];
   const local = (p) => `.shapeup/w/${p}`;
   put(cwd, ".gitignore", ".shapeup/\n");
   if (profile) put(cwd, "shapeup/w/project-profile.md", profile);
   const next = (...x) => K("run", "next", "--slug", "w", ...x).out;
 
-  const openOrder = (stem, worker, operation, payload, substrate) => {
-    const path = put(cwd, local(`orders/${stem}.json`), { schema_version: 1, order_id: `w/${stem}`, worker, mode: "orchestrated", operation, payload, substrate });
-    return K("order", "open", "--slug", "w", "--order", path);
+  /** The kernel's own draft of the step's order (one per slice for a build), opened. */
+  const dispatch = (step, ...x) => {
+    const d = K("order", "draft", "--slug", "w", "--step", step, ...x);
+    if (d.status !== 0) throw new Error(`no draft for ${step}: ${d.out?.reason ?? d.err}`);
+    for (const o of d.out.orders) {
+      const opened = K("order", "open", "--slug", "w", "--order", o.order);
+      if (opened.status !== 0) throw new Error(`order ${o.stem} did not open: ${opened.err}`);
+      orders.push({ ...o, body: json(join(cwd, o.order)) });
+    }
+    return d.out;
   };
   const result = (stem, worker, extra = {}) => put(cwd, local(`results/${stem}.json`), { schema_version: 1, order_id: `w/${stem}`, worker, status: "done", ...extra });
 
   /** What each step does here, by its id. A step with none of its own is one the scenario reports as unknown. */
   const act = {
     open: () => K("init", "run", "--slug", "w", "--intake-text", "t", ...init),
-    plan: () => put(cwd, "shapeup/w/plan.md", PLAN(shape)),
+    plan: () => { dispatch("plan"); put(cwd, "shapeup/w/plan.md", PLAN(shape)); result("plan-plan", "building"); },
     feedback: (n) => {
       // The case the last round showed was missing, under the first requirement.
       put(cwd, "shapeup/w/plan.md", PLAN(shape, `\n${Array.from({ length: n.round - 1 }, (_, i) => row("REQ-1", `REQ-1.${10 + i}`, "state", "still there", "test -s a.mjs")).join("\n")}`));
       put(cwd, local(n.output), "cases added\n");
     },
     build: (n) => {
-      for (const { slice, attempt, operation, stem } of n.dispatch) {
+      if (n.dispatch.length) dispatch("build");
+      for (const { slice, attempt, stem } of n.dispatch) {
         const file = slice === "S1" ? "a.mjs" : "b.mjs";
-        const opened = openOrder(stem, "task-executor", operation, { slice, scope_contract: "shapeup/w/plan.md", verify: { test_cmd: "true" }, round: n.round }, { allowed: [file], frozen: [".shapeup/w/**"], own: [`.shapeup/w/results/${stem}.json`] });
-        if (opened.status !== 0) throw new Error(`order ${stem} did not open: ${opened.err}`);
         put(cwd, file, broken(slice, n.round, attempt) ? "" : `round ${n.round} attempt ${attempt}\n`);
         const req = slice === "S1" ? "REQ-1" : "REQ-2";
         result(stem, "task-executor", { proofs: [`${req}.1`, ...(slice === "S1" ? Array.from({ length: n.round }, (_, i) => `REQ-1.${10 + i}`) : [])].map((c) => ({ case: c, removed: "the write", red: "no such file" })) });
@@ -78,19 +84,20 @@ export function project(ROOT, { shape = "one", init = [], profile = null, verdic
     },
     "round-checks": (n) => K("run", "checks", "--slug", "w", "--round", String(n.round)),
     evaluate: (n) => {
-      openOrder(n.stem, "spec-evaluator", "evaluate", { feature: "w", round: n.round }, { allowed: [], frozen: [], own: [".shapeup/w/evaluation/**", `.shapeup/w/results/${n.stem}.json`] });
+      dispatch("evaluate");
       const cases = [...SLICES[shape].map(([, req]) => `${req}.1`), ...Array.from({ length: n.round - 1 }, (_, i) => `REQ-1.${10 + i}`)];
       const fail = verdicts[n.round - 1] === "FAIL";
       result(n.stem, "spec-evaluator", { verdict: { overall: fail ? "FAIL" : "PASS", criteria: cases.map((c, i) => ({ criterion: c, verdict: fail && !i ? "FAIL" : "PASS" })) } });
     },
     hunt: () => {
-      openOrder("hunt", "qa-edge-hunter", "hunt", { feature: "w" }, { allowed: [], frozen: [], own: [".shapeup/w/qa/**", ".shapeup/w/results/hunt.json"] });
+      dispatch("hunt");
+      put(cwd, local("qa/hunt-report.md"), "---\ncharters: 1\n---\n");
       result("hunt", "qa-edge-hunter", { discoveries: findings });
     },
     census: () => put(cwd, local("reports/hammer-census.json"), { verdict: "ship-now", cut_list: [], ship_blocking: [] }),
     report: () => put(cwd, "shapeup/w/REPORT.md", "# shipped\n"),
     reflect: () => put(cwd, local("learning/candidates.json"), { schema_version: 1, candidates: [] }),
-    learn: () => result("learn", "building"),
+    learn: () => { dispatch("learn"); result("learn", "building"); },
     close: (n) => K("order", "close", "--slug", "w", "--status", n.status, "--cause", "drive"),
   };
 
@@ -127,7 +134,7 @@ export function project(ROOT, { shape = "one", init = [], profile = null, verdic
     }
     throw new Error(`no ending after ${max} steps: ${trail.slice(-6).map((t) => t.step).join(" > ")}`);
   };
-  return { cwd, K, next, drive, trail, act, openOrder, result, done: s.done,
+  return { cwd, K, next, drive, trail, orders, act, dispatch, result, done: s.done,
     path: () => trail.map((t) => t.step + (t.round ? t.round : "")).filter((x, i, a) => x !== a[i - 1]).join(" "),
     has: (p) => existsSync(join(cwd, p)) };
 }

@@ -88,7 +88,8 @@ export function runGates(cwd, slug) {
 /** The latest crossed Verdict gate of this run, or null. */
 export const lastVerdict = (cwd, slug) => runGates(cwd, slug).filter((r) => r.gate === "L3" && r.status === "ok").at(-1) ?? null;
 
-const isGreen = (t) => (t?.status === "kept" || t?.status === "rebased") && t.score?.fixtures_total > 0 && t.score.fixtures_passed === t.score.fixtures_total && t.score.db_probe !== 0;
+/** Whether a trial left its slice green. */
+export const isGreen = (t) => (t?.status === "kept" || t?.status === "rebased") && t.score?.fixtures_total > 0 && t.score.fixtures_passed === t.score.fixtures_total && t.score.db_probe !== 0;
 
 /**
  * What round R still has to build. In round 1 every slice that is not green; in a later round also every slice the

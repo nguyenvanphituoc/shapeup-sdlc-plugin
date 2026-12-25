@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // harness order — set and retire the pointers the fence reads.
 //
+//   harness.mjs order draft --slug <slug> [--step <id>] [--slice <id>]
 //   harness.mjs order open  --slug <slug> --order <path>
 //   harness.mjs order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>]
 //   harness.mjs order abandon --slug <slug> [--cause <text>]
 //
 // `abandon` answers every order nobody answered, so a run whose worker never returned can still write its
 // census, report and reflection before it closes.
+//
+// `draft` writes the order the run's step needs, filled from the files (see `shapeup/draft.mjs`). It arms nothing.
 //
 // WHY THIS IS A VERB AND NOT A FILE EDIT. The substrate fence defers (allows) every write while no
 // active-order pointer exists, so a pointer the loop forgot to set turns the fence off without a
@@ -22,7 +25,7 @@
 // the close record names the sign-off it rests on. `escalated` and `aborted` need no row: an honest
 // ending is never refused.
 //
-// Exit 0 done · 1 refused (the order is unreadable, or a `shipped` close with no sign-off) · 2 malformed
+// Exit 0 done · 1 refused (nothing to draft, the order is unreadable, or a `shipped` close with no sign-off) · 2 malformed
 // input. `open` also stamps the order's `compiled_at` with the current time.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -36,6 +39,7 @@ import * as core from "./core/order.mjs";
 import { applyToOrder } from "./shapeup/kb.mjs";
 import { writeIndexRow } from "./shapeup/learn.mjs";
 import { writeFeedback } from "./shapeup/feedback.mjs";
+import { draft } from "./shapeup/draft.mjs";
 import { recordEffect } from "./shapeup/probation.mjs";
 
 /** The endings a run may record. */
@@ -43,10 +47,12 @@ export const CLOSE_STATUSES = ["shipped", "escalated", "aborted"];
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>] | order abandon --slug <slug> [--cause <text>]",
+  usage: "harness.mjs order draft --slug <slug> [--step <id>] [--slice <id>] | order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>] | order abandon --slug <slug> [--cause <text>]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   slug: { type: "str", required: true },
   order: { type: "path" },
+  step: { type: "str" },
+  slice: { type: "str" },
   status: { type: "enum", values: CLOSE_STATUSES },
   cause: { type: "str" },
   cwd: { type: "path" },
@@ -155,6 +161,11 @@ export function cli(rawArgv) {
   const args = runArgs(ARGV_SPEC, rest);
   const cwd = args.cwd || process.cwd();
   if (insideRunTrace(cwd)) { console.error(`✋ order: ${resolve(cwd)} is inside a run trace (.shapeup/); run it from the project root.`); process.exit(2); }
+  if (action === "draft") {
+    const r = draft(cwd, args.slug, { step: args.step, slice: args.slice });
+    console.log(JSON.stringify(r, null, 2));
+    process.exit(r.ok ? 0 : 1);
+  }
   if (action === "open") {
     if (!args.order) { console.error("order open: --order <path> is required"); process.exit(2); }
     const r = openOrder(cwd, args.slug, resolve(cwd, args.order));
@@ -184,6 +195,6 @@ export function cli(rawArgv) {
     console.log(JSON.stringify({ ok: true, slug: args.slug, abandoned }));
     process.exit(0);
   }
-  console.error("usage: harness.mjs order open|close|abandon …");
+  console.error("usage: harness.mjs order draft|open|close|abandon …");
   process.exit(2);
 }
