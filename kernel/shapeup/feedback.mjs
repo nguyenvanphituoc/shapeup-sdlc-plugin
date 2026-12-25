@@ -56,7 +56,7 @@ export function feedback(cwd, slug) {
     },
     lessons: {
       answered: gateRows.filter((g) => g.gate === "COACH-1").at(-1)?.decision ?? null,
-      stood: kept.map((c) => ({ id: c.id, reader: c.reader, class: c.class, recurs: c.recurs ?? null })), dropped,
+      stood: kept.map((c) => ({ id: c.id, reader: c.reader, class: c.class, recurs: c.recurs?.length ? c.recurs : null })), dropped,
       applied: applied && mine(applied) ? { ok: applied.ok, operations: applied.applied, problems: applied.problems } : null,
       rules_loaded: loadedRules(cwd, slug).map((r) => ({ id: r.meta.id, status: r.meta.status })),
     },

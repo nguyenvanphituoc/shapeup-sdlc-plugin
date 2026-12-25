@@ -21,7 +21,8 @@ A run that failed is the one with the most to teach, and the close retires the f
    that a round or an attempt was spent. **Name the cause, not the place it showed**: a widget test, a text-size test and a
    language test that stayed green over broken code are one lesson, "a check that cannot fail", and not three.
    **Look at `rules_loaded` before writing a new one.** When a rule there already says it, the lesson is that the rule did not
-   hold: put its id in `recurs`. Step 5 then marks that rule, and a second rule with the same advice is refused.
+   hold: put its id in `recurs` (`"recurs":"pl-1a2b3c4d"`; a list of ids when several loaded rules failed together). Step 5 then
+   marks that rule, and a second rule with the same advice is refused.
    A class that did not recur across runs and cost no attempt or round is not a lesson yet — leave it out;
    the threshold is checked again by the kernel.
 3. **Put GATE COACH-1 to the gate agent** with the candidate file. It chooses each candidate's reader (`harness-defect` when

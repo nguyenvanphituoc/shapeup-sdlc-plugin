@@ -105,6 +105,18 @@ export function thresholdMet(cwd, slug, klass) {
 }
 
 /**
+ * The rule ids a candidate says failed again. One id as a string, or a list of them: a reflector that finds two
+ * loaded rules failing together writes a list, and reading that as "no such rule" would lose the lesson silently.
+ * @returns {string[]|null} The ids (empty when the candidate names none), or null when the field is not ids.
+ */
+export function recursIds(raw) {
+  if (raw === undefined || raw === null || raw === "") return [];
+  const list = Array.isArray(raw) ? raw : [raw];
+  if (!list.every((x) => typeof x === "string" && x.trim())) return null;
+  return [...new Set(list.map((x) => x.trim()))];
+}
+
+/**
  * The candidates that survive the kernel's checks: addressed to a reader that reads rules (or the defect
  * queue), naming a class of the vocabulary, with at least one citation that holds against a kernel ledger,
  * and a class that cleared the threshold.
@@ -119,11 +131,14 @@ export function verifyCandidates(cwd, slug) {
     if (!c?.reader || (c.reader !== DEFECT && !READERS[c.reader])) { dropped.push({ id, reason: `reader "${c?.reader}" does not read rules` }); continue; }
     if (!signalNames().includes(c.class)) { dropped.push({ id, reason: `class "${c.class}" is not in the vocabulary` }); continue; }
     if (CONSEQUENCES.includes(c.class)) { dropped.push({ id, reason: `class ${c.class} says that a round or an attempt was spent, not what went wrong: name the class of the failure (kb evidence lists it)` }); continue; }
-    if (c.recurs && !loadRules(cwd).some((r) => r.meta.id === c.recurs)) { dropped.push({ id, reason: `recurs names ${c.recurs}, and the table has no such rule` }); continue; }
+    const back = recursIds(c.recurs);
+    if (!back) { dropped.push({ id, reason: "recurs must be the id of one rule (or a list of ids), as a string" }); continue; }
+    const missing = back.filter((rid) => !loadRules(cwd).some((r) => r.meta.id === rid));
+    if (missing.length) { dropped.push({ id, reason: `recurs names ${missing.join(", ")}, and the table has no such rule` }); continue; }
     const good = (c.citations ?? []).filter((x) => citationHolds(cwd, slug, x));
     if (!good.length) { dropped.push({ id, reason: "no citation matches a row the kernel wrote" }); continue; }
     if (!thresholdMet(cwd, slug, c.class)) { dropped.push({ id, reason: `class ${c.class} did not recur and cost no attempt or round` }); continue; }
-    kept.push({ ...c, citations: good });
+    kept.push({ ...c, recurs: back, citations: good });
   }
   return { kept, dropped };
 }

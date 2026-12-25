@@ -98,7 +98,7 @@
               "id": { "type": "string", "description": "C1, C2 … — the handle the gate agent and the delta name it by." },
               "reader": { "type": "string", "description": "A reader of the rule table (task-executor, qa-edge-hunter, plan, building) or harness-defect. The gate agent may change it; when unsure it says harness-defect." },
               "class": { "$ref": "#/$defs/KbSignal", "description": "The failure class the lesson targets: what went wrong, never that a round or an attempt was spent (`round.ge2` and `attempt.ge2` are refused here)." },
-              "recurs": { "type": "string", "description": "The id of a rule this run loaded, when the lesson is that rule's failure happening again. It is then not a new rule: the review marks that one `needs-check`." },
+              "recurs": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "The id of a rule this run loaded (or a list of ids), when the lesson is that rule's failure happening again. It is then not a new rule: the review marks each of those `needs-check`." },
               "body": { "type": "string", "description": "The lesson, in at most about 120 words, with its reason." },
               "when": { "type": "object", "description": "Optional predicate for the new rule; default is the class as a signal." },
               "citations": {

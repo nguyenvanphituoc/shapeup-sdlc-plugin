@@ -42,7 +42,7 @@ export function applyDelta({ cwd, slug, delta, date }) {
     if (!c) { problems.push(`${op?.op ?? "?"}: "${op?.from_candidate}" is not a candidate the kernel verified for this run`); continue; }
     if (op.op === "ADD") {
       if (c.reader === DEFECT) { problems.push(`ADD: candidate ${c.id} is a harness-defect; file it with DEFECT`); continue; }
-      if (c.recurs) { problems.push(`ADD: candidate ${c.id} says ${c.recurs} failed again; that is not a new rule. Say it better with EDIT, or leave it to \`kb review --apply\``); continue; }
+      if (c.recurs?.length) { problems.push(`ADD: candidate ${c.id} says ${c.recurs.join(", ")} failed again; that is not a new rule. Say it better with EDIT, or leave it to \`kb review --apply\``); continue; }
       const body = normalizeText(op.body ?? c.body ?? "");
       if (!body) { problems.push(`ADD: candidate ${c.id} has no body`); continue; }
       const reader = c.reader; const id = idOf(READERS[reader].code, body);

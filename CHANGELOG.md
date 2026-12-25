@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Fixed.** A candidate may name the rule that failed again as one id or a list of ids in `recurs`; a list was read as "no such rule" and the lesson was dropped without a trace.
+
 ## [8.2.0] — 2026-12-24 · Checks that can fail, and lessons that hold
 
 - **Not yet measured.** No full run has used this version. Showing that each quick check can fail costs builder time, and whether it saves more in rounds is not known; the feedback file of a run is there to tell.
