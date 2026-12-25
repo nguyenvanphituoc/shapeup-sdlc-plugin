@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "stages": [
+    {
+      "id": "entry",
+      "steps": [
+        { "id": "ended", "when": "run-closed", "runs": "none" },
+        { "id": "open", "when": "run-not-open", "runs": "loop", "unit": "resources/intake/open-run.md", "output": "receipt.json" }
+      ]
+    },
+    {
+      "id": "main",
+      "skip_when": "run-stopped",
+      "steps": [
+        { "id": "intake-review", "when": "gate-open", "runs": "gate", "gate": "L0", "answers": { "proceed": "plan", "abort": "reflect" } },
+        { "id": "plan", "when": "plan-missing", "runs": "loop", "unit": "resources/plan/plan.md", "output": "plan.md" },
+        { "id": "plan-review", "when": "gate-open", "runs": "gate", "gate": "L1", "answers": { "proceed": "build", "abort": "reflect" } },
+        { "id": "feedback", "when": "feedback-owed", "runs": "loop", "per_round": true, "unit": "SKILL.md", "output": "feedback/r<R>.md" },
+        { "id": "build", "when": "slices-open", "runs": "agent", "per_round": true, "unit": "task-executor", "output": "results/<slice>-r<R>-a<A>.json" },
+        { "id": "round-checks", "when": "round-checks-unrun", "runs": "kernel", "per_round": true, "output": "rounds/checks-r<R>.json" },
+        { "id": "round-close", "when": "round-gate-open", "runs": "gate", "gate": "L2", "per_round": true, "answers": { "proceed": "evaluate", "abort": "reflect" } },
+        { "id": "evaluate", "when": "round-unjudged", "runs": "agent", "per_round": true, "unit": "spec-evaluator", "output": "results/evaluate-r<R>.json" },
+        { "id": "verdict", "when": "round-gate-open", "runs": "gate", "gate": "L3", "per_round": true, "answers": { "pass": "hunt-review", "loop": "feedback", "stop": "census" } },
+        { "id": "hunt-review", "when": "hunt-undecided", "runs": "gate", "gate": "QA", "answers": { "run": "hunt", "skip": "census" } },
+        { "id": "hunt", "when": "hunt-owed", "runs": "agent", "unit": "qa-edge-hunter", "output": "results/hunt.json" },
+        { "id": "census", "when": "census-stale", "runs": "loop", "unit": "resources/ship/census.md", "output": "reports/hammer-census.json" },
+        { "id": "cut-list-review", "when": "gate-open-since-verdict", "runs": "gate", "gate": "H", "answers": { "accept-cut-list": "report", "ship-all": "report", "fix-findings": "feedback" } },
+        { "id": "report", "when": "report-stale", "runs": "loop", "unit": "resources/ship/report.md", "output": "REPORT.md" },
+        { "id": "sign-off", "when": "gate-open-since-verdict", "runs": "gate", "gate": "L4", "answers": { "ship": "reflect", "hold": "reflect" } }
+      ]
+    },
+    {
+      "id": "ending",
+      "steps": [
+        { "id": "reflect", "when": "candidates-missing", "runs": "loop", "unit": "resources/retro/reflect.md", "output": "learning/candidates.json" },
+        { "id": "retro-review", "when": "gate-open", "runs": "gate", "gate": "COACH-1", "answers": { "file": "learn", "skip": "close" } },
+        { "id": "learn", "when": "lesson-unfiled", "runs": "loop", "unit": "resources/retro/reflect.md", "output": "results/learn.json" },
+        { "id": "close", "when": "always", "runs": "kernel", "output": "close.json" }
+      ]
+    }
+  ]
+}

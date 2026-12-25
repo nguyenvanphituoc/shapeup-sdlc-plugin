@@ -25,7 +25,7 @@
 //                                      gate when called as a hook); `skills` reads the worker roster
 //                                      off disk.
 //   gate                               An answer with a source, not a vibe.
-//   run      report · feedback · status · setup · warm   What each step bought, who answered what, the setup probe, the served app.
+//   run      next · report · feedback · status · setup · warm   What each step bought, who answered what, the setup probe, the served app.
 //   plan     check                     The one planning artifact, read against every rule a script can read.
 //   init     run                       Opens a run, or refuses it (exit 3). Writes the receipt and
 //                                      the launch record, and refuses a model below the floor.

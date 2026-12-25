@@ -3,13 +3,14 @@
 //
 //   harness.mjs run report --slug <slug>        each step that ran, its cost, and whether it changed anything
 //   harness.mjs run feedback --slug <slug>      what the run says about the harness itself, written to one local file
+//   harness.mjs run next --slug <slug> [--escalate]   the step the run is on, read off its files; writes nothing
 //   harness.mjs run status --slug <slug>        the head of the decision log, the gates crossed, a person's override
 //   harness.mjs run checks --slug <slug> --round <n>   the profile's `round_checks` and the plan's slow checks, once a round
 //   harness.mjs run checks --slug <slug> --round <n> --read   run nothing: say whether the recorded results still hold
 //   harness.mjs run setup  --slug <slug>        the profile's `setup_probe`, once; a failure refuses the run
 //   harness.mjs run warm   --slug <slug> [--stop]  serve the app once (`serve_cmd`, ready when `ready_probe` exits 0)
 //
-// EXIT CODES  0 ok · 1 the probe or the app failed · 2 usage
+// EXIT CODES  0 ok · 1 the probe or the app failed, or no step fits what is on disk · 2 usage
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { spawnSync, spawn } from "node:child_process";
@@ -18,6 +19,7 @@ import { parseContract } from "./core/contract.mjs";
 import { runFixtures, commandEvidence } from "./core/t0.mjs";
 import { roundChecks, onceARound, codeId, roundEvidence, roundRecord } from "./shapeup/state.mjs";
 import { report } from "./shapeup/report.mjs";
+import { next } from "./shapeup/blueprint.mjs";
 import { writeFeedback } from "./shapeup/feedback.mjs";
 import { projectProfile, localRoot, gates as gatesLedger, readRunId } from "./shapeup/paths.mjs";
 
@@ -83,10 +85,10 @@ export function warm(cwd, slug, action, { waitMs = 30000 } = {}) {
 }
 
 export const ARGV_SPEC = {
-  usage: "harness.mjs run <report|feedback|status|checks|setup|warm> --slug <slug> [--round <n>] [--read] [--stop] [--cwd <dir>]",
-  _: { arity: 1, max: 1, name: "report | feedback | status | checks | setup | warm" },
+  usage: "harness.mjs run <next|report|feedback|status|checks|setup|warm> --slug <slug> [--escalate] [--round <n>] [--read] [--stop] [--cwd <dir>]",
+  _: { arity: 1, max: 1, name: "next | report | feedback | status | checks | setup | warm" },
   round: { type: "int", min: 1 },
-  cwd: { type: "path" }, slug: { type: "str", required: true }, stop: { type: "flag" }, read: { type: "flag" },
+  cwd: { type: "path" }, slug: { type: "str", required: true }, stop: { type: "flag" }, read: { type: "flag" }, escalate: { type: "flag" },
 };
 
 const out = (obj, code = 0) => { console.log(JSON.stringify(obj, null, 2)); process.exit(code); };
@@ -103,6 +105,7 @@ export function cli(rawArgv) {
   if (verb === "checks") { const r = runRoundChecks(cwd, slug, args.round ?? 1); out(r, r.ok ? 0 : 1); }
   if (verb === "setup") { const r = setupProbe(cwd, slug); out(r, r.ok ? 0 : 1); }
   if (verb === "warm") { const r = warm(cwd, slug, args.stop ? "stop" : "start"); out(r, r.ok ? 0 : 1); }
+  if (verb === "next") { const r = next(cwd, slug, { escalate: !!args.escalate }); out(r, r.step ? 0 : 1); }
   if (verb === "report") out(report(cwd, slug));
   if (verb === "feedback") { const r = writeFeedback(cwd, slug); out(r ?? { ok: false, reason: `no run of ${slug} to read` }, r ? 0 : 1); }
   if (verb === "status") {
