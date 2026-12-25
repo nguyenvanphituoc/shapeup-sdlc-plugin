@@ -42,6 +42,19 @@ app (installed as a plugin, or with `npx shapeup-sdlc init --target codex`; expe
 ChatGPT on the web runs no hooks and no local kernel, and is not a supported host. A model outside the Claude family
 must be ranked by the model floor or named at launch with `--accept-unranked-models`.
 
+### Failure posture
+
+Every guard fails **open when it cannot tell** and **closed only when it can prove**: a guard that stops legitimate work gets switched off, and a switched-off guard enforces nothing. Each row is what the guard lets through on a doubt, and the only things it refuses.
+
+| Guard | Lets through when it cannot tell | Refuses once it can prove |
+|---|---|---|
+| **Shell and read safety** | a payload it cannot read; a command no rule names | a destructive command (a recursive delete of something unrecoverable, a force-push, a push to the main branch, a hard reset, a destructive SQL statement); a read of a secret file; a write to its own overrides file |
+| **Dispatch check** | a payload it cannot read; a dispatch that names no order and is not one of the plugin's workers | one of the plugin's workers dispatched with no order; a named order that is missing, unreadable, not valid against the schema (a field the schema does not name included), or never opened |
+| **Write fence** | no run open; a run pointer that cannot be read or names an order that is not there; a run whose live orders declare no substrate; a folder that is another project; a call with no file path | a write outside the live order's substrate; a write to a path the order froze; a committed file whose text names a run-trace path or a board id |
+| **Dispatch receipt** | everything: it only records | nothing |
+
+Three things hold across the rows. A guard that lets a call through still leaves a row in the decision ledger, an unreadable payload included, so "permitted" is told apart from "never ran": a call that went through with no row means the guard did not load. The one channel that fails closed is the safety overrides file: a malformed one is read as absent, so a parse error can never switch the safety rules off. And a new guard takes the same shape: open on doubt, refuse on proof, one ledger row either way.
+
 ### Workflow at a Glance
 
 ```mermaid
