@@ -9,9 +9,9 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, rmdirSync, 
 import { join, relative, dirname } from "node:path";
 import { parseRule, idOf, slugOf, normalizeText } from "../core/rules.mjs";
 import { READERS, loadRules, lintRules, lintErrors, addedErrors, renderRule } from "./kb.mjs";
-import { verifyCandidates, DEFECT, runClasses, attemptsCost } from "./learning.mjs";
-import { review } from "./probation.mjs";
-import { knowledgeRulesDir, knowledgeBaseDir, learningIndex, readRunId } from "./paths.mjs";
+import { verifyCandidates, DEFECT, runClasses, attemptsCost, lostRounds } from "./learning.mjs";
+import { review, loadedRuleIds } from "./probation.mjs";
+import { knowledgeRulesDir, knowledgeBaseDir, learningIndex, readRunId, receipt, trials as trialsPath } from "./paths.mjs";
 
 const DEFECTS = (cwd) => join(knowledgeBaseDir(cwd), "harness-defects.md");
 
@@ -96,7 +96,18 @@ export function applyDelta({ cwd, slug, delta, date }) {
 
 /** The cross-run index row for a run that is closing — facts only, from the run's own ledgers. */
 export function indexRow(cwd, slug, status) {
-  return { schema_version: 1, run_id: readRunId(cwd, slug) ?? null, slug, at: new Date().toISOString(), status, classes: runClasses(cwd, slug), attempts_cost: attemptsCost(cwd, slug) };
+  // What a later score needs and the classes alone cannot say: which harness and which rules the run had (the exposure),
+  // and how big the run was (so a long pitch is not read as a worse one). Each is best effort and absent when unknown.
+  const extra = {};
+  try { extra.plugin_version = JSON.parse(readFileSync(receipt(cwd, slug), "utf8")).plugin?.version ?? null; } catch { /* unknown */ }
+  try { extra.rules = loadedRuleIds(cwd, slug); } catch { /* unknown */ }
+  try {
+    const t = readFileSync(trialsPath(cwd, slug), "utf8").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+    extra.slices = new Set(t.map((r) => r.scope_id).filter(Boolean)).size;
+    extra.rounds = Math.max(1, ...t.map((r) => Number(r.round) || 1));
+  } catch { /* no trials */ }
+  try { extra.lost_rounds = lostRounds(cwd, slug).length; } catch { /* unknown */ }
+  return { schema_version: 1, run_id: readRunId(cwd, slug) ?? null, slug, at: new Date().toISOString(), status, classes: runClasses(cwd, slug), attempts_cost: attemptsCost(cwd, slug), ...extra };
 }
 
 /** Append the index row. Best effort: an index that cannot be written must never keep a run from ending. */

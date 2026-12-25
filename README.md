@@ -204,7 +204,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
-| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project. A run reflects on itself before it closes. |
+| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project; `--score` says from the runs' own records whether the rules are making later runs go better. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
 | `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |

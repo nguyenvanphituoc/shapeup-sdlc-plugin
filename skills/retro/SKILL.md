@@ -1,10 +1,10 @@
 ---
 name: retro
-argument-hint: "<feedback> | --scan | --research <stack> | --fix [rule id]"
+argument-hint: "<feedback> | --scan | --research <stack> | --fix [rule id] | --score"
 description: File feedback as team-shared knowledge-base rules, one rule per file
 ---
 Use the **building** skill's `retro` sub-command on $ARGUMENTS. Its procedure is one file of that skill,
-`resources/retro/retro.md` (`resources/retro/fix.md` for `--fix`); this skill only hands over the arguments.
+`resources/retro/retro.md` (`resources/retro/fix.md` for `--fix`, `resources/retro/score.md` for `--score`); this skill only hands over the arguments.
 
 - `/retro <feedback>` — turn what the PO said (usually at the Ship Sign-off gate) into rule files, one rule per file,
   under committed `shapeup/knowledge-base/rules/<reader>/`.
@@ -14,6 +14,9 @@ Use the **building** skill's `retro` sub-command on $ARGUMENTS. Its procedure is
   nothing on disk yet, or as a second opinion on a scan. The stack is required and never guessed.
 - `/retro --fix [rule id]` — for a rule whose failure came back although it was loaded (`needs-check`), or one you name:
   propose a lint, a type or a test that refuses the mistake, build it once the PO agrees, and prove it catches the old one.
+
+- `/retro --score` — say, from the runs' own records, whether the knowledge base is making later runs go better: per failure
+  class, whether runs that had a rule for it had it less often, and which rules cannot be scored. It changes nothing.
 
 Whatever the source, every candidate rule goes through the Retro Ownership gate, where the PO — never you — says which
 reader owns it; a mechanism-at-fault lesson is filed as a `harness-defect`, and guidance never decides a gate.

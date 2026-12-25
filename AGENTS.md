@@ -165,7 +165,7 @@ wrote and its failure class recurred or cost an attempt or a round. A filed less
 it, expire it, or mark it `needs-check` when its failure came back although the rule was loaded: advice was not enough. Outside a run, `/retro` files what a person decided — from feedback,
 `--scan` (the project on disk) or `--research <stack>` (official documentation only) — and asks the PO which reader
 owns each rule. `/retro --fix` turns a `needs-check` rule into a lint, a type or a test of the project: the PO agrees to the change
-first, and the rule becomes `enforced` only when the kernel has seen that check fail on the old mistake. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
+first, and the rule becomes `enforced` only when the kernel has seen that check fail on the old mistake. `/retro --score` says, from the runs' own records and never from a reflector's word, whether the rules are working: per failure class, whether the runs that had a rule for it had that class less often than the runs that did not, with the counts, and which rules name no class and so cannot be scored. It refuses a verdict on too few runs. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
 `spec-evaluator` (single judge) and never the census. **Guidance never decides a gate**: a rule may add a question
 or a check to a gate block, never an answer, a skip or a wider substrate.
 
