@@ -8,6 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Added.** `/retro --score` (`kb score`) says whether the knowledge base is making later runs go better, from the runs' own records: per failure class, whether runs that loaded a rule for it had it less often than runs that did not (with the counts, and no verdict on too few runs), whether runs are getting cheaper window by window and by harness version, and which rules cannot be scored at all.
 - **Added.** A closed run's index row also names the harness version, the rules the run loaded, and its size (slices, rounds, lost rounds), so a long history can be scored without the feedback files.
 - **Fixed.** A candidate may name the rule that failed again as one id or a list of ids in `recurs`; a list was read as "no such rule" and the lesson was dropped without a trace.
+- **Fixed.** A check that prints more than 1 MB is no longer stopped half way and recorded red; a verbose build that passes now reads as passing.
 
 ## [8.2.0] — 2026-12-24 · Checks that can fail, and lessons that hold
 

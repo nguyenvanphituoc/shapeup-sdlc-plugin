@@ -16,7 +16,7 @@ import { join, dirname } from "node:path";
 import { spawnSync, spawn } from "node:child_process";
 import { runArgs } from "./core/argv.mjs";
 import { parseContract } from "./core/contract.mjs";
-import { runFixtures, commandEvidence } from "./core/t0.mjs";
+import { runFixtures, OUTPUT_LIMIT, commandEvidence } from "./core/t0.mjs";
 import { roundChecks, onceARound, codeId, roundEvidence, roundRecord } from "./shapeup/state.mjs";
 import { report } from "./shapeup/report.mjs";
 import { next } from "./shapeup/blueprint.mjs";
@@ -52,7 +52,7 @@ export function runRoundChecks(cwd, slug, round) {
 }
 
 const profile = (cwd, slug) => { try { return parseContract(readFileSync(projectProfile(cwd, slug), "utf8"), { tables: {} }); } catch { return {}; } };
-const sh = (cmd, cwd) => spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 120000 });
+const sh = (cmd, cwd) => spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 120000, maxBuffer: OUTPUT_LIMIT });
 
 /** Run the profile's `setup_probe`. No probe is a pass: nothing was promised. */
 export function setupProbe(cwd, slug) {

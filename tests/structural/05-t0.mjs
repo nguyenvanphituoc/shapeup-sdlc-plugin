@@ -59,7 +59,7 @@ export async function run(ctx) {
       const row = red.artifact?.fixtures?.[0] ?? {};
       check(row.stderr_tail?.includes("TS2551") && !row.error, "a failure keeps its stderr and carries no `error` (that field means 'never ran')");
 
-      const never = attempt(s, contractFor(s, [node("process.stdout.write('x'.repeat(2*1024*1024))")]), 3, ["--no-ratchet"]);
+      const never = attempt(s, contractFor(s, [node("process.stdout.write('x'.repeat(70*1024*1024))")]), 3, ["--no-ratchet"]);
       check(Boolean(never.artifact?.fixtures?.[0]?.error), "a fixture that could not run keeps its `error`, apart from one that ran and failed");
 
       const noisy = attempt(s, contractFor(s, [node("for (let i=0;i<40000;i++) console.log('filler '+i); console.log('LAST LINE MARKER')")]), 4, ["--no-ratchet"]);
@@ -94,6 +94,20 @@ export async function run(ctx) {
       put(s.dir, "src/b.txt", "b");
       r = attempt(s, both, 4);
       check(r.out?.status === "kept" && r.artifact?.overall === "green" && r.status === 0, "attempt 4 (2 of 2) is kept and green");
+    } finally { s.done(); }
+  }
+
+  section("t0 — a check that prints a lot is judged by its exit code, not by how much it printed");
+  {
+    const s = await repo("t0-loud");
+    try {
+      const loud = (code) => node(`process.stdout.write('x'.repeat(3000000),()=>process.exit(${code}))`);
+      const green = attempt(s, contractFor(s, [loud(0)]), 1);
+      const kept = green.artifact?.fixtures?.[0];
+      check(green.out?.overall === "green" && !kept?.error && kept?.stdout_tail?.length < 5000,
+        "3 MB of output and exit 0 is green, and the record still keeps only the tail");
+      const red = attempt(s, contractFor(s, [loud(3)]), 2).artifact?.fixtures?.[0];
+      check(red?.exit === 3 && !red.error, "the same output and exit 3 is a real failure, not a crash");
     } finally { s.done(); }
   }
 

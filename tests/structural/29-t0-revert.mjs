@@ -71,7 +71,7 @@ export async function run(ctx) {
       s.git("commit", "-qam", "older feature");
       s.open("new");
       // A check that prints past the buffer cannot be run to an answer: a crash, whose action is a restore.
-      put(s.dir, "shapeup/new/plan.md", PLAN(`node -e "process.stdout.write('x'.repeat(2*1024*1024))"`, "true"));
+      put(s.dir, "shapeup/new/plan.md", PLAN(`node -e "process.stdout.write('x'.repeat(70*1024*1024))"`, "true"));
       put(s.dir, "shared.txt", "older feature, finished\nnew work\n");
       const r = s.t0("new", "S1", 1);
       check(r.out?.status === "crash", "the first trial of the new run crashed");

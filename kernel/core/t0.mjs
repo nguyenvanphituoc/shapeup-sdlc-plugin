@@ -44,6 +44,9 @@ import { environmentFingerprint } from "./env.mjs";
 import { runArgs } from "./argv.mjs";
 import { readContract } from "./contract.mjs";
 
+/** What a command may print before it is stopped. Node's own limit is 1 MB, which a verbose build passes while it is green. */
+export const OUTPUT_LIMIT = 64 * 1024 * 1024;
+
 /**
  * Run one shell command and capture its outcome (10-minute timeout).
  * @param {string} cmd - The command line to run in a shell.
@@ -53,7 +56,7 @@ import { readContract } from "./contract.mjs";
  */
 function runCommand(cmd, cwd) {
   const t0 = Date.now();
-  const r = spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 10 * 60 * 1000 });
+  const r = spawnSync(cmd, { shell: true, cwd, encoding: "utf8", timeout: 10 * 60 * 1000, maxBuffer: OUTPUT_LIMIT });
   const duration_ms = Date.now() - t0;
   const stdout = r.stdout || "";
   const stderr = r.stderr || "";
