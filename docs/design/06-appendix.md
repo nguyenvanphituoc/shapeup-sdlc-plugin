@@ -6,16 +6,16 @@
 
 ```
 skills/<name>/SKILL.md   the 6 harness skills (+ references/ and resources/)
-skills/building/         the loop. SKILL.md is the phase table and an index; resources/ holds one file per
+skills/building/         the loop. SKILL.md says how to ask what is next and do it; resources/ holds one file per
                          activity under intake/ plan/ build/ ship/ retro/
 skills/{ship,retro,init}/  the slash commands
 agents/<name>.md         the 3 workers and the gate agent as plugin subagents; each preloads its skill
 kernel/harness.mjs       the deterministic half behind ONE entry point (and one permission prefix):
-                           init run · gate · order (open · close · abandon) · plan (check · next · trace)
-                           run (report · status · checks · setup · warm) · attest
+                           init run · gate · order (draft · open · close · abandon) · plan (check · next · trace)
+                           run (next · report · status · checks · setup · warm) · attest
                            verify (t0 · envelope · skills · fence-canary) · kb (…)
 kernel/core/             the mechanisms, free of any workflow
-kernel/shapeup/          the one workflow: paths, gates, plan, knowledge base
+kernel/shapeup/          the one workflow: blueprint.json (the steps, as data), paths, gates, plan, knowledge base
 kernel/schemas/          domain.schema.json and the envelope schemas
 hooks/                   safety-spine · sandbox-guard · the envelope check (PreToolUse), dispatch-receipt
                          (PostToolUse, records only), and the Codex wiring

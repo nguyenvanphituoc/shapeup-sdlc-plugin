@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `9` |
 | Order | `none` |
-| Gate | `L4` |
 | Done when | `<spec>REPORT.md` exists |
 
 ## The ship report

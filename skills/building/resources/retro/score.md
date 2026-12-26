@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `sub-command` |
 | Order | `none` |
-| Gate | `none` |
 | Done when | the score the kernel printed has been read to the PO in the report of step 4, and nothing in the project was changed |
 
 `/retro --score [--last <runs>] [--window <runs>]` runs **outside** a run, and writes nothing. A project that has shipped for

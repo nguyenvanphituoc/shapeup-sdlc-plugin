@@ -28,5 +28,5 @@ step's census (its ownership, exhaustion and requirement claims come from files,
 planning names, `building.md`, `tech-lead.md`) is read as before — the kernel leaves the order alone and says so in one line. `K kb migrate`
 splits those files into rules without touching them; run it once, then the kernel chooses.
 
-**Filing a rule.** Inside a run, a lesson reaches the table through the reflect activity (`resources/retro/reflect.md`), on evidence the kernel checks.
+**Filing a rule.** Inside a run, a lesson reaches the table through `resources/retro/reflect.md` and `resources/retro/learn.md`, on evidence the kernel checks.
 Outside one, `/retro` files what a person decided (`resources/retro/retro.md`). Neither writes a rule by hand.

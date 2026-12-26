@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `sub-command` |
 | Order | `none` |
-| Gate | `none` |
 | Done when | every queued file has its `<name>.en.md` and the residual scan is clean; under `--check`, the detection is printed and nothing is written |
 
 ## 2. Language check — the harness is English end to end

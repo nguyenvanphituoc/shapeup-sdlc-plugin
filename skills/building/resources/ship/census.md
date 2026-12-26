@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `8` |
 | Order | `none` |
-| Gate | `H` |
 | Done when | `<run>/reports/hammer-census.json` exists and reads back |
 
 The census is yours: you do it in this context — no sub-agent — and GATE L4 reads one file to know it was done. The bar is Shape Up's own: as the budget runs

@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `sub-command` |
 | Order | `none` |
-| Gate | `none` |
 | Done when | each rule the PO chose is `enforced` by a command the kernel saw catch the old mistake, or the PO said to leave it, and the report of step 5 is printed |
 
 `/retro --fix [rule id]` runs **outside** a run, with a PO present. A rule marked `needs-check` was loaded and its failure

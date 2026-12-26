@@ -9,10 +9,12 @@
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { localRoot, sharedRoot, ordersDir, resultsDir, runArgsPath, receipt, report, hammerCensus, learnCandidates, openedOrders, knowledgeBaseDir } from "./paths.mjs";
+import { localRoot, sharedRoot, ordersDir, resultsDir, runArgsPath, receipt, report, projectProfile, hammerCensus, learnCandidates, openedOrders, knowledgeBaseDir } from "./paths.mjs";
 import { openedPredicate } from "../core/order.mjs";
-import { parsePlan, sliceIds } from "./plan.mjs";
-import { readJson, planText, runGates, runTrials, buildState, onceARound, roundRecord, roundChecksProblem } from "./state.mjs";
+import { WORKER_ROLE } from "./gates.mjs";
+import { review } from "./probation.mjs";
+import { parsePlan, sliceIds, sliceDeps } from "./plan.mjs";
+import { readJson, readText, planText, runGates, runTrials, buildState, onceARound, roundRecord, roundChecksProblem } from "./state.mjs";
 
 export const BLUEPRINT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "blueprint.json"), "utf8"));
 export const stepsOf = (bp = BLUEPRINT) => bp.stages.flatMap((s) => s.steps);
@@ -28,12 +30,25 @@ const STOPS = ["abort", "hold"];
 export const repairOf = (f, slice) => ({ slice, operation: "fix", repair: true,
   attempt: 1 + Math.max(0, ...runTrials(f.cwd, f.slug).filter((t) => t.scope_id === slice && t.round === f.round).map((t) => t.attempt ?? 0)) });
 
-/** A green slice with an order written for one more attempt is being repaired: it is work again until that is checked. */
+/**
+ * What the trials alone do not say. A green slice with an order written for one more attempt is being repaired: it is
+ * work again until that is checked. A slice whose last attempt came back `escalated` is not done, whatever its checks
+ * say: it is held until its question is settled, by an order for one more attempt or by a note saying it stays as it is.
+ * What depends on either waits, because a dependent slice may share its files.
+ */
 function withRepairs(f, build) {
   if (!build) return build;
-  const repairs = build.done.map((slice) => repairOf(f, slice)).filter((r) => f.dispatch(`${r.slice}-r${f.round}-a${r.attempt}`) !== "none");
-  const open = new Set(repairs.map((r) => r.slice));
-  return { ...build, ready: [...build.ready, ...repairs], done: build.done.filter((s) => !open.has(s)) };
+  const { slug, round } = f, stem = (slice, a) => `${slice}-r${round}-a${a}`;
+  const ordered = (r) => f.dispatch(stem(r.slice, r.attempt)) !== "none";
+  const later = [...build.ready.map((r) => r.slice), ...build.done].map((slice) => repairOf(f, slice));
+  const escalated = later.filter((r) => !ordered(r) && f.result(stem(r.slice, r.attempt - 1))?.status === "escalated" && !existsSync(f.local("build", `${stem(r.slice, r.attempt - 1)}.md`)))
+    .map((r) => ({ slice: r.slice, stem: stem(r.slice, r.attempt - 1), note: inProject(f.cwd, f.local("build", `${stem(r.slice, r.attempt - 1)}.md`)) }));
+  const repairs = later.filter((r) => build.done.includes(r.slice) && ordered(r));
+  const held = new Set(escalated.map((e) => e.slice)), open = new Set([...held, ...repairs.map((r) => r.slice)]);
+  const plan = open.size ? parsePlan(planText(f.cwd, slug)) : null;
+  const behind = (r) => open.size > 0 && ["none", "draft"].includes(f.dispatch(stem(r.slice, r.attempt))) && sliceDeps(plan, r.slice).some((d) => open.has(d));
+  const ready = build.ready.filter((r) => !held.has(r.slice));
+  return { ...build, escalated, ready: [...ready.filter((r) => !behind(r)), ...repairs], waiting: [...build.waiting, ...ready.filter(behind).map((r) => r.slice)], done: build.done.filter((s) => !open.has(s)) };
 }
 
 /** What a run's files say, gathered once, so that every predicate reads the same moment. */
@@ -52,6 +67,7 @@ export function facts(cwd, slug, { escalate = false } = {}) {
     receipt: existsSync(receipt(cwd, slug)),
     closed: readJson(local("close.json")),
     verdict: last("L3"),
+    result: (stem) => readJson(join(resultsDir(cwd, slug), `${stem}.json`)),
     /** A dispatch by its order's file name: `none`, `draft`, `in-flight`, or `answered`. A marker nobody wrote as an answer is `none`. */
     dispatch(stem) {
       const result = readJson(join(resultsDir(cwd, slug), `${stem}.json`));
@@ -107,13 +123,16 @@ const buildClosed = (f) => crossedInRound(f, "L2") || crossedInRound(f, "L3");
 const sinceVerdict = (f, gate) => { const g = f.gates; const v = g.findLastIndex((r) => r.gate === "L3"); return g.some((r, i) => i > v && r.gate === gate); };
 const passed = (f) => ["pass", "not-evaluated"].includes(f.verdict?.verdict);
 const feedbackFile = (f) => f.local("feedback", `r${f.round}.md`);
+/** The loop's own build and launch of the round, on the first line of its note: `green`, `red`, or null when there is none. */
+const launched = (f) => { const t = readText(f.local("build", `r${f.round}.md`)); return t === null ? null : /^\W*red\b/i.test(t) ? "red" : "green"; };
 const roundHasOrder = (f) => { try { return readdirSync(ordersDir(f.cwd, f.slug)).some((n) => new RegExp(`-r${f.round}-a\\d+\\.json$`).test(n)); } catch { return false; } };
 
 /** Every name a `when` or a `skip_when` may carry. */
 export const PREDICATES = {
   "always": () => true,
   "run-closed": (f) => !!f.closed,
-  "run-not-open": (f) => !f.receipt,
+  // Opened is the receipt and the profile: the commands every later check runs are read from it.
+  "run-not-open": (f) => !f.receipt || (!f.gates.length && !existsSync(projectProfile(f.cwd, f.slug))),
   "run-stopped": (f) => f.escalate || f.gates.some((r) => STOPS.includes(r.decision) && f.last(r.gate) === r),
   "gate-open": (f, s) => !crossed(f, s),
   "gate-open-since-verdict": (f, s) => !sinceVerdict(f, s.gate),
@@ -121,15 +140,17 @@ export const PREDICATES = {
   "plan-missing": (f) => planText(f.cwd, f.slug) === null,
   "feedback-owed": (f) => f.round > 1 && !existsSync(feedbackFile(f)) && !roundHasOrder(f) && !buildClosed(f),
   // A round whose build is closed is never reopened from here: what fails after it belongs to the next round.
-  "slices-open": (f) => !buildClosed(f) && f.build?.ready.length > 0,
+  "slices-open": (f) => !buildClosed(f) && (f.build?.ready.length > 0 || f.build?.escalated.length > 0),
   "round-checks-unrun": (f) => !buildClosed(f) && f.checks === "unrun",
-  "round-unjudged": (f) => !f.args.noEval && !crossedInRound(f, "L3") && f.checks !== "red" && !f.answered(`evaluate-r${f.round}`),
+  "round-unlaunched": (f) => !buildClosed(f) && f.checks !== "red" && launched(f) === null,
+  "round-unjudged": (f) => !f.args.noEval && !crossedInRound(f, "L3") && f.checks !== "red" && launched(f) !== "red" && !f.answered(`evaluate-r${f.round}`),
   "hunt-undecided": (f) => passed(f) && !f.last("QA"),
   "hunt-owed": (f) => passed(f) && f.last("QA")?.decision === "run" && !f.answered("hunt"),
   "census-stale": (f) => !sinceVerdict(f, "H") && staleSince(hammerCensus(f.cwd, f.slug), f.verdict),
   "report-stale": (f) => !sinceVerdict(f, "L4") && staleSince(report(f.cwd, f.slug), f.last("H")),
   "candidates-missing": (f) => !f.last("COACH-1") && !existsSync(learnCandidates(f.cwd, f.slug)),
-  "lesson-unfiled": (f) => f.last("COACH-1")?.decision === "file" && !f.answered("learn"),
+  // A lesson to file, or a rule whose probation this run settles: both write the table, under the same order.
+  "lesson-unfiled": (f) => !!f.last("COACH-1") && !f.answered("learn") && (f.last("COACH-1").decision === "file" || review(f.cwd, f.slug).some((r) => r.to)),
 };
 
 /** The step a set of facts is on, or null when no predicate holds. */
@@ -156,6 +177,9 @@ export function next(cwd, slug, opts = {}) {
   const out = { step: step.id, runs: step.runs };
   if (step.per_round) out.round = f.round;
   for (const k of ["unit", "gate"]) if (step[k]) out[k] = step[k];
+  // The model the launch record asked for: an agent started without one runs on the session's.
+  const { models = {} } = f.args, model = step.gate ? models.eval ?? models.exec : models[WORKER_ROLE[step.unit]];
+  if (model) out.model = model;
   if (step.answers) out.answers = Object.keys(step.answers);
   if (step.output) out.output = step.output.replaceAll("<R>", String(f.round));
   if (step.gate) {
@@ -176,9 +200,10 @@ export function next(cwd, slug, opts = {}) {
     out.check = todo.filter((s) => s.state === "answered");
     out.dispatch = todo.filter((s) => ["none", "draft"].includes(s.state)).slice(0, Math.max(0, max - flying.length));
     out.in_flight = flying.map((s) => s.stem);
+    out.escalated = f.build.escalated;
     out.waiting = f.build.waiting;
     out.exhausted = f.build.exhausted;
-    if (!out.check.length && !out.dispatch.length) out.wait = true;
+    if (!out.check.length && !out.dispatch.length && !out.escalated.length) out.wait = true;
   } else if (step.order) {
     const [stem] = fill(f, [step.order.stem]);
     out.stem = stem;

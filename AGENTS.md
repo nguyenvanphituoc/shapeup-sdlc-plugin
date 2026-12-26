@@ -121,9 +121,10 @@ Betting Table: PO decides; rejected pitches loop back to raw idea.
 
 ### Phase 3 — Building (`/ship`)
 
-`/ship <pitch>` runs this phase end to end, in your session, through the `building` skill. The step-by-step —
-which file each step reads and writes, what is sent to the gate agent, how a slice is built and retried — lives in
-that skill's phase table and nowhere else; this block keeps only the shape and what holds it.
+`/ship <pitch>` runs this phase end to end, in your session, through the `building` skill. Which step comes next is read
+off the run's files by the kernel each time the loop asks, never remembered, so a run killed anywhere goes on by asking
+again. The kernel points the way and does not hold the loop to it: an order, a gate or a close that was not the step the
+run was on is recorded with the run. This block keeps only the shape and what holds it.
 
 | Step | Gate after it | Done by |
 |------|---------------|---------|

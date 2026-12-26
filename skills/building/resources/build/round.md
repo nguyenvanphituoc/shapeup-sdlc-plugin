@@ -1,7 +1,7 @@
 # Rounds — what a round is, and why the loop stops where it does
 
-The phase table in `SKILL.md` is the procedure; this file is the rationale behind the shape of a round, so a PO question
-about one can be answered from it. If a file on disk disagrees with it, report the disagreement and stop.
+`K run next` gives the procedure; this file is the rationale behind the shape of a round, so a question about one can
+be answered from it.
 
 ## Cheap checks
 
@@ -45,18 +45,8 @@ case and does not rely on somebody remembering it.
 | Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |
 
-**Evaluation fires once per round.** It is never called per slice, inside the build, or over a partly built round. Before you
-dispatch it, build and launch the feature yourself with the run command collected at intake: a feature that does not build or
-launch has nothing for a judge to grade, and the failing step is what round r + 1 fixes — skip the evaluation and go to the next
-round with that failure as the bug. Write each step's command, exit code and output tail to `.shapeup/<slug>/build/r<R>.md`: the evaluate order names it, and a `[ui]` row is graded on an app that note says launched.
-
-**Earlier features' end-to-end scenarios run beside the judge, not before it.** Where the profile names them, start them in
-the background once the build and launch are green, and dispatch the evaluator at once: waiting for them first adds their
-whole duration to every round. This feature's own scenarios are not among them: the slice check or the round's checks just ran them. While they run, nothing rebuilds or edits the tree, and no fix is dispatched until both have come back. Before the
-Verdict gate, append each one's command, exit code and output tail to the build note; run a red one again alone, and put
-one that is still red to the gate agent as a question, since an old scenario can be stale rather than broken. Where the
-profile says they cannot run beside the evaluation (a shared database or port), or the host has no background commands, run
-them after the evaluator returns.
+**Evaluation fires once per round.** It is never called per slice, inside the build, or over a partly built round, and
+not over a feature that does not build or launch: `resources/build/launch.md` finds that out first.
 
 **Regression rule (r > 1).** A fix changes code, and a fix can break what passed, so the evaluator grades every runnable
 case again each round (a slow one by its record, which is new in each round); only the failed slices are rebuilt.

@@ -65,7 +65,7 @@ export function project(ROOT, { shape = "one", init = [], profile = null, verdic
 
   /** What each step does here, by its id. A step with none of its own is one the scenario reports as unknown. */
   const act = {
-    open: () => K("init", "run", "--slug", "w", "--intake-text", "t", ...init),
+    open: () => { K("init", "run", "--slug", "w", "--intake-text", "t", ...init); if (!profile) put(cwd, "shapeup/w/project-profile.md", "---\narchetype: library\n---\n"); },
     plan: () => { dispatch("plan"); put(cwd, "shapeup/w/plan.md", PLAN(shape)); result("plan-plan", "building"); },
     feedback: (n) => {
       // The case the last round showed was missing, under the first requirement.
@@ -82,6 +82,7 @@ export function project(ROOT, { shape = "one", init = [], profile = null, verdic
       }
       for (const { slice, attempt } of n.check) K("verify", "slice", "shapeup/w/plan.md", "--slice", slice, "--round", String(n.round), "--attempt", String(attempt));
     },
+    launch: (n) => put(cwd, local(n.output), "green\n"),
     "round-checks": (n) => K("run", "checks", "--slug", "w", "--round", String(n.round)),
     evaluate: (n) => {
       dispatch("evaluate");

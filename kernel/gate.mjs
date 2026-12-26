@@ -31,6 +31,7 @@ import { runArgs } from "./core/argv.mjs";
 import { readFileSync } from "node:fs";
 import { LOCAL, readRunId, insideRunTrace, runArgsPath } from "./shapeup/paths.mjs";
 import * as gates from "./shapeup/gates.mjs";
+import { noteCourse } from "./shapeup/course.mjs";
 import { mechanicalAnswer } from "./shapeup/auto.mjs";
 
 // The gate table and the evidence helpers, under the path the router and the tests import them from.
@@ -131,6 +132,7 @@ export function cli(rawArgv) {
     let verdict = claimed ?? (r.gate === "L3" && r.decision === "pass" ? "pass" : null);
     // A run with no judge never records a pass: what it crossed over was not evaluated.
     if (r.gate === "L3" && verdict === "pass" && noEval(cwd, args.slug)) verdict = "not-evaluated";
+    if (r.status !== "ask") noteCourse(cwd, args.slug, r.gate);
     appendGateLedger(cwd, args.slug, {
       at: new Date().toISOString(), run_id: readRunId(cwd, args.slug),
       gate: r.gate, status: r.status, decision: r.decision ?? null,

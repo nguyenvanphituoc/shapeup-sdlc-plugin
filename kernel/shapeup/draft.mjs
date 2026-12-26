@@ -2,7 +2,7 @@
 //
 // The blueprint says what an order may write and which fields it carries; `PAYLOAD` is where each field comes from.
 // A field the files give no value for is left out and named in the answer, never guessed. What comes out is a DRAFT:
-// it fences nothing until `order open`, and until then the loop may add what only it knows (`payload.notes`).
+// it fences nothing until `order open`, and until then the loop may add what only it knows (`payload.decisions`).
 import { writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,7 +87,7 @@ export const PAYLOAD = {
   launch_cmd: (f) => command(profile(f).launch_probe),
   // Only green ones: a slice with none is named in `scopes_without_t0`, and its cases are graded on that.
   t0_artifacts: (f) => (f.build?.done ?? []).flatMap((id) => { const t = trialsOf(f, id).filter(isGreen).at(-1); return t ? [inProject(f.cwd, f.local(t.artifact))] : []; }),
-  scopes_without_t0: (f) => some([...(f.build?.exhausted ?? []), ...(f.build?.waiting ?? []), ...(f.build?.ready ?? []).map((r) => r.slice)]),
+  scopes_without_t0: (f) => some([...(f.build?.exhausted ?? []), ...(f.build?.waiting ?? []), ...(f.build?.escalated ?? []).map((e) => e.slice), ...(f.build?.ready ?? []).map((r) => r.slice)]),
   proofs: (f) => {
     const dir = resultsDir(f.cwd, f.slug);
     const built = existsSync(dir) ? readdirSync(dir).filter((n) => /-r\d+-a\d+\.json$/.test(n)).sort() : [];
@@ -119,7 +119,7 @@ export function draft(cwd, slug, { step: id, slice } = {}) {
     // The run's own pace when it is on this step; a slice asked for by name is drafted if it is ready at all.
     work = slice || here !== step ? f.build.ready.filter((r) => !slice || r.slice === slice) : next(cwd, slug).dispatch;
     // A green slice named on purpose is built again in the same round: what a check that is not its own found in it.
-    if (!work.length && f.build.done.includes(slice)) work = [repairOf(f, slice)];
+    if (!work.length && (f.build.done.includes(slice) || f.build.escalated.some((e) => e.slice === slice))) work = [repairOf(f, slice)];
     if (!work.length) return { ok: false, reason: slice ? `slice ${slice} is not ready to build in round ${f.round}` : `no slice is waiting for an order in round ${f.round}` };
   }
   const orders = work.map((w) => write(f, step, w));

@@ -84,8 +84,8 @@ export async function run(ctx) {
     const write = { tool_name: "Write", tool_input: { file_path: join(k.cwd, "elsewhere.mjs"), content: "x" }, cwd: k.cwd };
     const denied = () => fire(ROOT, "hooks/sandbox-guard.mjs", write, { cwd: k.cwd }).out?.hookSpecificOutput?.permissionDecision === "deny";
     check(!denied(), "a draft fences nothing");
-    const noted = json(path); noted.payload.notes = "mind the cache"; put(k.cwd, ".shapeup/w/orders/S1-r1-a1.json", noted);
-    check(draft().out.orders[0].kept && json(path).payload.notes === "mind the cache", "a draft the loop added a note to is kept");
+    const noted = json(path); noted.payload.decisions = [{ id: "ESC-01", answer: "keep the cache" }]; put(k.cwd, ".shapeup/w/orders/S1-r1-a1.json", noted);
+    check(draft().out.orders[0].kept && json(path).payload.decisions?.[0].id === "ESC-01", "a draft the loop added an answer to is kept");
     check(draft("--slice", "S2").status === 1, "a slice behind another is not drafted");
     const early = draft("--step", "evaluate");
     check(early.status === 0 && /"build"/.test(early.out.off_course), "a step the run is not on is drafted, and the answer says where the run is");

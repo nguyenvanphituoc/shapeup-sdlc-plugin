@@ -2,10 +2,8 @@
 
 | Contract | |
 |---|---|
-| Phase | `step 0` |
 | Order | `none` |
-| Gate | `L0` |
-| Done when | `<run>/receipt.json` and `<run>/run-args.json` exist, and GATE L0 is crossed |
+| Done when | `<run>/receipt.json` and `<run>/run-args.json` exist, `<spec>project-profile.md` is written, and `K run setup --slug <slug>` exits 0 |
 
 Everything the run needs is pinned once, here, so the loop never has to guess. The intake is a
 **kicked-off pitch**: shaping, betting and kick-off are the PO's own and happen upstream. A raw idea is
@@ -52,14 +50,14 @@ node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" init run --slug <slug> --intake-
 ```
 
 Collect every value in §3 *before* this command, so the record is right the first time; a change the gate agent asks
-for at the L0 gate (§6) re-opens the run with `--force` — nothing has been planned yet.
+for at the first gate re-opens the run with `--force` — nothing has been planned yet.
 
 **Exit 2 naming a role** means a model is below the floor (`exec` and `eval` must be sonnet or above; `qa` and,
 under `--no-eval`, `eval` are not checked): say which and stop: a failed preflight is the PO's to fix, and is never put to the gate agent. An unknown switch exits 2 too, naming it.
 
 **Exit 3 means a run is already open, or the worker roster is missing.** For an open run the refusal prints the
-launch record it keeps — the switches typed to *this* call were not applied — and the loop continues from the phase
-table in `SKILL.md`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
+launch record it keeps — the switches typed to *this* call were not applied — and the loop goes on: ask
+`K run next`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
 orders, results and reports to `<run>/archive/`, retires the fence's pointer and writes a fresh record; only the PO asks for it.
 
 **On every host**, check the write fence answers before anything is planned (on Codex and the ChatGPT desktop app put `--host codex` on the command above first: its hooks run there only once the user has reviewed and trusted them, and a hook that
@@ -96,12 +94,12 @@ built artifact. A red step ends the round with no verdict, and its failure is th
 
 Run `K run setup --slug <slug>` once the profile is written: it runs the profile's `setup_probe`, and a failure refuses the run here, not inside an executor.
 
-## 6. The L0 gate
+## 6. Say what was pinned
 
-Emit the block, then put it to the gate agent like every other gate (it sees the block, `run-args.json`, the pitch and the profile; `abort` closes the run):
+Print the block; it goes with the run's first gate, which the loop puts next.
 
 ```
-⏸ GATE L0 — Intake & Run Config
+⏸ Intake & Run Config
 Feature      : <slug>   (kicked-off pitch: <path>)
 Intake lang  : English | translated → <name>.en.md
 Appetite     : ~1 week | ~2 weeks | ~6 weeks | ⚠ missing — scope uncapped
@@ -111,12 +109,6 @@ Model matrix : exec=<m> eval=<m> qa=<m>   (source: flags | settings.local | sett
 Budgets      : round_budget=<N> (outer)   attempt_budget=<N> (inner, per slice)
 Knowledge    : building.md — <N> rules | none
 ```
-
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" gate --resolve L0 --slug <slug> --answer <proceed|abort> --by agent:gate-agent --note "<reason>"
-```
-
-Exit 0 `proceed`: continue. Exit 5 (`abort`): close the run `aborted` and stop. Exit 4: the kernel refused on the evidence; close the run `escalated`. Use the absolute kernel path in the command, as `resources/gates.md` says.
 
 ## 7. The launch record
 
@@ -131,4 +123,4 @@ it is the only place a typed switch survives. The loop reads nothing but the rec
 | `--no-qa` | `noQa` — skips the QA hunt, and the record says so |
 | `--parallel-scopes N` | `maxParallelScopes` — how many slices build at once (default 4; `1` = sequential) |
 
-Then go to the loop.
+Then ask what is next.

@@ -40,6 +40,7 @@ import { applyToOrder } from "./shapeup/kb.mjs";
 import { writeIndexRow } from "./shapeup/learn.mjs";
 import { writeFeedback } from "./shapeup/feedback.mjs";
 import { draft } from "./shapeup/draft.mjs";
+import { noteCourse, stepOfOrder } from "./shapeup/course.mjs";
 import { recordEffect } from "./shapeup/probation.mjs";
 
 /** The endings a run may record. */
@@ -63,6 +64,8 @@ export const openOrder = (cwd, slug, orderPath) => {
   const refused = sliceRefusal(cwd, slug, orderPath);
   if (refused) return { ok: false, reason: refused };
   chooseRules(cwd, slug, orderPath);
+  let order = null; try { order = JSON.parse(readFileSync(orderPath, "utf8")); } catch { /* the check below says so */ }
+  noteCourse(cwd, slug, stepOfOrder(order)?.id);
   return armOrder(cwd, slug, orderPath);
 };
 
@@ -144,6 +147,7 @@ export function shipSignOff(cwd, slug) {
 export const closeRun = (cwd, slug, status, cause, extra = {}) => {
   // The cross-run index row is the kernel's, written from the run's own ledgers at the ending, on every ending —
   // the loop and the reflector never write the counts a lesson must clear.
+  noteCourse(cwd, slug, "close", { escalate: status !== "shipped" });
   recordEffect(cwd, slug);
   writeIndexRow(cwd, slug, status);
   const closed = core.closeRun(shapeupTrace, cwd, slug, status, cause, extra);

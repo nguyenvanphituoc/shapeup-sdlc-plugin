@@ -2,12 +2,10 @@
 
 | Contract | |
 |---|---|
-| Phase | `1` |
-| Order | `plan` · `plan` |
-| Gate | `L1` |
+| Order | `plan` |
 | Done when | `<spec>plan.md` exists, `K plan check --slug <slug>` exits 0 and `<run>/results/plan-plan.json` names it |
 
-**Every pitch gets the whole plan.** A small one has few rows, never fewer tables. Open the `plan` order, read, then
+**Every pitch gets the whole plan.** A small one has few rows, never fewer tables. Draft and open the order (`K order draft --slug <slug>`, `K order open`), read, then
 write `shapeup/<slug>/plan.md` from `resources/plan/templates/plan.tmpl.md` and nothing else.
 
 ## Read before you write
@@ -49,6 +47,5 @@ is committed: no run-trace path and no board id.
 
 ## Finish
 
-`K plan check --slug <slug>` names every rule the plan breaks; fix the plan until it exits 0. Write the result,
-then cross GATE L1 with `K gate --resolve L1 --auto --slug <slug>`: it proceeds over a clean plan with no open risk
-and exits 4 otherwise, and only then is the gate put to the gate agent (`resources/gates.md`).
+`K plan check --slug <slug>` names every rule the plan breaks; fix the plan until it exits 0. Then answer the order
+yourself: `<run>/results/plan-plan.json`, `{"schema_version": 1, "order_id": "<slug>/plan-plan", "worker": "building", "status": "done"}`.

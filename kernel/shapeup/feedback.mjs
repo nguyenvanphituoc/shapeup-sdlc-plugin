@@ -5,7 +5,7 @@
 // text, and is sent nowhere: it stays in the gitignored folder until a person hands it to somebody.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
-import { feedbackFile, proofsLedger, learnApplied, receipt, localRoot, gates, decisions, resultsDir, ordersDir, readRunId } from "./paths.mjs";
+import { feedbackFile, course, proofsLedger, learnApplied, receipt, localRoot, gates, decisions, resultsDir, ordersDir, readRunId } from "./paths.mjs";
 import { report } from "./report.mjs";
 import { roundFailures, builds } from "./failures.mjs";
 import { verifyCandidates } from "./learning.mjs";
@@ -61,6 +61,7 @@ export function feedback(cwd, slug) {
       rules_loaded: loadedRules(cwd, slug).map((r) => ({ id: r.meta.id, status: r.meta.status })),
     },
     gates: gateRows.filter((g) => g.source !== "mechanical").map((g) => ({ gate: g.gate, round: g.round ?? null, decision: g.decision, by: g.source })),
+    off_course: jsonl(course(cwd, slug)).filter(mine).map(({ on, did, round }) => ({ on, did, round })),
     denials: [...denied].map(([rule, count]) => ({ rule, count })).sort((a, b) => b.count - a.count),
   };
 }

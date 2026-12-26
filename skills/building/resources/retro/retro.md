@@ -2,9 +2,7 @@
 
 | Contract | |
 |---|---|
-| Phase | `sub-command` |
 | Order | `none` |
-| Gate | `COACH-1` |
 | Done when | every rule the PO assigned is filed as a rule file under `shapeup/knowledge-base/rules/<reader>/`, and the report of step 4 is printed |
 
 `/retro` is a conversation the PO starts **outside** a run, where a PO is present and their assignment is the

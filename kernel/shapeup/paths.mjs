@@ -79,6 +79,8 @@ export const learningIndex = (cwd) => join(localDir(cwd), "_learning", "index.js
 export const feedbackFile = (cwd, runId) => join(localDir(cwd), "_feedback", `${runId}.json`);
 /** Every answer `plan proofs` gave in a run that differed from the one before it. */
 export const proofsLedger = (cwd, slug) => join(localRoot(cwd, slug), "proofs.jsonl");
+/** Each thing the loop did that was not the step the run was on. */
+export const course = (cwd, slug) => join(localRoot(cwd, slug), "course.jsonl");
 /** What `kb apply` made of the last delta of a run. */
 export const learnApplied = (cwd, slug) => join(localRoot(cwd, slug), "learning", "applied.json");
 /** The reflector's candidate file for one run. */

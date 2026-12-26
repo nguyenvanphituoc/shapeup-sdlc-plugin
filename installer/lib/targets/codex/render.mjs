@@ -5,7 +5,7 @@
 // been measured against a running session.
 
 /** The skill files that spell the plugin root with a variable Codex does not expand. */
-export const ROOT_FILES = ["skills/building/SKILL.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"];
+export const ROOT_FILES = ["skills/building/SKILL.md", "skills/building/resources/codex.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"];
 
 export const rootVar = "${CLAUDE_PLUGIN_ROOT}";
 

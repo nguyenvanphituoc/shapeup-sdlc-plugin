@@ -12,12 +12,9 @@
 // reach its own skill's file and finds a file of the same path in another skill reads as resolved.
 // A trailing slash names a folder; a `*` names at least one file.
 //
-// The loop skill is also read against itself and against the kernel. Its last section is an index:
-// one line per file, giving the phase rows that file answers. A file with rows under a phase folder
-// is an activity file and opens with a four-row contract (resources/contract.md says what each row
-// holds). The checks below hold the three to each other — the phase table, the index, the headers —
-// and hold the headers to the schema's operations, the order templates and the kernel's gate list.
-// The schema's operations and the order templates are also held to each other, both ways.
+// The loop skill is also read against the workflow. An activity is a file the blueprint names as a `unit`, or
+// one a sub-command names, and it opens with a two-row contract (resources/contract.md says what each row holds). The
+// checks below hold the contract to the step's order, and hold the loop's own text to its size.
 // Last, the names: a slash name the plugin's documents write has to be one the plugin answers.
 //
 // Reachability has one deliberate looseness. A file in a library folder — a folder some reachable
@@ -61,22 +58,18 @@ export async function run(ctx) {
   check(seen > 10, `the scan found ${seen} pointers in the skills (a scan that finds none proves nothing)`);
   check(dangling.length === 0, `no skill points at a file that is not there${dangling.length ? `:\n    ${dangling.join("\n    ")}` : ""}`);
 
-  // ---- the loop skill: phase table, index, contract headers ----
-  const rel = (abs) => abs.slice(ROOT.length + 1);
+  // ---- the loop skill: units, contract headers ----
   const list = (items) => (items.length ? `:\n    ${items.join("\n    ")}` : "");
   const ticks = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   const loopRoot = join(ROOT, "skills", "building");
   const skillMd = readFileSync(join(loopRoot, "SKILL.md"), "utf8");
   const sectionOf = (text, heading) => { const a = text.indexOf(heading); const b = text.indexOf("\n## ", a + heading.length); return a < 0 ? "" : text.slice(a, b < 0 ? text.length : b); };
-  const phaseRows = [...sectionOf(skillMd, "## The phases").matchAll(/^\| (\d+) \|/gm)].map((m) => m[1]);
-  const index = [...sectionOf(skillMd, "## Index").matchAll(/^\| (.+?) \| (.+?) \| (.+?) \|$/gm)]
-    .map(([, rows, what, file]) => ({ rows: rows.trim() === "—" ? [] : ticks(rows), what, file: file.trim() === "this file" ? null : ticks(file)[0] }))
-    .filter((l) => l.file !== undefined && !/^-+$/.test(l.what) && l.what !== "What");
-  const PHASE_FOLDERS = ["intake", "plan", "build", "ship", "retro"];
-  const isActivity = (l) => l.rows.length > 0 && l.file && PHASE_FOLDERS.some((d) => l.file.startsWith(`resources/${d}/`));
-  const activities = index.filter(isActivity);
+  const { BLUEPRINT, stepsOf } = await import(join(ROOT, "kernel/shapeup/blueprint.mjs"));
+  const steps = stepsOf(BLUEPRINT).filter((s) => s.runs === "loop");
+  const units = new Map(steps.map((s) => [s.unit, s]));
+  for (const f of ticks(sectionOf(skillMd, "## Sub-commands"))) if (/^resources\/.*\.md$/.test(f) && !units.has(f)) units.set(f, null);
 
-  /** The four contract rows of a file, or null when it has no header. */
+  /** The contract rows of a file, or null when it has no header. */
   const header = (file) => {
     const lines = readFileSync(join(loopRoot, file), "utf8").split("\n");
     const at = lines.indexOf("| Contract | |");
@@ -86,75 +79,37 @@ export async function run(ctx) {
     return rows;
   };
 
-  section("skill anatomy — the loop's index, phase table and contract headers agree");
-  check(phaseRows.length >= 10 && activities.length >= 7, `the scan found ${phaseRows.length} phase rows and ${activities.length} activity files on the index (a scan that finds none proves nothing)`);
-
-  // C3 — every phase row, and step 0, is on exactly one index line.
-  const misplaced = [...phaseRows.map((r) => [r, `row ${r}`]), ["step 0", "step 0"]]
-    .map(([token, name]) => [name, index.filter((l) => l.rows.includes(token)).length])
-    .filter(([, n]) => n !== 1).map(([name, n]) => `${name} is on ${n} index lines`);
-  check(misplaced.length === 0, `every phase row and step 0 is on exactly one index line${list(misplaced)}`);
-
-  // C3 — and the file an index line names says the same rows in its own header.
-  const disagree = activities.filter((l) => { const h = header(l.file); return !h || [...ticks(h.Phase ?? "")].sort().join() !== [...l.rows].sort().join(); })
-    .map((l) => `skills/building/${l.file}: the index says ${l.rows.join(", ")} and the header says ${header(l.file)?.Phase ?? "nothing"}`);
-  check(disagree.length === 0, `every activity file's header names the rows the index gives it${list(disagree)}`);
-
-  // C4 — every activity file carries the four rows, with values the tables that own them accept.
-  const ops = ctx.readJSON(join(ROOT, "kernel/schemas/domain.schema.json")).$defs.Operation.enum;
-  const orders = readFileSync(join(loopRoot, "resources/orders.md"), "utf8");
-  const substrate = sectionOf(orders, "## Substrate per operation"), payload = sectionOf(orders, "## Payload per operation");
+  section("skill anatomy — every activity of the loop opens with its contract");
+  check(steps.length >= 7 && units.size > steps.length, `the scan found ${steps.length} steps the loop does itself and ${units.size} activity files (a scan that finds none proves nothing)`);
+  const shared = [...units.keys()].filter((u) => steps.filter((s) => s.unit === u).length > 1);
+  check(!shared.length, `no activity file serves two steps${list(shared)}`);
   const malformed = [];
-  for (const l of activities) {
-    const h = header(l.file), at = `skills/building/${l.file}`;
+  for (const [file, step] of units) {
+    const h = header(file), at = `skills/building/${file}`;
     if (!h) { malformed.push(`${at}: no contract header`); continue; }
-    const names = Object.keys(h);
-    if (names.join() !== "Phase,Order,Gate,Done when") { malformed.push(`${at}: the header's rows are ${names.join(", ") || "none"}, not Phase, Order, Gate, Done when`); continue; }
-    for (const t of ticks(h.Phase)) if (!(phaseRows.includes(t) || t === "step 0" || t === "sub-command")) malformed.push(`${at}: Phase names \`${t}\`, which is no phase row`);
-    if (!ticks(h.Phase).length) malformed.push(`${at}: Phase is empty`);
-    const [op, step] = ticks(h.Order);
-    if (op !== "none") {
-      if (!ops.includes(op)) malformed.push(`${at}: Order names \`${op}\`, which is not an operation in the schema`);
-      else if (op === "plan" ? !substrate.includes(`\`plan\` (\`${step}\`)`) : !(substrate.includes(`\`${op}\``) && payload.includes(`\`${op}\``))) malformed.push(`${at}: Order names ${op}${step ? " · " + step : ""}, which has no row in the order templates`);
-    }
-    if (!ticks(h.Gate).length) malformed.push(`${at}: Gate is empty (write \`none\`)`);
+    if (Object.keys(h).join() !== "Order,Done when") { malformed.push(`${at}: the header's rows are ${Object.keys(h).join(", ") || "none"}, not Order, Done when`); continue; }
+    const op = ticks(h.Order).join(), due = step?.order?.operation ?? "none";
+    if (op !== due) malformed.push(`${at}: Order says ${op || "nothing"} and the workflow says ${due}`);
     if (!h["Done when"]) malformed.push(`${at}: Done when is empty`);
   }
-  const indexed = new Set(activities.map((l) => l.file));
   for (const f of walk(join(loopRoot, "resources")).filter((f) => f.endsWith(".md"))) {
     const r = f.slice(loopRoot.length + 1);
-    if (r !== "resources/contract.md" && !indexed.has(r) && header(r)) malformed.push(`skills/building/${r}: carries a contract header and the index gives it no rows`);
+    if (r !== "resources/contract.md" && !units.has(r) && header(r)) malformed.push(`skills/building/${r}: carries a contract header and nothing runs it`);
   }
-  check(malformed.length === 0, `every activity file carries the four contract rows, and nothing else carries them${list(malformed)}`);
+  check(malformed.length === 0, `every activity file carries the contract, and nothing else carries it${list(malformed)}`);
 
-  // C5 — the schema's operations and the order templates name the same operations. An operation the
-  // schema allows and the templates lack is one the loop has no order to write; one the templates
-  // carry and the schema lacks is an order the envelope gate would refuse.
-  const firstCells = (table) => new Set([...table.matchAll(/^\| ([^|]+) \|/gm)].flatMap((m) => ticks(m[1].split("(")[0])));
-  const inSubstrate = firstCells(substrate), inPayload = firstCells(payload);
-  const opDrift = [
-    ...ops.filter((o) => !inSubstrate.has(o)).map((o) => `${o} is an operation in the schema and has no row in the substrate table of resources/orders.md`),
-    ...ops.filter((o) => !inPayload.has(o)).map((o) => `${o} is an operation in the schema and has no row in the payload table of resources/orders.md`),
-    ...[...new Set([...inSubstrate, ...inPayload])].filter((o) => !ops.includes(o)).map((o) => `resources/orders.md has a row for ${o}, which is not an operation in the schema`),
-  ];
-  check(opDrift.length === 0, `the schema's ${ops.length} operations and the order templates name the same operations, both ways${list(opDrift)}`);
-
-  // C6 — the gates the loop names and the gates the kernel resolves are the same set.
+  // The loop's own text is read at every run and stays in the session until the end, so it has a size.
+  const LOOP = ["SKILL.md", "resources/orders.md", "resources/gates.md"], bytes = LOOP.reduce((n, f) => n + statSync(join(loopRoot, f)).size, 0);
+  check(bytes <= 10_000, `what the loop has to read is ${bytes} bytes, of 10,000`);
   const { GATE_IDS } = await import(join(ROOT, "kernel/gate.mjs"));
-  const named = new Map();
-  for (const m of skillMd.matchAll(/\bGATE ([A-Z][A-Za-z0-9]*(?:[.-][0-9]+)?)/g)) named.set(m[1], "skills/building/SKILL.md");
-  for (const l of activities) for (const g of ticks(header(l.file)?.Gate ?? "")) if (g !== "none") named.set(g, `skills/building/${l.file}`);
-  const gateDrift = [
-    ...[...named].filter(([g]) => !GATE_IDS.includes(g)).map(([g, from]) => `${from} names gate ${g}, which the kernel does not resolve`),
-    ...GATE_IDS.filter((g) => !named.has(g)).map((g) => `the kernel resolves gate ${g}, and neither the phase table nor a header names it`),
-  ];
-  check(gateDrift.length === 0, `the gates the loop names are the gates the kernel resolves, both ways (${GATE_IDS.length})${list(gateDrift)}`);
+  const told = LOOP.flatMap((f) => { const text = readFileSync(join(loopRoot, f), "utf8"); return [...GATE_IDS.map((g) => new RegExp(`(?:GATE |\`)${g}\\b`)), /\b(?:phase|row) \d/i].filter((re) => re.test(text)).map((re) => `${f}: ${re}`); });
+  check(!told.length, `and it names no gate id and no numbered phase: which comes when is the workflow's${list(told)}`);
 
-  // C2 — every resource of the loop skill is reachable from SKILL.md.
-  section("skill anatomy — every resource of the loop is reachable from its SKILL.md");
+  // C2 — every resource of the loop skill is reachable from SKILL.md, or named by the workflow.
+  section("skill anatomy — every resource of the loop is reachable");
   const resources = walk(join(loopRoot, "resources")).filter((f) => f.endsWith(".md")).map((f) => f.slice(loopRoot.length + 1));
-  const indexFiles = index.map((l) => l.file).filter(Boolean);
-  const reached = new Set(), folders = new Set(), texts = [skillMd];
+  const indexFiles = [...units.keys()];
+  const reached = new Set(), folders = new Set(), texts = [skillMd, [...units.keys()].join("\n")];
   const stem = (r) => basename(r).replace(/\.tmpl\.md$/, "").replace(/\.md$/, "");
   for (let grew = true; grew; ) {
     grew = false;
@@ -169,7 +124,7 @@ export async function run(ctx) {
     }
   }
   const orphans = resources.filter((r) => !reached.has(r)).map((r) => `skills/building/${r}`);
-  check(orphans.length === 0, `each of the ${resources.length} resource files is named by a file SKILL.md leads to${list(orphans)}`);
+  check(orphans.length === 0, `each of the ${resources.length} resource files is named by the workflow or by a file SKILL.md leads to${list(orphans)}`);
 
   // C7 — a slash name the plugin's own documents write is one the plugin answers: a command file, a
   // skill folder, or, after `/ship`, a sub-command the loop lists. Read in the files that speak for the

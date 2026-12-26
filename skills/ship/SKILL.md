@@ -6,8 +6,8 @@ description: Run the full Shape Up harness on a pitch, unattended, with a gate a
 Use the **building** skill to run the full harness on $ARGUMENTS. That skill is the whole procedure; this one only
 hands over the arguments.
 
-**Your first action is to load `building` and let it open the run** (`harness init run`, which writes the receipt
-and the launch record). Do not summarise the harness first: a run that left no receipt did not happen. `/ship` again
+**Your first action is to load `building`; its first is to ask the kernel what comes next**, which for a new pitch is
+opening the run. Do not summarise the harness first: a run that left no receipt did not happen. `/ship` again
 over an open run resumes it from the files on disk.
 
 Every run is unattended: a gate agent answers each gate in the PO's place and logs why; the PO reads the decision log

@@ -55,7 +55,7 @@ export async function run(ctx) {
       return p.has(".shapeup/w/close.json") ? json(join(p.cwd, ".shapeup/w/close.json")).status : null;
     } catch (e) { fail(`${name}: ${e.message}\n    after ${p.path()}`); return null; } finally { p.done(); }
   };
-  const START = "open intake-review plan plan-review", BUILD = (r) => `build${r} round-close${r} evaluate${r} verdict${r}`;
+  const START = "open intake-review plan plan-review", BUILD = (r) => `build${r} launch${r} round-close${r} evaluate${r} verdict${r}`;
   const SHIP = "census cut-list-review report sign-off reflect retro-review close ended";
   const finding = { marker: "~", line: "[QA-001] [REQ-1] a double click makes two", repro: "1. click twice" };
 
@@ -67,9 +67,9 @@ export async function run(ctx) {
   await scenario("the rounds run out: the census still runs, and nothing is hunted", { verdicts: ["FAIL", "FAIL"], init: ["--max-rounds", "2"] }, `${START} ${BUILD(1)} feedback2 ${BUILD(2)} ${SHIP}`);
   await scenario("a finding sent back opens one more round, and is not hunted twice", { init: ["--max-rounds", "3"], findings: [finding], answers: { H: ["fix-findings", "accept-cut-list"] } }, `${START} ${BUILD(1)} hunt-review hunt census cut-list-review feedback2 ${BUILD(2)} ${SHIP}`);
   await scenario("--no-qa", { init: ["--no-qa"] }, `${START} ${BUILD(1)} hunt-review ${SHIP}`);
-  await scenario("--no-eval", { init: ["--no-eval"], answers: { L3: "pass", QA: "skip" } }, `${START} build1 round-close1 verdict1 hunt-review ${SHIP}`);
+  await scenario("--no-eval", { init: ["--no-eval"], answers: { L3: "pass", QA: "skip" } }, `${START} build1 launch1 round-close1 verdict1 hunt-review ${SHIP}`);
   await scenario("a red round check skips the judge", { profile: "---\nround_checks: [test -f lint-ok]\n---\n", init: ["--max-rounds", "2"], answers: { L2: "proceed", L3: ["loop", "pass"] } },
-    `${START} build1 round-checks1 round-close1 verdict1 feedback2 build2 round-checks2 round-close2 ${BUILD(2).split(" ").slice(2).join(" ")} hunt-review hunt ${SHIP}`,
+    `${START} build1 round-checks1 round-close1 verdict1 feedback2 build2 round-checks2 ${BUILD(2).split(" ").slice(1).join(" ")} hunt-review hunt ${SHIP}`,
     (p) => p.drive({ until: (n) => { if (n.step === "feedback") put(p.cwd, "lint-ok", "x"); return false; } }));
   await scenario("a slice out of attempts does not hold the round", { shape: "two", init: ["--attempts", "2"], broken: (s) => s === "S2", verdicts: ["FAIL"], answers: { L3: "stop" } }, `${START} ${BUILD(1)} ${SHIP}`);
   st = await scenario("an abort goes straight to the ending", { answers: { L1: "abort" } }, `${START} reflect retro-review close ended`);
@@ -89,6 +89,14 @@ export async function run(ctx) {
       return p.drive();
     });
 
+  await scenario("a rule whose probation this run settles is written though no lesson is filed", { answers: { "COACH-1": "skip" } }, `${START} ${BUILD(1)} hunt-review hunt ${SHIP.replace("close", "learn close")}`,
+    async (p) => {
+      const kb = await import(join(ROOT, "kernel/shapeup/kb.mjs"));
+      put(p.cwd, "shapeup/knowledge-base/rules/task-executor/te-11111111.r.md", kb.renderRule({ id: "te-11111111", reader: "task-executor", kind: "guide", when: {}, targets: "pathology.PA3", status: "probation" }, "Stay inside the substrate."));
+      put(p.cwd, ".shapeup/_kb/effect.jsonl", Array.from({ length: 10 }, (_, i) => JSON.stringify({ run_id: `r${i}`, rule_id: "te-11111111", targets: "pathology.PA3", loaded: true, occurred: false, at: `2026-11-1${i}T00:00:00Z` })).join("\n") + "\n");
+      return p.drive();
+    });
+
   section("run next — each answer leads where the blueprint says");
   // The step an answer names is where it leads; when that step has nothing to do in this run, a later one follows.
   const wrong = [];
@@ -100,6 +108,16 @@ export async function run(ctx) {
   const unvisited = stepsOf(BLUEPRINT).map((s) => s.id).filter((id) => !visited.has(id));
   check(!unvisited.length, `every step was reached${unvisited.length ? ` (not: ${unvisited.join(", ")})` : ""}`);
 
+  section("run next — a run opened with no profile");
+  const o = project(ROOT, {});
+  try {
+    o.K("init", "run", "--slug", "w", "--intake-text", "t");
+    const n = o.next();
+    check(n.step === "open" && n.unit === "resources/intake/open-run.md", "the receipt alone does not open a run: the loop is sent to the file that says what else to pin");
+    put(o.cwd, "shapeup/w/project-profile.md", "---\narchetype: library\n---\n");
+    check(o.next().step === "intake-review", "with the profile written, the first gate is next");
+  } catch (e) { fail(`the run stopped: ${e.message}`); } finally { o.done(); }
+
   section("run next — a gate that was skipped");
   const j = project(ROOT, {});
   try {
@@ -110,6 +128,54 @@ export async function run(ctx) {
     j.K("gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "1", "--verdict", "pass");
     check(j.next().step === "hunt-review", "once the round is judged, the run goes on and is not sent back");
   } finally { j.done(); }
+
+  section("run next — a slice whose builder came back with a question");
+  const q = project(ROOT, { shape: "two" });
+  try {
+    await q.drive({ until: (x) => x.step === "build" });
+    const S = (n) => n.dispatch.map((d) => d.stem).join();
+    let ask = true;
+    q.act.build = ((build) => (n) => { build(n); if (ask && n.dispatch.length) { const f = join(q.cwd, `.shapeup/w/results/${n.dispatch[0].stem}.json`); put(q.cwd, `.shapeup/w/results/${n.dispatch[0].stem}.json`, { ...json(f), status: "escalated", deviations: ["which file?"] }); } })(q.act.build);
+    q.act.build(q.next()); q.act.build(q.next());
+    let n = q.next();
+    check(n.step === "build" && n.escalated.map((e) => e.stem).join() === "S1-r1-a1" && !n.wait, "its checks are green and it is still not done: the question is what is next");
+    check(!n.dispatch.length && n.waiting.includes("S2"), "and the slice behind it, which may share its files, waits");
+    const d = q.K("order", "draft", "--slug", "w", "--step", "build", "--slice", "S1").out;
+    n = q.next();
+    check(d.orders?.[0]?.stem === "S1-r1-a2" && !n.escalated.length && S(n) === "S1-r1-a2", "settled by one more attempt, that attempt is the work");
+    rmSync(join(q.cwd, d.orders[0].order));
+    put(q.cwd, n.dispatch.length ? ".shapeup/w/build/S1-r1-a1.md" : "x", "stays as it is\n");
+    n = q.next();
+    check(!n.escalated.length && S(n) === "S2-r1-a1", "settled by a note, the run goes on to the next slice");
+    ask = false; await q.drive({ until: (x) => x.step === "round-close" });
+    check(q.next().step === "round-close", "and the round closes");
+  } catch (e) { fail(`the run stopped: ${e.message}`); } finally { q.done(); }
+
+  section("run next — a build that does not launch is not judged");
+  const l = project(ROOT, { init: ["--max-rounds", "2"], answers: { L3: ["loop", "pass"] } });
+  try {
+    l.act.launch = (n) => put(l.cwd, `.shapeup/w/${n.output}`, n.round === 1 ? "red: the app exits 1\n" : "green\n");
+    await l.drive({ until: (n) => n.step === "evaluate" });
+    check(l.path().endsWith("launch1 round-close1 verdict1 feedback2 build2 launch2 round-close2"), `the round goes to its verdict with no judge, and the next one builds (${l.path()})`);
+  } catch (e) { fail(`the run stopped: ${e.message}`); } finally { l.done(); }
+
+  section("run next — which model, and what was done off the course");
+  const c = project(ROOT, { init: ["--exec-model", "opus", "--eval-model", "sonnet"] });
+  try {
+    const models = {};
+    await c.drive({ until: (n) => { if (n.model) models[n.step] = n.model; return n.step === "round-close"; } });
+    check(models.build === "opus" && models["plan-review"] === "sonnet", "a builder and a gate each get the model the launch record names");
+    const file = join(c.cwd, ".shapeup/w/course.jsonl"), rows = () => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map((x) => JSON.parse(x)) : []);
+    check(!rows().length, "a run that follows the course leaves no row");
+    c.act.evaluate({ round: 1, stem: "evaluate-r1" });
+    check(rows().length === 1 && rows()[0].on === "round-close" && rows()[0].did === "evaluate", "an order opened ahead of its step leaves one, and is not refused");
+    c.K("gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "1", "--verdict", "pass");
+    check(rows().at(-1).on === "round-close" && rows().at(-1).did === "verdict", "so does a gate answered ahead of another");
+    const shut = c.K("order", "close", "--slug", "w", "--status", "escalated", "--cause", "x");
+    check(shut.status === 0 && rows().at(-1).on === "reflect" && rows().at(-1).did === "close", "and a run closed before it reflected");
+    const fb = readdirSync(join(c.cwd, ".shapeup/_feedback"))[0];
+    check(json(join(c.cwd, ".shapeup/_feedback", fb)).off_course.length === 3, "the run's feedback file carries them");
+  } catch (e) { fail(`the run stopped: ${e.message}`); } finally { c.done(); }
 
   section("run next — killed anywhere, it says where the run was");
   const k = project(ROOT, { shape: "one" });
