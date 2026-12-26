@@ -13,10 +13,15 @@ export async function run(ctx) {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 
   section("one source — the documents say what the blueprint says");
-  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
-  check(rendered(agents) === agents, "the workflow diagram and the gate table of AGENTS.md are the blueprint's (npm run docs:workflow writes them)");
+  const doc = readFileSync(join(ROOT, "docs/how-a-run-works.md"), "utf8");
+  check(rendered(doc) === doc, "the workflow diagram and the gate table of the reference are the blueprint's (npm run docs:workflow writes them)");
   const other = structuredClone(GATES); other.L2.name = "Round Shut";
-  check(rendered(agents, { gates: other }) !== agents && rendered(agents, { steps: stepsOf().filter((s) => s.id !== "launch") }) !== agents, "a renamed gate shows in the table, and a missing step in the diagram");
+  check(rendered(doc, { gates: other }) !== doc && rendered(doc, { steps: stepsOf().filter((s) => s.id !== "launch") }) !== doc, "a renamed gate shows in the table, and a missing step in the diagram");
+
+  section("one source — what every session loads stays short, and repeats none of it");
+  const block = readFileSync(join(ROOT, "AGENTS.md"), "utf8"), lines = block.trimEnd().split("\n").length;
+  check(lines <= 70 && Buffer.byteLength(block) <= 8192, `the harness block is ${lines} lines and ${Buffer.byteLength(block)} bytes (at most 70 and 8192)`);
+  check(!/```mermaid/.test(block) && !Object.values(GATES).some((g) => g.name.includes(" ") && block.includes(g.name)), "it draws no workflow and names no gate, so changing the workflow never makes a project's copy wrong");
 
   section("one source — no skill names a gate");
   const codes = [/\bGATE [A-Z]/, /\b(?:L[0-4]|COACH-1)\b/, ...Object.values(GATES).filter((g) => g.name.includes(" ")).map((g) => new RegExp(`\\b${g.name}\\b`))];

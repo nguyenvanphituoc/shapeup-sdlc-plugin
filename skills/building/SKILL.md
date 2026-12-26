@@ -43,7 +43,7 @@ on leaves a row in `<run>/course.jsonl`; when you leave the course, say why in t
 3. **Spawn** the agent `shapeup-sdlc-plugin:<its worker>` with the prompt `--order "<its path>"` and the `model` that
    `run next` gave. Orders drafted together are built at once.
 4. **Read** `<run>/results/<stem>.json`, checked with `K verify envelope "<it>" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
-   Absent or invalid, it goes back once with the reason. A second time: `K order abandon --slug <slug>`, and the run cannot go on.
+   Absent or invalid, or a hunt that reached the app and ran no charter, it goes back once with the reason. A second time: `K order abandon --slug <slug>`, and the run cannot go on.
 5. **Record**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md`, one line each (`- <stem>: …`), and the judge's
    verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`. Nobody else writes these, and the next worker reads them.
 

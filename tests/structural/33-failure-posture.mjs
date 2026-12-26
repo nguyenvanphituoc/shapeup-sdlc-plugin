@@ -1,6 +1,6 @@
 // The failure posture, executed: for every enforcement point, what it lets through when it cannot tell and
 // what it refuses once it can prove. A guard that fails closed on a doubt gets disabled by the people it
-// serves; a guard that fails open on a proof protects nobody. AGENTS.md states the table; each row of it is
+// serves; a guard that fails open on a proof protects nobody. docs/how-a-run-works.md states the table; each row of it is
 // run here against the real hook, and the table's rows are counted against the hooks the plugin registers.
 import { join } from "node:path";
 import { scratch, put, fire, denied, kernel, slurp } from "../lib/fixture.mjs";
@@ -77,10 +77,10 @@ export async function run(ctx) {
     const rec = fire(ROOT, "hooks/dispatch-receipt.mjs", { tool_name: "Skill", tool_input: { skill: "shapeup-sdlc-plugin:task-executor", args: "--order x" }, tool_response: { success: true }, cwd: root });
     check(rec.status === 0 && !denied(rec), "the dispatch receipt never denies");
 
-    section("posture — AGENTS.md states a row for every registered guard");
+    section("posture — the reference states a row for every registered guard");
     const reg = JSON.parse(slurp(join(ROOT, "hooks/hooks.json"))).hooks;
     const registered = new Set(Object.values(reg).flat().flatMap((m) => m.hooks.map((h) => h.command.match(/(?:hooks\/([\w-]+)\.mjs|(verify envelope))/)?.slice(1).find(Boolean))));
-    const doc = slurp(join(ROOT, "AGENTS.md"));
+    const doc = slurp(join(ROOT, "docs/how-a-run-works.md"));
     const block = doc.match(/### Failure posture[\s\S]*?(?=\n### |\n## )/)?.[0] ?? "";
     const rows = block.split("\n").filter((l) => /^\| \*\*/.test(l));
     check(rows.length === registered.size, `the failure-posture table has ${rows.length} rows for ${registered.size} registered guards`);

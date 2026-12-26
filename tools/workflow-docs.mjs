@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// workflow-docs — write the workflow diagram and the gate table of AGENTS.md from the blueprint.
+// workflow-docs — write the workflow diagram and the gate table of docs/how-a-run-works.md from the blueprint.
 //
 //   node tools/workflow-docs.mjs            write them
 //   node tools/workflow-docs.mjs --check    exit 1 when they differ from the blueprint
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { stepsOf, GATES } from "../kernel/shapeup/workflow.mjs";
 import { ANSWERS } from "../kernel/shapeup/auto.mjs";
 
-const AGENTS = fileURLToPath(new URL("../AGENTS.md", import.meta.url));
+const DOC = fileURLToPath(new URL("../docs/how-a-run-works.md", import.meta.url));
 
 /** Every step but the one that only says the run is over; a gate by its plain name. Shaping and betting come before a run. */
 export function diagram(steps = stepsOf()) {
@@ -34,12 +34,12 @@ export const gateTable = (gates = GATES) => ["| Gate | What it decides | Who ans
 
 /** The document with both parts put in place of what is there. A part that cannot be found is an error, not a skip. */
 export function rendered(text, { steps, gates } = {}) {
-  const put = (t, re, part) => { if (!re.test(t)) throw new Error(`AGENTS.md has no place for ${part.split("\n")[0]}`); return t.replace(re, () => part); };
+  const put = (t, re, part) => { if (!re.test(t)) throw new Error(`docs/how-a-run-works.md has no place for ${part.split("\n")[0]}`); return t.replace(re, () => part); };
   return put(put(text, /(?<=```mermaid\n)flowchart TD\n[\s\S]*?(?=\n```)/, diagram(steps)), /^\| Gate \|.*\n(?:\|.*(?:\n(?=\|)|$))*/m, gateTable(gates));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = readFileSync(AGENTS, "utf8"), next = rendered(text);
-  if (process.argv.includes("--check")) { if (next !== text) { console.error("AGENTS.md differs from the blueprint: run npm run docs:workflow"); process.exit(1); } }
-  else writeFileSync(AGENTS, next);
+  const text = readFileSync(DOC, "utf8"), next = rendered(text);
+  if (process.argv.includes("--check")) { if (next !== text) { console.error("docs/how-a-run-works.md differs from the blueprint: run npm run docs:workflow"); process.exit(1); } }
+  else writeFileSync(DOC, next);
 }

@@ -1160,7 +1160,7 @@
         },
         "budgets": {
           "type": "object",
-          "description": "The two circuit breakers (AGENTS.md) — outer round_budget, inner attempt_budget.",
+          "description": "The two circuit breakers — outer round_budget, inner attempt_budget.",
           "properties": {
             "maxRounds": {
               "type": "integer"

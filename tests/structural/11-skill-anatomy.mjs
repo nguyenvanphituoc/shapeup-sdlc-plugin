@@ -141,7 +141,7 @@ export async function run(ctx) {
     ["README.md (Commands)", commandsSection],
     ["skills/building/SKILL.md", skillMd],
     ...commandNames.map((n) => [`skills/${n}/SKILL.md`, readFileSync(join(ROOT, "skills", n, "SKILL.md"), "utf8")]),
-    ...["docs/quickstart.md", "docs/glossary.md", ...readdirSync(join(ROOT, "docs/design")).filter((f) => /^0.*\.md$/.test(f)).map((f) => `docs/design/${f}`)]
+    ...["docs/how-a-run-works.md", "docs/quickstart.md", "docs/glossary.md", ...readdirSync(join(ROOT, "docs/design")).filter((f) => /^0.*\.md$/.test(f)).map((f) => `docs/design/${f}`)]
       .map((f) => [f, readFileSync(join(ROOT, f), "utf8")]),
   ];
   const unanswered = [];

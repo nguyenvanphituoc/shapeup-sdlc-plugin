@@ -13,7 +13,8 @@ Above the rule: the shipped harness doc. Below: guidance for developing this rep
 A Claude Code plugin (`shapeup-sdlc`). AGENTS.md is a **shipped product artifact** —
 `installer/init.mjs` splices its `<!-- HARNESS_START -->…<!-- HARNESS_END -->` block into
 consumer projects. Editing it is a product change: speak in skills/commands/options,
-never `.mjs` paths.
+never `.mjs` paths. It is loaded into every session of every project, so it stays at 70 lines and 8 KB (`npm test` holds it) and
+carries only what an agent needs outside the skills. The reference is `docs/how-a-run-works.md`; read it before working on the kernel.
 
 ## Commands
 
@@ -41,7 +42,7 @@ never `.mjs` paths.
 - Commit subjects: `type(scope): lowercase declarative`.
 - Public documents (`README.md`, `AGENTS.md`, `docs/`, `skills/{ship,retro,init}/`, `SECURITY.md`) name a gate by its plain name
   (Round Close, Ship Sign-off …), never by a code (`L2`, `H`) and never by a notation symbol (`⏸ ✦ ★ ✧`). The machine id
-  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers carry. That table and the workflow
+  appears only in the "Gate names" table of `docs/how-a-run-works.md`, as the id the ledgers carry. That table and the workflow
   diagram are written from `kernel/shapeup/blueprint.json`: change the blueprint, then `npm run docs:workflow`, never the two by hand.
   No skill names a gate at all.
 

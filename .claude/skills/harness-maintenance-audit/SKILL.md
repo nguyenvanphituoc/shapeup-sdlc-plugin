@@ -111,15 +111,17 @@ against Pass 1. The recurring drift sites, in rough order of how often they are 
   hardest to see, because there is no wrong sentence to notice; work from the Pass 1 inventory
   toward the docs, not the other way round.
 
-**Two shipped prose files deserve separate attention**, because they are product rather than
-documentation *about* the product, and a wrong sentence in either reaches the user directly:
+**Three prose files deserve separate attention**, because they are product rather than
+documentation *about* the product, and a wrong sentence in any of them reaches the user directly:
 
 - **`AGENTS.md`** — spliced into consumer projects by `installer/init.mjs`. It must speak in skills,
-  commands and options, never in `.mjs` paths. Its "Gate names" table and
+  commands and options, never in `.mjs` paths. Every session of every project loads it: it stays at 70 lines and
+  8 KB, names no gate and draws no workflow.
+- **`docs/how-a-run-works.md`** — the reference it was cut from. Its "Gate names" table and
   its workflow diagram are written from `kernel/shapeup/blueprint.json` by `npm run docs:workflow`, and `npm test`
   fails when they differ. The prose around them is by hand: it calls a gate by its plain name everywhere — a bare
   gate code (`L2`, `H`) or a notation symbol (`⏸ ✦ ★ ✧`) outside that table is drift. `README.md`, `docs/` and `skills/{ship,retro,init}/` name the same gates and carry no table of
-  their own, so a gate code there, or a plain name that does not match `AGENTS.md`'s table, is the same
+  their own, so a gate code there, or a plain name that does not match its table, is the same
   class of drift as a missing row.
 - **`SECURITY.md`** — the page a reviewer reads to decide whether to trust the hook surface. Audit
   its hook table against `hooks.json` *both ways*, and treat its numbered claims as assertions to

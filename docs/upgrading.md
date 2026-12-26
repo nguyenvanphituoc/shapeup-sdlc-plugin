@@ -117,7 +117,7 @@ reducer); the wall-clock breaker and `--wall-clock-budget`; `--dimensions` and `
 `--lens` (carried in each plan order); and `--adversarial-verify`. The local `harness-run.md` ledger is no longer
 written; the run's ending is `close.json`.
 
-**What the runtime no longer checks** is stated in `AGENTS.md`: spec lint at the board review, single-writer
+**What the runtime no longer checks** is stated in [how a run works](how-a-run-works.md): spec lint at the board review, single-writer
 ingest with its send-back-once refusals, the attested-attempt census, the round build gate, and the ship-report
 generator are now the loop's discipline. The write fence, the dispatch receipts, the slice check, the gate
 resolver and the envelope check are unchanged in what they refuse.

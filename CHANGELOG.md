@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Fixed.** A candidate may name the rule that failed again as one id or a list of ids in `recurs`; a list was read as "no such rule" and the lesson was dropped without a trace.
 - **Fixed.** A check that prints more than 1 MB is no longer stopped half way and recorded red; a verbose build that passes now reads as passing.
 - **Changed.** After a failed round only the slices that have to change are built again. The round's feedback note names them (`rebuild: S2`); the green ones it leaves alone go to the gate agent to confirm, and the evaluator still grades everything. With no such line every slice the failure could be in is built, as before.
+- **Changed.** The harness block in your `AGENTS.md`, which every session loads, is an eighth of its size: which command to use, what a refusal means and what to do about it, and where things are. The reference it held is now `docs/how-a-run-works.md` in the plugin's repository. Run `npx shapeup-sdlc init` again to replace the block.
 
 ## [8.2.0] — 2026-12-24 · Checks that can fail, and lessons that hold
 
