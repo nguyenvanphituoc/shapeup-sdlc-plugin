@@ -17,7 +17,7 @@ const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } ca
 const lines = (p) => { try { return readFileSync(p, "utf8").split("\n").filter(Boolean); } catch { return []; } };
 const ms = (l, k) => { try { return Date.parse(JSON.parse(l)[k]); } catch { return NaN; } };
 const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
-const KEEP = /^(orders|results|rounds|build|reports|learning|t0|receipts)\/|^(receipt|run-args)\.json$/;
+const KEEP = /^(orders|results|rounds|build|feedback|qa|reports|learning|t0|receipts)\/|^(receipt|run-args)\.json$/;
 
 /** The trace of one run as it stood just before gate row `i`. */
 function rewind(tmp, root, slug, rows, i) {

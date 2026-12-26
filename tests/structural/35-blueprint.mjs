@@ -174,6 +174,18 @@ export async function run(ctx) {
     } catch (e) { fail(`"${line}" stopped: ${e.message}`); } finally { g.done(); }
   }
 
+  section("run next — a hunt cut off after it saved its first findings");
+  const h = project(ROOT, {});
+  try {
+    await h.drive({ until: (n) => n.step === "hunt" });
+    h.dispatch("hunt");
+    const save = (status, artifacts) => { h.result("hunt", "qa-edge-hunter", { status, artifacts, discoveries: [finding] }); return h.next(); };
+    let n = save("partial", ["qa/hunt-report.md"]);
+    check(n.step === "hunt" && n.wait && n.in_flight.join() === "hunt", "with the report it names not written, the hunt is still what is next");
+    put(h.cwd, ".shapeup/w/qa/hunt-report.md", "---\ncharters: 3/9\n---\n");
+    check(h.next().step === "census", "with the report there, a partial hunt is an answer");
+  } catch (e) { fail(`the run stopped: ${e.message}`); } finally { h.done(); }
+
   section("run next — a build that does not launch is not judged");
   const l = project(ROOT, { init: ["--max-rounds", "2"], answers: { L3: ["loop", "pass"] } });
   try {

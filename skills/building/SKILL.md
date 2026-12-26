@@ -28,7 +28,7 @@ On Codex and the ChatGPT desktop app read `resources/codex.md` first.
 
 3. **Ask again**, until it says `ended`. Killed anywhere, a run resumes the same way: ask.
 
-`wait: true` means the work is out: wait for it. `step: null` means the files fit no step: repair what `reason` names.
+`wait: true` means the work is out: wait for it. When no agent of this session has it, the one that did is gone: spawn it again with the same order, and tell it that what is on disk stands. `step: null` means the files fit no step: repair what `reason` names.
 **A run that cannot go on** still ends on a record: from there ask with `--escalate`, which leads through the reflection
 to the close.
 

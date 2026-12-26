@@ -67,9 +67,11 @@ export function facts(cwd, slug, { escalate = false } = {}) {
     verdict: last("L3"),
     result: (stem) => readJson(join(resultsDir(cwd, slug), `${stem}.json`)),
     /** A dispatch by its order's file name: `none`, `draft`, `in-flight`, or `answered`. A marker nobody wrote as an answer is `none`. */
+    // A worker may save a `partial` result as it goes. While a file it names is not there, it was cut off and not done.
     dispatch(stem) {
       const result = readJson(join(resultsDir(cwd, slug), `${stem}.json`));
-      if (result) return result.status === "abandoned" ? "none" : "answered";
+      const cutOff = result?.status === "partial" && result.artifacts?.some((a) => ![cwd, local()].some((d) => existsSync(join(d, a))));
+      if (result && !cutOff) return result.status === "abandoned" ? "none" : "answered";
       const order = readJson(join(ordersDir(cwd, slug), `${stem}.json`));
       return !order ? "none" : isOpened(order) ? "in-flight" : "draft";
     },
