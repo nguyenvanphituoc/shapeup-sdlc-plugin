@@ -19,5 +19,5 @@ then, so you find it out first.
    when the evaluator is back.
 
 While they run, nothing rebuilds or edits the tree. Before the round's verdict, append each one's command, exit code and
-output tail to the note. Run a red one again, alone; one that is still red goes to the gate agent as a question, because an old scenario
+output tail to the note. Run a red one again, alone; one that is still red is raised as a question, because an old scenario
 can be stale rather than broken.

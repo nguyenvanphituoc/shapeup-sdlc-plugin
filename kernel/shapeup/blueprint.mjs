@@ -182,11 +182,13 @@ export function next(cwd, slug, opts = {}) {
   if (model) out.model = model;
   if (step.answers) out.answers = Object.keys(step.answers);
   if (step.output) out.output = step.output.replaceAll("<R>", String(f.round));
-  if (step.gate) {
-    // What the gate agent is sent: paths that are there, those that are not, and the commands whose output it needs.
-    const paths = fill(f, step.reads ?? []);
-    out.read = [...paths, ...fill(f, ["<run>/override.md"])].filter((p) => existsSync(join(cwd, p)));
+  if (step.reads && !step.order) {
+    // What the step reads: the paths that are there, and those that are not.
+    const paths = fill(f, step.reads.map((p) => p.replace("/**", "")));
+    out.read = [...paths, ...fill(f, step.gate ? ["<run>/override.md"] : [])].filter((p) => existsSync(join(cwd, p)));
     out.absent = paths.filter((p) => !out.read.includes(p));
+  }
+  if (step.gate) {
     out.ask = fill(f, step.asks ?? []).map((c) => `${c} --slug ${slug}`);
     out.rounds = { used: f.round, budget: f.args.budgets?.maxRounds ?? null };
   }
@@ -232,7 +234,7 @@ export function blueprintProblems(bp, { gates, units, payload, operations }) {
     if (s.order && !s.order.frozen?.length) out.push(`the order of step "${s.id}" freezes nothing`);
     for (const p of s.order?.payload ?? []) if (!Object.hasOwn(payload, p)) out.push(`step "${s.id}" carries "${p}", which nothing fills`);
     const { stem, allowed = [], frozen = [], own = [] } = s.order ?? {};
-    for (const [, name] of [stem, ...allowed, ...frozen, ...own, ...(s.reads ?? []), ...(s.asks ?? [])].join(" ").matchAll(/<([^>]+)>/g)) if (!Object.hasOwn(PLACES, name)) out.push(`step "${s.id}" names <${name}>, which stands for nothing`);
+    for (const [, name] of [stem, ...allowed, ...frozen, ...own, ...(s.reads ?? []), ...(s.writes ?? []), ...(s.asks ?? [])].join(" ").matchAll(/<([^>]+)>/g)) if (!Object.hasOwn(PLACES, name)) out.push(`step "${s.id}" names <${name}>, which stands for nothing`);
     if (["agent", "loop"].includes(s.runs) && !units(s)) out.push(`step "${s.id}" names a unit that is not there: ${s.unit}`);
     if (!["gate", "none"].includes(s.runs) && !s.output) out.push(`step "${s.id}" has no output, so nothing says it is done`);
     for (const to of Object.values(s.answers ?? {})) if (!ids.includes(to)) out.push(`step "${s.id}" leads to "${to}", which is no step`);

@@ -29,7 +29,7 @@ checks are left out: proving one costs what running it once a round saves.
 
 **Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
 runs them after the slices are built and before Round Close. A command of ten minutes or more is stopped there: split it. A slice's own checks stay narrow. Red is treated like a
-red build: skip the evaluation, put the Verdict gate to the gate agent, and the next round's `fix` orders carry the
+red build: skip the evaluation, let the round's verdict be answered without one, and the next round's `fix` orders carry the
 failing output as `payload.bugs`. No mechanical gate passes over a red or stale record.
 
 ## A round
@@ -52,14 +52,14 @@ not over a feature that does not build or launch: `resources/build/launch.md` fi
 case again each round (a slow one by its record, which is new in each round); only the failed slices are rebuilt.
 
 **QA** runs once, after the first PASS and never after a FAIL: a build that has not passed conformance is not
-worth edge-hunting. It discovers; it has no verdict and no score. Its findings stay `~`, and the census at GATE H weighs them
-against the baseline. **Once per run the gate agent may answer `fix-findings` there**: a finding with a repro that breaks a
+worth edge-hunting. It discovers; it has no verdict and no score. Its findings stay `~`, and the census weighs them
+against the baseline. **Once per run the answer to the census may be `fix-findings`**: a finding with a repro that breaks a
 requirement of the plan becomes a case, and a new round builds, checks and judges it like any other. It is never fixed in
-the round that passed: that would ship code nobody judged, and GATE L4 refuses it. The hunt does not run a second
+the round that passed: that would ship code nobody judged, and the sign-off refuses it. The hunt does not run a second
 time. The kernel refuses the answer when it was given before, when no round is left, or when no finding has both a repro
 and a requirement; the finding is then a cut, and everything not sent back is a raw idea for the next cycle.
 
-**`--no-eval`** skips the evaluator: GATE L3 is answered `pass` with no judge dispatched and the kernel records the
+**`--no-eval`** skips the evaluator: the round is answered `pass` with no judge dispatched and the kernel records the
 verdict as `not-evaluated`; a plain note says nothing was verified beyond each worker's own evidence checks. It is never upgraded to a pass,
 and the ship report says so in its first line.
 
@@ -85,22 +85,20 @@ attempt's order; no separate dispatch is needed.
 ```
 OUTER    maxRounds (launch record)    — the six-week-timebox analogue; one per round, however many scopes
 INNER    attemptBudget (per scope)    — one per build attempt; hitting the cap without a green trips THAT scope
-                                        only, queued as a proposal for GATE H, never a hard stop
+                                        only, left for the census, never a hard stop
 ```
 
 Both count *events*, not time. A run killed from *outside* ships nothing, not even the scopes already green; a breaker that
-trips from the inside routes to GATE H, where the census compares the shippable subset against the baseline and ships what
+trips from the inside routes to the census, which compares the shippable subset against the baseline and ships what
 works. Same budget, different ending.
 
 Nesting is deliberate: a struggling scope must not freeze the others, so only running out of *rounds* stops the
-whole run. A scope that trips its inner breaker is still judged at GATE H like any cut candidate — never silently dropped,
+whole run. A scope that trips its inner breaker is still judged in the census like any cut candidate — never silently dropped,
 never allowed to block scopes that are working. A dispatch is real only when its receipt attests it, and the receipt
 is in `<run>/receipts/dispatch.jsonl`: a compiled order and a slice-check verdict are both writable by the scope being judged.
 
 ## What a worker cannot do
 
-A worker has no port for "I cannot decide this": a WorkResult carries no escalation field. A phase that cannot finish leaves
-no artifact, and you stop the run at that phase, naming it. A worker that left its artifacts and no WorkResult is dispatched
-again once, told its artifacts stand, and a result that fails the envelope check goes back once with the reason. Read the
-phase's result to find what it could not complete and resolve it yourself — amend the plan, widen the slice, put
-the ambiguity to the gate agent as a question — then dispatch again; only the unfinished work is dispatched.
+A worker that cannot decide something returns `status: "escalated"` with the question as the first entry of `deviations`, and its
+slice is held until the question is answered. A worker that left its artifacts and no WorkResult is dispatched again once, told
+its artifacts stand, and a result that fails the envelope check goes back once with the reason.

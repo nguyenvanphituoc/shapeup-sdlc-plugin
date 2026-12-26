@@ -18,5 +18,5 @@ folder of `resources/`, and it opens with the same two rows, directly under its 
 **An activity does not know where it stands.** What runs before it, what gate follows it and what comes next are in the
 workflow `K run next` reads, and nowhere else: a second copy here would be a second thing to keep true.
 
-**Adding one** is this file and one step of the workflow that names it in `unit`, or a line under Sub-commands in
+**Adding one** is this file and one step of the workflow that names it in `unit` and declares what it `reads` and `writes`, or a line under Sub-commands in
 `SKILL.md` when a person starts it. Files that only explain, and templates, open with no contract.

@@ -12,13 +12,13 @@ write `shapeup/<slug>/plan.md` from `resources/plan/templates/plan.tmpl.md` and 
 
 The pitch and its breadboard, `project-profile.md`, and the code the work touches: the files it will change, the
 modules that call them, how they are tested, and where the entry point reaches them. Where the pitch leaves a
-behaviour open and the code cannot answer, spike it in your own context or put it to the gate agent as a question,
+behaviour open and the code cannot answer, spike it in your own context or raise it as a question,
 and record the answer under Risks.
 
 **A choice fills what a requirement leaves open; it never makes the requirement narrower.** Read each choice back
 against the requirement's own words and look for a way they happen where your answer does nothing: the same event a
 second time, after a pause or a restart, from another way in. A case expecting that nothing happens there would pass
-the very fault it describes. Plan the behaviour the words ask for; where you cannot, put it to the gate agent as a
+the very fault it describes. Plan the behaviour the words ask for; where you cannot, raise it as a
 question, naming the way left out, before you write the case.
 
 ## Write the five tables
@@ -48,4 +48,4 @@ is committed: no run-trace path and no board id.
 ## Finish
 
 `K plan check --slug <slug>` names every rule the plan breaks; fix the plan until it exits 0. Then answer the order
-yourself: `<run>/results/plan-plan.json`, `{"schema_version": 1, "order_id": "<slug>/plan-plan", "worker": "building", "status": "done"}`.
+yourself: `<run>/results/plan-plan.json`, `{"schema_version": 1, "order_id": "<slug>/plan-plan", "worker": "<the order's>", "status": "done"}`.

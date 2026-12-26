@@ -3,8 +3,9 @@ name: retro
 argument-hint: "<feedback> | --scan | --research <stack> | --fix [rule id] | --score"
 description: File feedback as team-shared knowledge-base rules, one rule per file
 ---
-Use the **building** skill's `retro` sub-command on $ARGUMENTS. Its procedure is one file of that skill,
-`resources/retro/retro.md` (`resources/retro/fix.md` for `--fix`, `resources/retro/score.md` for `--score`); this skill only hands over the arguments.
+Use the **building** skill's `retro` sub-command on $ARGUMENTS; this skill only hands over the arguments. The files are that skill's:
+the candidates come from `resources/retro/from-feedback.md`, `resources/retro/from-scan.md` or `resources/retro/from-research.md` and are filed by
+`resources/retro/file-rules.md`; `--fix` is `resources/retro/fix.md` and `--score` is `resources/retro/score.md`.
 
 - `/retro <feedback>` — turn what the PO said (usually at the Ship Sign-off gate) into rule files, one rule per file,
   under committed `shapeup/knowledge-base/rules/<reader>/`.

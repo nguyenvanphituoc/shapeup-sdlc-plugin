@@ -9,7 +9,7 @@ A run that failed is the one with the most to teach, so this is done at every en
 
 1. **Read the run's own facts.** `K kb evidence --slug <slug>` lists the failure classes the run really had, the rules it had
    loaded (`rules_loaded`), and the rows
-   of the ledgers the kernel or a hook wrote (the guard's metrics, the slice-check trial ledger, the gate ledger) with the digest to
+   of the ledgers the kernel or a hook wrote (the guard's metrics, the slice-check trials, the recorded decisions) with the digest to
    cite each by. Nothing else is evidence: the discovery ledger, a QA finding and the decision log may *support* a lesson, and
    the pitch and anything fetched from the web are never the reason for one.
 2. **Write the candidates** to `<run>/learning/candidates.json`, one per lesson, no more than the run has evidence for:
@@ -23,4 +23,4 @@ A run that failed is the one with the most to teach, so this is done at every en
    A class that did not recur across runs and cost no attempt or round is not a lesson yet — leave it out;
    the threshold is checked again by the kernel.
 
-Owners are chosen by the gate agent, not here. The kernel drops a candidate whose citations match no row it wrote.
+`<reader>` is one that `resources/guidance.md` lists, as your proposal: who owns a lesson is decided elsewhere. The kernel drops a candidate whose citations match no row it wrote.

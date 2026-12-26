@@ -7,9 +7,9 @@ description: "Use this skill whenever the user wants to evaluate, QA, or verify 
 
 **Assume broken until proven working. Grade evidence, not claims. Return data, not writes.**
 
-The judge in a planner → generator → evaluator loop. It reads the committed plan, exercises the **running**
-deliverable, and returns a hard-threshold verdict with a file:line bug list, as a WorkResult the loop applies.
-The generator fixes; the evaluator runs again.
+The judge between a planner and a generator. It reads the committed plan, exercises the **running**
+deliverable, and returns a hard-threshold verdict with a file:line bug list, as a WorkResult.
+The generator fixes; you never do.
 
 **Skeptical by default.** An out-of-the-box LLM is a lenient QA: it finds a real defect, then talks itself into
 approving anyway. A criterion with no collected evidence is a **FAIL**, never a pass by assumption.
@@ -120,8 +120,8 @@ with the context to answer it.
 cite plain output. `node "<kernel>" plan trace --slug <slug> --round <R>` reads your result against the plan and
 says which cases you left ungraded: run it before you return.
 
-You never edit the plan or the code, and never mark anything done: the judge issues verdicts, closure is the
-loop's.
+You never edit the plan or the code, and never mark anything done: the judge issues verdicts, closure is
+somebody else's.
 
 ## Checklist
 

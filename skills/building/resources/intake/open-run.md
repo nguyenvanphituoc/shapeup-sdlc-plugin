@@ -5,7 +5,7 @@
 | Order | `none` |
 | Done when | `<run>/receipt.json` and `<run>/run-args.json` exist, `<spec>project-profile.md` is written, and `K run setup --slug <slug>` exits 0 |
 
-Everything the run needs is pinned once, here, so the loop never has to guess. The intake is a
+Everything the run needs is pinned once, here, so nothing later has to guess. The intake is a
 **kicked-off pitch**: shaping, betting and kick-off are the PO's own and happen upstream. A raw idea is
 not an intake.
 
@@ -13,29 +13,32 @@ not an intake.
 
 In order: `--pitch <path>` (a shaping or pitch file), `--spec <folder>`, requirement text passed to the
 skill. **None resolvable → stop.** Print "✋ NO INTAKE — name a kicked-off pitch (`--pitch <path>`)" and
-nothing else: do not emit the L0 block, list downstream gates, or describe the pipeline that "will" run.
+nothing else: do not print the block of §6 or describe the work that "will" follow.
 A run with no spec has nothing to drive, and narrating one reads exactly like a run that worked.
 
 A pitch is `shaping.md` plus its `breadboard.md`. You find the breadboard beside the pitch, in
 `shapeup/<slug>/shaping/`, one the PO names, or inline in a single `pitch.md`, and you copy it to
 `.shapeup/<slug>/breadboard.md` once the run is open: that is the path every planning order freezes and every worker reads.
 
-Step 2, the language check, has its own file: `resources/intake/language.md`.
+## 2. English
+
+A pitch or breadboard that is not in English gets an English copy first, and the run opens on the copy:
+`resources/intake/language.md`.
 
 ## 3. Collect, explicitly
 
-Never inferred from nothing: read what the pitch, the command line and the settings say; for a value none of them gives, use the documented default and ask the gate agent to record that it was used (a question entry).
+Never inferred from nothing: read what the pitch, the command line and the settings say; for a value none of them gives, use the documented default and raise it as a question, so that the choice is on record.
 
 | | |
 |---|---|
-| Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so at L0 and again at Plan Review. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
+| Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so in the block of §6 and among the plan's risks. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
 | Stack hint | aims the plan's reading of the code and the run commands (e.g. "pnpm, Next 16 web :3000") |
-| Eval dimensions | default: none named, and the judge takes its defaults. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported at the ship gate as not evaluated. |
+| Eval dimensions | default: none named, and the judge takes its defaults. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported as not evaluated. |
 | Rounds, attempts | default 3 rounds, 5 attempts per slice per round. `resources/build/round.md` says why there are two breakers |
-| Auto level | none: every run is unattended and the gate agent answers each gate. `--auto-level`, `--auto`, `--unattended` and `--gate-answers` are retired: accepted, ignored |
-| Models | resolve once: flags, then `.claude/settings.local.json`, then `.claude/settings.json`, then defaults, and pass the result as `--exec-model` / `--eval-model` / `--qa-model`. Exec and eval must be sonnet or above — `init run` refuses a cheaper tier. A model the member's plan does not offer degrades one tier down, and the degrade is said at the L0 gate, never silent. |
+| Auto level | none: every run is unattended. The switches older versions had for it (`--auto-level`, `--auto`, `--unattended` among them) are accepted and ignored |
+| Models | resolve once: flags, then `.claude/settings.local.json`, then `.claude/settings.json`, then defaults, and pass the result as `--exec-model` / `--eval-model` / `--qa-model`. Exec and eval must be sonnet or above — `init run` refuses a cheaper tier. A model the member's plan does not offer degrades one tier down, and the degrade is said in the block of §6, never silent. |
 | Run commands | the build command (`run_cmd`), and the profile's `build_probe` and `launch_probe`. A `mobile` profile with no launch probe has nobody owning the install and launch risk: say so. |
-| Knowledge base | read the loop's rules: with a rule table, `K init run` has compiled them and the launch record's `kb.path` names the file (read its general section now; the gate agent reads a gate's own section); with none, read `shapeup/knowledge-base/building.md` and then `tech-lead.md` (`resources/guidance.md`) if they exist. It may add a question or a check to a gate block and may propose run values (not applied by the loop: the gate agent records that it was proposed, as a question entry). It never answers, skips or reorders a gate. With no file at all, go on: the PO may run `/retro --scan` between runs. |
+| Knowledge base | read the rules about running a feature: with a rule table, `K init run` has compiled them and the launch record's `kb.path` names the file (read its general section); with none, read `shapeup/knowledge-base/building.md` and then `tech-lead.md` (`resources/guidance.md`) if they exist. A rule may add a question or a check, and may propose a run value: do not apply that one, raise it as a question. With no file at all, go on. |
 
 ## 4. Open the run
 
@@ -49,15 +52,14 @@ run` writes the launch record (§7) in the same act as the receipt, so a switch 
 node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" init run --slug <slug> --intake-file <path> [--max-rounds 3] [--attempts 5] [--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] [--parallel-scopes <N>]
 ```
 
-Collect every value in §3 *before* this command, so the record is right the first time; a change the gate agent asks
-for at the first gate re-opens the run with `--force` — nothing has been planned yet.
+Collect every value in §3 *before* this command, so the record is right the first time; a change asked
+for before there is a plan re-opens the run with `--force`: nothing is lost.
 
 **Exit 2 naming a role** means a model is below the floor (`exec` and `eval` must be sonnet or above; `qa` and,
-under `--no-eval`, `eval` are not checked): say which and stop: a failed preflight is the PO's to fix, and is never put to the gate agent. An unknown switch exits 2 too, naming it.
+under `--no-eval`, `eval` are not checked): say which and stop: a failed preflight is the PO's to fix, and is not a question to raise. An unknown switch exits 2 too, naming it.
 
 **Exit 3 means a run is already open, or the worker roster is missing.** For an open run the refusal prints the
-launch record it keeps — the switches typed to *this* call were not applied — and the loop goes on: ask
-`K run next`. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
+launch record it keeps — the switches typed to *this* call were not applied — and that run stands. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
 orders, results and reports to `<run>/archive/`, retires the fence's pointer and writes a fresh record; only the PO asks for it.
 
 **On every host**, check the write fence answers before anything is planned (on Codex and the ChatGPT desktop app put `--host codex` on the command above first: its hooks run there only once the user has reviewed and trusted them, and a hook that
@@ -83,12 +85,12 @@ evaluation: each needs its own database and ports for that.
 | `archetype` | `client-only-game` · `web-service` · `mobile` · `library` · `data-pipeline` |
 | `entry_point` | the composition root each slice's `entry_call_site` is named against. Where some module composes the app, name that one rather than the file the platform happens to start |
 | `build_probe` | asserts the BUILT ARTIFACT covers what the run wrote — a green exit code is not proof the feature compiled when the toolchain compiles only what an entry point reaches |
-| `launch_probe` | installs, starts and asserts the first screen. A `mobile` profile without one is worth saying at L0, because nothing else launches the app |
+| `launch_probe` | installs, starts and asserts the first screen. A `mobile` profile without one is worth saying in §6, because nothing else launches the app |
 | `round_checks` | the commands that judge the whole tree — lint, typecheck, the full suite — as a list. They run once per round, not once per slice, so a case never repeats one: it names its own narrower command. A slow check of one feature is not one of these: the plan marks it. Write it whenever such commands exist |
 | `setup_probe` | write it whenever a check needs something installed that the repository does not carry (a browser the tests drive, a database, a simulator): a command that exits 0 when it is there, e.g. `npx playwright install --dry-run chromium` or the project's own doctor script. `K run setup` runs it once and a failure refuses the run |
 | `serve_cmd`, `ready_probe` | write both whenever the checks talk to a running app: the command that serves it, and one that exits 0 once it answers. `K run warm` then serves it once per round instead of every check starting its own |
 
-The loop runs them itself, once per round before it dispatches the evaluator: a slice's check can be green while its
+They are run once per round, before anything is judged: a slice's check can be green while its
 code never compiles, on any toolchain that compiles only what the entry point reaches, so `build_probe` asserts the
 built artifact. A red step ends the round with no verdict, and its failure is the next round's bug.
 
@@ -96,7 +98,7 @@ Run `K run setup --slug <slug>` once the profile is written: it runs the profile
 
 ## 6. Say what was pinned
 
-Print the block; it goes with the run's first gate, which the loop puts next.
+Print the block.
 
 ```
 ⏸ Intake & Run Config
@@ -112,8 +114,8 @@ Knowledge    : building.md — <N> rules | none
 
 ## 7. The launch record
 
-`.shapeup/<slug>/run-args.json` is what this run was launched with, written by `init run` and read by the loop;
-it is the only place a typed switch survives. The loop reads nothing but the record and the artifacts.
+`.shapeup/<slug>/run-args.json` is what this run was launched with, written by `init run`;
+it is the only place a typed switch survives.
 
 | Switch on `init run` | Field |
 |---|---|
@@ -122,5 +124,3 @@ it is the only place a typed switch survives. The loop reads nothing but the rec
 | `--no-eval` | `noEval` — skips the evaluation; the ship report says so in its first line and never reads as verified; you do not write PASS over a run launched with it |
 | `--no-qa` | `noQa` — skips the QA hunt, and the record says so |
 | `--parallel-scopes N` | `maxParallelScopes` — how many slices build at once (default 4; `1` = sequential) |
-
-Then ask what is next.

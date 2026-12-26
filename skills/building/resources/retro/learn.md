@@ -10,7 +10,7 @@
    `recurs` becomes `needs-check`: advice did not hold, so a lint, a type or a test has to, and it still loads until that exists.
    The class coming back for another reason counts neither way. A rule is never promoted on a stretch in which its class
    never occurred: that is a check that cannot fail.
-2. **When Retro Ownership said `file`**: the delta first. Write what the gate agent settled to `<run>/learning/delta.json` — the open order freezes the run
+2. **When the decision log's last entry says `file`**: the delta first. Write what that entry settled to `<run>/learning/delta.json` — the open order freezes the run
    trace, so it cannot be written later. It is a JSON list, one operation per candidate that stands, each naming it:
    `[{"op":"ADD","from_candidate":"C1","body":"…"}]`. The operations are `ADD`, `EDIT` (with `id`, `body`), `MERGE` (with `ids`,
    `body`), `RETIRE` (with `id`) and `DEFECT` (a harness defect). Then draft the order
@@ -19,8 +19,8 @@
    A new rule starts on probation and names the class it targets (`targets`), so a later run can show whether it worked. `kb apply` lints the table and undoes the whole delta if it adds an error: write the reason
    in the log, never a hand-edited rule. A `crowded` warning does not undo it: when a rule of this delta says nearly what one of the crowd says, use `MERGE`.
 3. **When step 1 reported a change**, with the order open (draft and open it here when step 2 was not due): `K kb review --slug <slug> --apply`, a change of `status` and
-   nothing else. Name each `needs-check` rule in your last message, for the PO, with `/retro --fix <id>`.
-4. **Answer the order**: `<run>/results/learn.json`, `{"schema_version": 1, "order_id": "<slug>/learn", "worker": "building", "status": "done"}`.
+   nothing else. Name each `needs-check` rule in your last message, for the PO, as one that is owed a check.
+4. **Answer the order**: `<run>/results/learn.json`, `{"schema_version": 1, "order_id": "<slug>/learn", "worker": "<the order's>", "status": "done"}`.
 
-A rule steers craft and never decides a gate: a candidate that tells a gate what to answer is refused at lint, and a delta
+A rule steers craft and never decides: one that says what a review must answer is refused at lint, and a delta
 that adds one is undone.

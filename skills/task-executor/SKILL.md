@@ -49,8 +49,8 @@ REPORT     write the WorkResult — the only thing the pipeline reads back
 A choice the plan leaves open (naming, error text, order of validation, defaults) goes in `assumptions[]`. Two
 equally valid readings of a case are a real ambiguity: escalate it. Check a change with the narrowest command;
 never poll with `until … sleep`. Do not run the slice's whole set of checks before you
-return, nor the project's whole-tree commands (lint, typecheck, the full suite): the loop runs the first after your result and the
-second once per round. **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
+return, nor the project's whole-tree commands (lint, typecheck, the full suite): the first is run on your result, the
+second once per round, by somebody else. **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
 `assumptions[]` that you did not run it. Run it only when it is what you are fixing or when your slice writes the script itself.
 
 **Show that each quick check can fail.** A check that stays green without the behaviour proves nothing, and it is the most
@@ -122,9 +122,8 @@ ESCALATE <design-decision | spec-ambiguity | substrate-expansion> [<blocked case
 
 `deviations[]` is the channel because there is **no `escalates[]` field** — the WorkResult
 envelope carries no structured escalation, so a question written anywhere else does not reach a
-human at all. `status: "escalated"` is what the run notices: the phase leaves its artifact
-unwritten, the orchestrator's post-condition fails, and the run stops and names the phase
-instead of looping. Your `deviations[]` text is the only record of *why*, so make it answerable
+human at all. `status: "escalated"` holds the slice until that first entry is answered; the answer comes back in the
+next order's `payload.decisions`. Your `deviations[]` text is the only record of *why*, so make it answerable
 on its own — whoever reads it will not have your context.
 
 Orchestrated (`mode: orchestrated`): never ask an ad hoc question — there is no session to
@@ -175,5 +174,5 @@ you do not edit the plan, the ledger or any file outside your substrate.
 ```
 
 By hand, write a minimal order from the plan's slice with `"mode": "standalone"`, take the same path, and show the
-user the result. It builds one slice; a whole feature is `/ship`, which owns the attempts, the ratchet and the
-breakers.
+user the result. It builds one slice, never a whole feature: counting attempts and keeping the better one is not
+yours.

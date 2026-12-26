@@ -9,7 +9,7 @@
 went wrong as a case and nobody has to remember it.
 
 1. **Read what failed first**: `K plan trace --slug <slug> --round <R-1>` when a judge ran, the round's checks, the
-   launch note, and the gate agent's last entry in the decision log; where it sent findings back, those findings with
+   launch note, and the last entry of `<run>/decision-log.md`; where that sends findings back, those findings with
    their repros. Keep that list: once a case is added, the same trace calls it ungraded too.
 2. **Add a case for each behaviour no case names yet**: a bug filed beyond its case, an earlier scenario this round
    broke, a reason given for going again over a pass, a finding sent back. It goes under the requirement it breaks, with a new id, the

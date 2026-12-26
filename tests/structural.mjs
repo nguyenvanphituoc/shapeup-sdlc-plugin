@@ -53,6 +53,7 @@ const MODULES = [
   "34-kb-score.mjs",
   "35-blueprint.mjs",
   "36-order-drafts.mjs",
+  "37-units.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

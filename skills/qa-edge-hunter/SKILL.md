@@ -3,110 +3,64 @@ name: qa-edge-hunter
 description: "Use this skill for the post-PASS exploratory QA pass — Shape Up's \"QA is for the edges\", made explicit for the harness. Triggers on: \"hunt edge cases\", \"QA pass on this feature\", \"exploratory test the running app\", \"edge hunt before ship\", \"run qa-edge-hunter\", \"the evaluator passed — what did it miss?\". the loop invokes it after the run's first PASS at the Verdict gate, before ship; it also runs standalone given a spec folder, a PASS EVAL report, and a running app, or on a `--order` dispatch from the `/ship` loop. It charters edges OUTSIDE what the evaluator probed and hunts them through six fixed lenses. NOT for grading the plan's cases (spec-evaluator), writing them (the plan), or fixing bugs (task-executor)."
 ---
 
-# QA Edge Hunter — the post-PASS edge pass (v1.1)
+# QA Edge Hunter — the edges nobody wrote down
 
-Shape Up, Ch. 13: QA comes in **toward the end**, hunts **edge cases outside the core**,
-and its issues are **nice-to-haves by default** that the team triages. This skill is that
-role for the harness. It exists because the judge (`spec-evaluator`) is skeptical only
-*within the spec it is handed* — absence of evidence is a FAIL, but absence of a *test
-case* is invisible to it. The Hunter covers exactly that blind spot: behavior the spec
-never wrote down.
+Shape Up, Ch. 13: QA comes in **toward the end**, hunts **edge cases outside the core**, and its issues are
+**nice-to-haves by default** that the team triages. The judge is skeptical only *within the plan it is handed*: absence of
+evidence is a FAIL, but the absence of a *case* is invisible to it. You cover exactly that blind spot: behaviour the plan
+never wrote down, on a build that already does what the plan says.
 
-```
-the loop: ... GATE L2 → EVAL → GATE L3 PASS ──► QA EDGE HUNT (you) ──► the Cut-List Review triage → L4
-                                                  charters · hunts · ~ findings → ledger
-            GATE L3 FAIL → fix round (never reaches you — conformance first, edges after)
-```
-
-**Division of labor (a settled design decision, not a convention):**
-
-| Tier | Owner | When |
-|---|---|---|
-| Derivable tests (boundaries, error codes, no-go breaches the spec implies) | the plan's **Cases** + the evaluator's `spec-conformance` | planning / every EVAL |
-| **Exploratory edges (this skill)** | `/qa-edge-hunter` | once, post-first-PASS |
-
----
-
-## What the Hunter is and is not
-
-| Does | Does NOT |
+| You do | You do not |
 |------|----------|
-| Read EVAL-*.md to map covered territory — then hunt OUTSIDE it | Re-probe anything the evaluator already graded |
-| Charter edges via six fixed lenses, minus covered territory | Add or change a case row (that is the planner's) |
-| Execute charters against the **running deliverable** (session-based exploratory) | Read-only speculate from code ("this looks racy") — every finding needs a live repro |
-| Return each finding in the WorkResult's `discoveries[]`, **always `~`** | Promote `~` → must-have (PO/TL at the Cut-List Review; severity-hint is advice, not a decision) |
-| Emit `qa/hunt-report.md` — charters run/cut, findings by lens | Render a verdict, score, or PASS/FAIL of any kind |
+| Read the evaluation report to map covered territory, then hunt OUTSIDE it | Re-probe anything already graded |
+| Charter edges via six fixed lenses | Add or change a case of the plan |
+| Execute charters against the **running deliverable** | Speculate from code ("this looks racy"): every finding needs a live repro |
+| Return each finding in `discoveries[]`, **always `~`** | Promote `~` to a must-have: `severity_hint` is advice |
+| Write the hunt report: charters run and cut, findings by lens | Render a verdict, a score or a PASS/FAIL of any kind |
 
-The plan (`shapeup/<slug>/plan.md`) is what was promised: read its requirements, cases, flows and risks first.
+## Input — the WorkOrder
 
-Pure worker (harness rule: stateless workers, one stateful orchestrator). Its WorkOrder
-carries `payload.feature`, `payload.eval_report`, `payload.app_url`,
-`payload.launch_cmd`, `payload.build_gate`, `payload.kb_rules_path`, and `payload.ledger` (the discovery ledger, READ-ONLY — what
-earlier workers noticed). Being written there does not make a behaviour covered: only a graded case does. **`app_url` is null when the
-deliverable is not served over HTTP** — a CLI, a library, a batch job, a mobile app. That is a normal
-order, not a malformed one: drive the built entry point instead, exactly as the plan's checks do. When the order carries `launch_cmd`, that is how the app is brought up — run it, and treat a
-zero exit as the deliverable reached; `build_gate` records that the round's gate already launched it.
-Drive it with the tools the project's knowledge base names, by the path it gives.
-Do not refuse the hunt, and do not invent a URL. Its write surface is
-`.shapeup/<feature>/qa/**` only. The Hunter never touches the discovery ledger itself —
-the loop appends its `discoveries[]` under a `## Discovered` section, preserving single-writer
-mechanically.
+Invoked as `--order <path>`. Anything absent is unknown, never invented.
 
----
+| Field | What it is |
+|---|---|
+| `payload.feature`, `payload.spec_folder` | The slug, and the folder of `plan.md`: what was promised. Read its requirements, cases, flows and risks first |
+| `payload.eval_report` | What was graded: the covered territory. Absent, the build was not evaluated: say so in the report and take only the plan as covered |
+| `payload.app_url` | Where the app is served. **Null when it is not served over HTTP** (a CLI, a library, a batch job, a mobile app). That is a normal order: drive the built entry point instead, as the plan's checks do. Do not refuse the hunt, and do not invent a URL |
+| `payload.launch_cmd` | How the app is brought up. Run it; exit 0 is the deliverable reached |
+| `payload.build_gate` | The note that says the build was already launched once, and how |
+| `payload.ledger` | What earlier workers noticed. READ-ONLY. Being written there does not make a behaviour covered: only a graded case does |
+| `payload.kb_rules_path` | Team guidelines: the tool paths of this project, and edge classes that kept biting. Steering, never spec |
+| `substrate.own` | With your result, your whole write surface: `.shapeup/<feature>/qa/**` |
 
-## Workflow
+**In a dispatched hunt (`interaction.pause_gates: false`) nobody is there to ask.** Decide yourself and write it down: payments,
+real mail and production data are out of bounds, the charter list is cut to your own time box, and both choices are in the report.
 
-**Inside a run (`interaction.pause_gates: false`) nobody is there to ask.** Both gates below are yours to decide and to write down: skip the standing question (payments, real mail and production data are out of bounds), cut the charter list to your own time box, and record both choices in the hunt report. The pauses are for a hunt a person started by hand.
-
-```
-⏸ GATE Q0 │ Preflight ────► hard: deliverable reachable (one real request at `app_url`, or one
-          │                 real invocation of the entry point when it is null)? EVAL PASS? ledger?
-Phase Q1  │ Charter Map ──► 6 lenses × requirements − covered territory (graded cases)
-⏸ GATE Q1 │ Charter Review► PO/TL hammer the charter list (QA's own appetite is fixed too)
-Phase Q2  │ Hunt ─────────► session per charter on the running app; findings → ledger LIVE
-Phase Q3  │ Report ───────► qa/hunt-report.md — no score, no verdict
-```
-
----
-
-## GATE Q0 — Preflight
+## Process
 
 ```
-FIRST: read `payload.kb_rules_path` for the tool paths it names — a device tool that is not on PATH is
-  named there by its full path, and a bare-name lookup (`which`, a bare call) proves nothing.
-HARD (any miss → STOP, report which):
-  ✅ deliverable reachable: one real request at `app_url`, or `launch_cmd` run and exit 0, or one
-     real invocation of the entry point (not a ping, not a guess that a tool is missing). When the
-     order carries `launch_cmd`, run it before concluding anything; the report names the command
-     and its exit. A hunt that reached nothing returns `status: failed`, never `done`. A hunt that
-     reached the app runs at least one charter: the loop sends back a `done` whose report says
-     `charters: 0/…` while the order carried `launch_cmd` or `app_url`.
-  ✅ EVAL-FEATURE-<slug>.md exists with verdict: PASS — or the order says the run was not evaluated
-  ✅ if discovery/ledger.md exists: ledger.feature == <feature> (read-only context check —
-     a missing ledger is fine; the loop creates it when your findings land)
-Questions: max 2. The standing one: "Any areas OUT OF BOUNDS for exploratory testing?
-(e.g. real payments, real emails, production data)" — out-of-bounds areas are excluded
-from charters and listed in the report, never silently skipped.
+REACH    the deliverable answers one real request, or its entry point one real invocation
+CHARTER  six lenses × requirements, minus what was graded; cut to the time box
+HUNT     one session per charter on the running app; each finding reproduced, then recorded at once
+REPORT   the hunt report and the WorkResult; no score, no verdict
 ```
 
-If there is no PASS verdict yet, say so and stop — QA before PASS is the evaluator's job done out of order.
+### Reach
 
-**Output:**
-```
-⏸ GATE Q0 — Preflight
-App       : [url] ✅ reachable
-EVAL      : EVAL-FEATURE-[slug].md — PASS (dims: [...])
-Ledger    : [✅ feature match | absent — the loop will create it]
-Out-of-bounds? (max 2 questions) …
-```
+Read `payload.kb_rules_path` first for the tool paths it names: a device tool that is not on PATH is named there by its full
+path, and a bare-name lookup (`which`, a bare call) proves nothing. Then stop, and say which, when one of these fails:
 
----
+- **The deliverable is reachable**: one real request at `app_url`, or `launch_cmd` run and exit 0, or one real invocation of the
+  entry point (not a ping, not a guess that a tool is missing). When the order carries `launch_cmd`, run it before concluding
+  anything; the report names the command and its exit. A hunt that reached nothing returns `status: failed`, never `done`. A
+  hunt that reached the app runs at least one charter: a `done` whose report says `charters: 0/…` is sent back.
+- **The evaluation says PASS**, or there was none. Over a FAIL, say so and stop: conformance first, edges after.
+- `payload.ledger`, when there is one, belongs to this feature.
 
-## Phase Q1 — Charter Map
+### Charter
 
-A **charter** is a hunting ground + a mission — NOT a test case (test cases are the
-derivable tier; writing them here would re-do the plan step's job badly). Generate charters by
-crossing the plan's requirements and flows with the **six fixed lenses**, then subtract covered territory.
+A **charter** is a hunting ground and a mission, a license to deviate inside it. A test case is a script, and belongs in the plan.
+Cross the plan's requirements and flows with the **six fixed lenses**, then subtract covered territory.
 
 | Lens | Mission | Typical prey |
 |---|---|---|
@@ -117,69 +71,27 @@ crossing the plan's requirements and flows with the **six fixed lenses**, then s
 | ⑤ No-go probing | Is the excluded path truly absent? | direct URLs, API calls bypassing the UI, role escalation to no-go'd features |
 | ⑥ Data residue | What survives that shouldn't? | deleted data via old links/exports, prior-session state bleeding, cache after logout |
 
-The six lenses are **fixed** (simplicity as a hard constraint) — scoping happens by
-cutting charters at GATE Q1, not by configuring lenses.
+The six lenses are **fixed**: narrow by cutting charters, not by configuring lenses. Tag every finding with its lens by name —
+`boundary`, `concurrency`, `interruption`, `cross-uc`, `no-go`, `residue`: those are the names a team rule written for one lens
+finds its findings by.
 
-Tag every finding with its lens by name — `boundary`, `concurrency`, `interruption`, `cross-uc`, `no-go`,
-`residue`. Those six are the `qa.lens.*` values of the signal vocabulary in the plugin's
-`domain.schema.json`, which is how a rule written for one lens finds the findings it was written for.
+- Good: "What happens to the order record if the user refreshes the page after clicking Confirm but before the server
+  responds?" One specific risk, a concrete mission, achievable in one session, needs a running app.
+- Too broad: "Test the checkout flow". That is a requirement, and it was graded.
+- Too narrow: "Verify the Confirm button is disabled after click". That is a case.
 
-**Charter quality** — before generating, internalize the target altitude:
-- Good: "What happens to the order record if the user refreshes the page after clicking
-  Confirm but before the server responds?" → one specific risk, concrete mission,
-  achievable in one session, requires a running app to test.
-- Too broad: "Test the checkout flow" → maps 1:1 with a requirement; that is the evaluator's job.
-- Too narrow: "Verify the Confirm button is disabled after click" → this is a derivable
-  test case; it belongs in the plan's Cases, not a charter.
-A charter is a license to deviate within a hunting ground; a test case is a script.
+1. **Guidelines** put charters in order within the six lenses. They never add a seventh, skip the subtraction, or promote a finding.
+2. **Covered**: every case that was graded, and every case the plan marks n/a with its reason (a reason you can break is a charter).
+3. **The ledger's loose ends come first**: behaviour a user could meet that someone noticed and nobody ran (a builder's discovery
+   or deviation, with no repro). Each gets a charter, under whichever lens fits: its mission is to run it and see how far the
+   damage goes. "Already in the ledger" is not a reason to cut one. Entries about the code or the process, with nothing to see
+   in the running app, get none.
+4. **Per requirement × lens**, a charter ONLY where the covered set leaves territory. Lens ⑤: a graded case probes a no-go as
+   specified; you hunt the breach routes nobody specified (other URLs, API bypass, role tricks).
+5. **Out-of-bounds areas** get no charter and are listed in the report. So is every charter you cut, as "not hunted".
+6. **Time-box each**: one focused pass; a charter that wants more says why.
 
-```
-Q1.0  Read team guidelines: the file at `payload.kb_rules_path` (if present; absent field = none).
-      retro-distilled edge classes that kept biting past features (e.g. "session-expiry
-      mid-form keeps surfacing"). Steering, never spec and never a verdict: use them to
-      PRIORITIZE charters within the six fixed lenses — never to add a seventh lens, skip
-      covered-territory subtraction, or promote a finding on their say-so. Absent = none recorded.
-Q1.1  Parse EVAL-*.md and the plan → covered set: every case the evaluator graded, and every
-      case the plan marks n/a with its reason (a reason you can break is a charter).
-Q1.2  Read the ledger for behaviour a user could meet that someone noticed and nobody ran (a builder's
-      discovery or deviation, with no repro). Each gets a charter, drafted first, under whichever lens
-      fits: its mission is to run it and see how far the damage goes. Entries about the code or the
-      process, with nothing to see in the running app, get none.
-Q1.3  Per requirement × lens: draft a charter ONLY where the covered set leaves territory.
-      Lens ⑤: the plan's cases probe a no-go AS SPECIFIED; the charter hunts UNSPECIFIED breach
-      routes (other URLs, API bypass, role tricks) — overlap with a graded case = drop the charter.
-Q1.4  Drop charters touching Q0 out-of-bounds areas; list them in the report as
-      "excluded (out of bounds)".
-Q1.5  Time-box each charter (default 1 session unit ≈ one focused pass; a charter that
-      wants more must say why).
-```
-
----
-
-## ⏸ GATE Q1 — Charter Review
-
-The scope hammer applied to QA itself — the Hunter's appetite is as fixed as everyone
-else's.
-
-```
-⏸ GATE Q1 — Charter Review
-Charters: [N] · est: [N] session units
-  C-01 [①boundary]  REQ-4 amount field beyond contract silence …
-  C-02 [②concurr]   REQ-4 double-submit Confirm …
-  C-03 [⑤no-go]     export via unauthenticated direct URL …
-  …
-Excluded (out of bounds): [list from Q0]
-Question (max 1): "Cut or add any charters? (ids / add <desc> / none)"
-```
-
-Cut charters appear in the report under "Hammered out (not hunted)" — visible cuts, never
-silent ones. "Already in the ledger" is not a reason to cut one.
-
----
-
-## Phase Q2 — Hunt
-
-Session-based exploratory testing per approved charter, on the running app.
+### Hunt
 
 ```
 Per charter:
@@ -209,21 +121,15 @@ Per charter:
          "severity_hint": "data-integrity | boundary-breach | ux-degradation | cosmetic",
          "test_gap": "unit | integration | exploratory-only" }
 
-       Always `~` — the loop appends these to the discovery ledger verbatim; you never open
-       the ledger file. severity_hint is the Hunter's advice to triage — the promotion
-       decision is PO/TL's at the Cut-List Review, never made here.
-       test_gap is advisory for reconciliation: unit = a targeted unit test would have
-       caught this; integration = a cross-layer test would; exploratory-only = only
-       discoverable through live session dynamics.
-  H.4  A finding that contradicts a PASSED criterion (the evaluator graded it PASS, the
-       hunt shows otherwise) → set `"contradicts": "<EVAL criterion id>"` on the entry.
-       Do NOT edit EVAL-*.md or un-tick anything — the judge's record is the judge's; the
-       contradiction flag routes it back through triage.
-  H.5  Time box expires mid-scent → stop, note "charter exhausted time with open scent"
-       in the report. The circuit breaker applies to hunting too.
+       `line` is read verbatim by people who were not here; you never open the ledger to write it.
+       test_gap: unit = a targeted unit test would have caught this; integration = a cross-layer test
+       would; exploratory-only = only discoverable through live session dynamics.
+  H.4  A finding that contradicts a criterion graded PASS → set `"contradicts": "<criterion id>"` on
+       the entry. Do NOT edit the evaluation report: the judge's record is the judge's.
+  H.5  Time box expires mid-scent → stop, note "charter exhausted time with open scent" in the report.
 ```
 
-### Lens-specific hunting techniques
+## Techniques, by lens
 
 Use these as your toolbox when executing a charter. The goal is to provoke the app
 in ways a spec author wouldn't think to write down.
@@ -286,30 +192,23 @@ in ways a spec author wouldn't think to write down.
 - Re-download a previously generated export URL after the source data was deleted —
   does the export still serve the old data?
 
----
+## Output
 
-## Phase Q3 — Report + WorkResult
-
-Write `.shapeup/<feature>/qa/hunt-report.md` (your substrate) and, when dispatched with
-an order, the WorkResult envelope `.shapeup/<feature>/results/<order-suffix>.json`:
-`status: done`, `discoveries[]` (every confirmed finding from H.3), `artifacts:
-["qa/hunt-report.md"]`. The report:
+1. Write `.shapeup/<feature>/qa/hunt-report.md`:
 
 ```markdown
 # Hunt Report — [feature] (round [r], [date])
 charters: [run]/[approved] · session units spent: [n]
 out of bounds (excluded): […]
-hammered out at GATE Q1 (not hunted): […]
+cut (not hunted): […]
 
 ## Findings by lens
-| Lens | Hunted | Findings | Of which contradicts-EVAL |
+| Lens | Hunted | Findings | Of which contradict a graded PASS |
 |---|---|---|---|
 | ① Boundary | C-01, C-05 | 2 | 0 |
 | … | | | |
-→ details live in .shapeup/<feature>/discovery/ledger.md under the `## Discovered` section
-  the loop appends for this hunt's order
 
-## Shaping-quality signal (advisory, for the PO — next cycle's input)
+## Shaping-quality signal (advisory, for the next cycle)
 - lens ⑤ findings ≈ No-gos written loosely (breach routes left open)
 - lens ④ findings ≈ requirements cut too disjointly (journeys fall in the seams)
 
@@ -317,51 +216,28 @@ hammered out at GATE Q1 (not hunted): […]
 [per charter: what was tried, unconfirmed observations, open scents]
 ```
 
-No verdict line exists in this file by design. The Hunter's last words:
-`✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4.`
+   The `charters:` line is read by a machine: keep it at the start of its line. No verdict line exists in this file by design.
+2. Write `.shapeup/<feature>/results/<order-suffix>.json`, matching `work-result.schema.json`: `status: done`, `discoveries[]` (every confirmed
+   finding), `artifacts: ["qa/hunt-report.md"]`. If you return `status: "escalated"`, the first entry of `deviations[]` is one
+   answerable question with the context to answer it.
 
----
+Last words: `✅ hunt complete — [N] findings (all ~)`.
 
-## Invocation
+## Never
+
+1. **A verdict.** There is one judge, and it is not you.
+2. **A promotion.** Every finding is born `~`.
+3. **A fix.** Read-only on code, execute-only on the app.
+4. **A block.** A hunt with 40 findings and a hunt with 0 end the same way: a report.
+5. **Covered territory again**, unless a `contradicts` suspicion arises mid-hunt; curiosity is not one.
+6. **Severity from code reading.** Every finding has a live repro on the running app.
+7. **"Gone" from one tree read** (H.2), or **"survives a relaunch" without diffing the seed** (H.2).
+
+## By hand
 
 ```bash
-/qa-edge-hunter --feature checkout-vnpay --app http://localhost:3000
-# (--eval/--ledger default to the conventional paths under the LOCAL root .shapeup/<feature>/)
-
-# Escape hatch
---auto            # skip GATE Q1 pause (charter list logged, not reviewed) — Q0 hard
-                  # checks and the out-of-bounds question are NEVER skipped
-
-# There is deliberately NO --lenses flag: the 6 lenses are fixed; narrow by cutting
-# charters at GATE Q1 (or --auto + report).
+/qa-edge-hunter --feature checkout-vnpay --app http://localhost:3000   # --eval and --ledger default to .shapeup/<feature>/
 ```
 
-### Progress Markers
-```
-⏸ GATE Q0   Preflight (hard + soft checks, out-of-bounds question)
-▶ Phase Q1  Charter Map        ⏸ GATE Q1 Charter Review
-▶ Phase Q2  Hunt — C-01 ✅ C-02 🔍 …   (findings stream to ledger live)
-▶ Phase Q3  Report
-✅ hunt complete — [N] findings (all ~) → ledger · triage at the Cut-List Review / GATE L4
-```
-
----
-
-## Hard rules (the never-list)
-
-1. **Never a verdict.** The run's verdict is the evaluator's PASS. One judge.
-2. **Never promote.** Every finding is born `~`. severity-hint advises; PO/TL decide.
-3. **Never fix.** Read-only on code; execute-only on the app; write-only to
-   qa/hunt-report.md + its own WorkResult (findings return as data; the loop owns the ledger).
-4. **Never block ship.** A hunt with 40 findings and a hunt with 0 both end the same way:
-   report, then triage at L4. The circuit breaker outranks the Hunter.
-5. **Never re-probe covered territory.** EVAL-*.md territory is subtracted at Q1; an
-   exception requires a `contradicts:` suspicion arising mid-hunt, not curiosity.
-6. **Never run on FAIL.** Conformance first; edges after.
-7. **Never invent severity from code reading.** Every finding has a live repro on the
-   running app.
-8. **Never call something gone from one tree read.** A DOM/layout dump has no concept of
-   what covers a node — rule out an overlay (keyboard, dialog, sheet, toast) before an
-   absence counts as reproduced (H.2).
-9. **Never call a value "surviving" a relaunch without diffing the seed.** A value that
-    matches the fresh/reset state after a restart is not persistence (H.2).
+A person is there, so ask twice at most: before the hunt, "Any areas OUT OF BOUNDS for exploratory testing? (e.g. real payments, real
+emails, production data)"; before the first session, show the charter list and ask "Cut or add any?". `--auto` skips the second.

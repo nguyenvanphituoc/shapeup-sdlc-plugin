@@ -1,18 +1,15 @@
-# Intake — the language gate
+# Language — an English copy of a pitch that is not in English
 
 | Contract | |
 |---|---|
 | Order | `none` |
 | Done when | every queued file has its `<name>.en.md` and the residual scan is clean; under `--check`, the detection is printed and nothing is written |
 
-## 2. Language check — the harness is English end to end
-
 The planner, the doers and the judge all assume English and fail hard on anything else, so this is the one
 place a non-English intake is made English: **faithfully, once, by you, in this context** — no sub-agent. It
 normalises language and nothing else: it never plans, builds or judges, never summarises, adds or drops a
-requirement, and never translates harness *output* back into the PO's language. `/ship intake <path>…` (the
-`intake` sub-command) runs just this step over named files, and with `--check` stops after the detection and
-writes nothing.
+requirement, and never translates harness *output* back into the PO's language. With `--check` it stops after
+the detection and writes nothing.
 
 **Detect.** For the pitch **and** its breadboard, sample headings and body prose (ignore code, identifiers and
 URLs): `English` → used as it is, no `.en.md` written (idempotent, so a re-run and `--check` are safe and
@@ -23,11 +20,11 @@ concepts to the planner. Load the feature's `shapeup/<slug>/shaping/glossary.md`
 the base map; extract domain nouns, actor names, status/enum values, screen names and feature jargon with a
 proposed English term each; mark the do-not-translate tokens (proper nouns, brand and product names, code
 identifiers, API names, env vars, file paths), which pass through verbatim. **An ambiguous term (one source
-word, several valid English terms) is put to the gate agent as a question** — a wrong canonical term cascades
-into every document and every round. It picks the term; the glossary marks it `assumed`, and its entry says review first.
+word, several valid English terms) is raised as a question** — a wrong canonical term cascades
+into every document and every round. The glossary marks the term chosen `assumed`.
 
 **Translate.** Write `<name>.en.md` beside its source — under `shapeup/<slug>/shaping/` when the source lives
-there; the **original is never overwritten**. This is the committed tier, and the loop is its writer. Prose
+there; the **original is never overwritten**. This is the committed tier, and you are its writer. Prose
 becomes English with the glossary applied to every domain term; everything a machine parses stays byte
 identical, and structure stays 1:1 — same headings, table rows, list items, order. What is kept and what is
 translated, the glossary protocol and the verification scan are in `resources/intake/preservation.md`; read it

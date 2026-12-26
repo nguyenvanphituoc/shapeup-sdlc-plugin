@@ -5,7 +5,7 @@
 | Order | `none` |
 | Done when | each rule the PO chose is `enforced` by a command the kernel saw catch the old mistake, or the PO said to leave it, and the report of step 5 is printed |
 
-`/retro --fix [rule id]` runs **outside** a run, with a PO present. A rule marked `needs-check` was loaded and its failure
+This runs **outside** a run, with a PO present, on the rule they named or on one they choose. A rule marked `needs-check` was loaded and its failure
 came back all the same: saying it again, louder, changes nothing. Something in the project has to refuse the mistake.
 This is the one part of the retro that edits the project, so nothing is written before the PO agrees to that change.
 

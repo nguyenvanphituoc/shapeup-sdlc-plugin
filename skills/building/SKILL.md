@@ -58,7 +58,7 @@ the answer to its `note` path.
 
 ## Rules
 
-1. **Look it up; if no file answers, ask the gate agent.** Never a person, and never your own guess.
+1. **Look it up; if no file answers, ask the gate agent.** So too for a question an activity raises. Never a person, and never your own guess.
 2. **Simplest first.** The smallest change that satisfies the pitch. Never touch what already works.
 3. **A claim names its file.** Every "done", "green" or "shipped" cites the file or kernel output it came from.
 4. **While work is out, the tree is the workers'.** You edit no project file then.
@@ -68,7 +68,7 @@ the answer to its `note` path.
 `/ship` with none runs the whole loop. A sub-command does one activity of it:
 `plan` — the loop until the plan is reviewed, then stop; `stop` — the census over the run in hand (`resources/ship/census.md`), then its gate;
 `status` — `K run status --slug <slug>`: the head of the decision log, the gates crossed and by whom, and `<run>/override.md` if a person left one (the run never waits for it);
-`retro` (`/retro`, `/retro --scan`, `/retro --research <stack>`) — `resources/retro/retro.md`, one file for all three; `/retro --fix [rule id]` — `resources/retro/fix.md`; `/retro --score` — `resources/retro/score.md`;
+`retro` — gather the candidate rules (`/retro <feedback>` — `resources/retro/from-feedback.md`; `--scan` — `resources/retro/from-scan.md`; `--research <stack>` — `resources/retro/from-research.md`), then file them, `resources/retro/file-rules.md`; `/retro --fix [rule id]` — `resources/retro/fix.md`; `/retro --score` — `resources/retro/score.md`;
 `intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
 
 ## More
