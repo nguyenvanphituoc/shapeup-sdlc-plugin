@@ -42,7 +42,7 @@ case and does not rely on somebody remembering it.
 |---|---|---|
 | Plan | written, then reviewed | the cases the last round showed were missing; no second review |
 | Input | every slice of the plan | the bugs the last verdict filed, plus every criterion it graded FAIL |
-| Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
+| Builds | every slice, released as its dependencies settle | the slices those bugs and criteria are addressed to, less the green ones the feedback note leaves alone |
 | Passing areas | n/a | never touched |
 
 **Evaluation fires once per round.** It is never called per slice, inside the build, or over a partly built round, and

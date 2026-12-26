@@ -13,7 +13,7 @@ import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS, VALID_BY_GATE } from "./workflow.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
-import { runTrials, runGates, lastVerdict } from "./state.mjs";
+import { readJson, runTrials, runGates, lastVerdict } from "./state.mjs";
 
 export { GATE_IDS, VALID_BY_GATE };
 
@@ -57,8 +57,6 @@ export function chartersRun(text) {
   const m = String(text ?? "").match(/^charters:\s*(\d+)/m);
   return m ? Number(m[1]) : null;
 }
-
-const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 
 /**
  * Why a run that owes a QA hunt cannot ship, or null when it owes none or paid it.

@@ -18,4 +18,7 @@ went wrong as a case and nobody has to remember it.
 3. **Name a check the slice already runs** where the test belongs in that file. A new command changes what the score is
    counted against, so that attempt is kept whatever it scores.
 4. `K plan check --slug <slug>` exits 0. The plan is not reviewed again.
-5. Write the list of step 1, each entry with the case that now covers it, to `<run>/feedback/r<R>.md`.
+5. Write the list of step 1, each entry with the case that now covers it, to `<run>/feedback/r<R>.md`. Its first line says which
+   slices have to change: `rebuild: S2, S4`. Leave out a green slice the failure is not in: a lint error in another slice's
+   file, a case that failed because its own row in the plan named the wrong file. `rebuild: none` when no code has to change.
+   When you cannot tell, leave the line out: every slice the failure could be in is then built again.

@@ -159,6 +159,21 @@ export async function run(ctx) {
     check(q.next().step === "round-close", "and the round closes");
   } catch (e) { fail(`the run stopped: ${e.message}`); } finally { q.done(); }
 
+  section("run next — after a red round, only what has to change is built again");
+  for (const [line, built, held] of [["rebuild: S2", "S2", true], ["rebuild: none", "", true], ["no line", "S1,S2", false], ["rebuild: S9", "S1,S2", false]]) {
+    const g = project(ROOT, { shape: "two", profile: "---\nround_checks: [test -f lint-ok]\n---\n", init: ["--max-rounds", "2"], answers: { L2: ["proceed"], L3: ["loop", "pass"] } });
+    try {
+      const feed = g.act.feedback, seen = new Set();
+      g.act.feedback = (n) => { feed(n); put(g.cwd, "lint-ok", "x"); put(g.cwd, `.shapeup/w/${n.output}`, `${line}\nlint was red in b.mjs\n`); };
+      await g.drive({ until: (n) => { if (n.step === "build" && n.round === 2) [...n.dispatch.map((d) => d.slice), ...n.waiting].forEach((x) => seen.add(x)); return n.step === "round-close" && n.round === 2; } });
+      check([...seen].sort().join() === built, `"${line}" builds ${built || "nothing"} (${[...seen].join()})`);
+      const auto = g.K("gate", "--resolve", "L2", "--auto", "--slug", "w", "--round", "2");
+      check(!held || (auto.status === 4 && /left as it is/.test(auto.out.reason)), "and the kernel does not close the round over a slice the note left alone");
+      const judged = g.K("order", "draft", "--slug", "w", "--step", "evaluate").out.orders[0];
+      check(json(join(g.cwd, judged.order)).payload.t0_artifacts.length === 2, "the judge is still handed every slice");
+    } catch (e) { fail(`"${line}" stopped: ${e.message}`); } finally { g.done(); }
+  }
+
   section("run next — a build that does not launch is not judged");
   const l = project(ROOT, { init: ["--max-rounds", "2"], answers: { L3: ["loop", "pass"] } });
   try {

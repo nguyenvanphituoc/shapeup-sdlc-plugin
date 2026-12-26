@@ -18,10 +18,9 @@ import { readJson, readText, planText, runGates, runTrials, buildState, onceARou
 
 export { BLUEPRINT, stepsOf };
 
-const mtime = (p) => { try { return statSync(p).mtimeMs; } catch { return null; } };
 const at = (row) => Date.parse(row?.at ?? "") || 0;
 /** Whether a file is missing or was written before the row it has to answer. */
-const staleSince = (path, row) => { const m = mtime(path); return m === null || m < at(row); };
+const staleSince = (path, row) => { try { return statSync(path).mtimeMs < at(row); } catch { return true; } };
 /** The answers after which a run only has its ending left. */
 const STOPS = ["abort", "hold"];
 
@@ -74,7 +73,7 @@ export function facts(cwd, slug, { escalate = false } = {}) {
       const order = readJson(join(ordersDir(cwd, slug), `${stem}.json`));
       return !order ? "none" : isOpened(order) ? "in-flight" : "draft";
     },
-    answered: (stem) => { const r = readJson(join(resultsDir(cwd, slug), `${stem}.json`)); return !!r && r.status !== "abandoned"; },
+    answered(stem) { return this.dispatch(stem) === "answered"; },
     get build() { return (this._build ??= { v: withRepairs(this, buildState(cwd, slug, round)) }).v; },
     get checks() {
       if (!onceARound(cwd, slug).length) return "none";
@@ -115,13 +114,11 @@ export const fill = (f, templates, scope = {}) => templates.flatMap((t) => [...t
   return v === null || v === undefined ? [] : [v].flat().flatMap((x) => made.map((m) => m.replaceAll(tag, String(x))));
 }, [t]));
 
-const crossed = (f, step) => !!f.last(step.gate);
 const crossedInRound = (f, gate) => f.gates.some((r) => r.gate === gate && (r.round ?? 1) === f.round);
 /** Whether round R's build is behind the run: closed, or judged without a close, which going back would only misdate. */
 const buildClosed = (f) => crossedInRound(f, "L2") || crossedInRound(f, "L3");
 const sinceVerdict = (f, gate) => { const g = f.gates; const v = g.findLastIndex((r) => r.gate === "L3"); return g.some((r, i) => i > v && r.gate === gate); };
 const passed = (f) => ["pass", "not-evaluated"].includes(f.verdict?.verdict);
-const feedbackFile = (f) => f.local("feedback", `r${f.round}.md`);
 /** The loop's own build and launch of the round, on the first line of its note: `green`, `red`, or null when there is none. */
 const launched = (f) => { const t = readText(f.local("build", `r${f.round}.md`)); return t === null ? null : /^\W*red\b/i.test(t) ? "red" : "green"; };
 const roundHasOrder = (f) => { try { return readdirSync(ordersDir(f.cwd, f.slug)).some((n) => new RegExp(`-r${f.round}-a\\d+\\.json$`).test(n)); } catch { return false; } };
@@ -133,11 +130,11 @@ export const PREDICATES = {
   // Opened is the receipt and the profile: the commands every later check runs are read from it.
   "run-not-open": (f) => !f.receipt || (!f.gates.length && !existsSync(projectProfile(f.cwd, f.slug))),
   "run-stopped": (f) => f.escalate || f.gates.some((r) => STOPS.includes(r.decision) && f.last(r.gate) === r),
-  "gate-open": (f, s) => !crossed(f, s),
+  "gate-open": (f, s) => !f.last(s.gate),
   "gate-open-since-verdict": (f, s) => !sinceVerdict(f, s.gate),
   "round-gate-open": (f, s) => !crossedInRound(f, s.gate) && !crossedInRound(f, "L3"),
   "plan-missing": (f) => planText(f.cwd, f.slug) === null,
-  "feedback-owed": (f) => f.round > 1 && !existsSync(feedbackFile(f)) && !roundHasOrder(f) && !buildClosed(f),
+  "feedback-owed": (f) => f.round > 1 && !existsSync(f.local("feedback", `r${f.round}.md`)) && !roundHasOrder(f) && !buildClosed(f),
   // A round whose build is closed is never reopened from here: what fails after it belongs to the next round.
   "slices-open": (f) => !buildClosed(f) && (f.build?.ready.length > 0 || f.build?.escalated.length > 0),
   "round-checks-unrun": (f) => !buildClosed(f) && f.checks === "unrun",
