@@ -24,6 +24,9 @@ against a fixture, or validates a shipped file against the thing it names; none 
 | `12-layers`, `13-core-profile` | the kernel core imports nothing above it; refusal strings match their golden file; the core runs under another profile |
 | `14`–`17`, `24` | the host seam, the installer's steps, and the Codex adapter, install and plugin |
 | `18`–`23` | the knowledge base: rule format, selection, signals, learning, probation, kernel-run checks |
+| `35-blueprint`, `36-order-drafts` | the workflow as data is sound, a run driven by `run next` alone reaches its ending on every path, and the kernel drafts each order from the files |
+| `37-units` | no unit names a gate, a phase, the loop or another skill; each has one output and touches only declared files |
+| `38-one-source` | the diagram and the gate table are the blueprint's; no skill names a gate; a renamed gate and an added step run with no skill edited |
 | `25`–`28` | the one workflow, `plan check`, what a gate accepts as evidence, and what a run may not do over weak evidence |
 
 The runner holds a floor on the check count. A new check lands in the module that owns what it executes.

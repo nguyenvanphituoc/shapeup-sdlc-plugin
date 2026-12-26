@@ -17,7 +17,7 @@ const unpassed = (cwd, slug) => {
   return last ? `the last verdict is ${last.verdict ?? last.decision}, not a pass: what happens to it is a decision` : "no verdict has been recorded for this run";
 };
 
-const ANSWERS = {
+export const ANSWERS = {
   // Plan Review: the plan is well formed and no risk is left open.
   L1: (cwd, slug) => {
     const md = planText(cwd, slug);

@@ -1,4 +1,4 @@
-// gates — Shape Up's eight gates, the answers each allows, and the evidence rules that narrow an answer.
+// gates — the evidence rules that narrow a gate's answer. The gates and the answers each allows are the workflow's.
 //
 // This is the data and the file reads the core resolver (`../core/gate.mjs`) is handed: the gate table, the
 // census, the QA record and the models on the dispatch receipts. THE GATE RESOLVER records one answer,
@@ -11,24 +11,11 @@ import { narrow, resolveGate } from "../core/gate.mjs";
 import { sharedRoot, gates as gatesPath, resultsDir, ordersDir, qaDir, hammerCensus, readRunId, runArgsPath, dispatchReceipts, openedOrders } from "./paths.mjs";
 import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
-import { GATE_IDS } from "./gate-ids.mjs";
+import { GATE_IDS, VALID_BY_GATE } from "./workflow.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
 import { runTrials, runGates, lastVerdict } from "./state.mjs";
 
-export { GATE_IDS };
-
-// Which decisions are meaningful at which gate. A set that says `L4: "proceed"` is a set whose
-// author did not know what L4 asks, so it is rejected rather than coerced.
-export const VALID_BY_GATE = {
-  "L0": ["proceed", "abort"],
-  "L1": ["proceed", "abort"],
-  "L2": ["proceed", "abort"],
-  "L3": ["pass", "loop", "stop"],
-  "QA": ["run", "skip"],
-  "H": ["accept-cut-list", "ship-all", "fix-findings"],
-  "L4": ["ship", "hold"],
-  "COACH-1": ["skip", "file"],
-};
+export { GATE_IDS, VALID_BY_GATE };
 
 /** The three verdicts the stop census may carry (`HammerCensus.verdict` in the domain registry). */
 export const HAMMER_VERDICTS = ["ship-now", "ship-after-fixes", "cannot-ship"];

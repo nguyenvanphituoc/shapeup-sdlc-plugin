@@ -1,6 +1,6 @@
 ---
 name: qa-edge-hunter
-description: "Use this skill for the post-PASS exploratory QA pass — Shape Up's \"QA is for the edges\", made explicit for the harness. Triggers on: \"hunt edge cases\", \"QA pass on this feature\", \"exploratory test the running app\", \"edge hunt before ship\", \"run qa-edge-hunter\", \"the evaluator passed — what did it miss?\". the loop invokes it after the run's first PASS at the Verdict gate, before ship; it also runs standalone given a spec folder, a PASS EVAL report, and a running app, or on a `--order` dispatch from the `/ship` loop. It charters edges OUTSIDE what the evaluator probed and hunts them through six fixed lenses. NOT for grading the plan's cases (spec-evaluator), writing them (the plan), or fixing bugs (task-executor)."
+description: "Use this skill for the post-PASS exploratory QA pass — Shape Up's \"QA is for the edges\", made explicit for the harness. Triggers on: \"hunt edge cases\", \"QA pass on this feature\", \"exploratory test the running app\", \"edge hunt before ship\", \"run qa-edge-hunter\", \"the evaluator passed — what did it miss?\". the loop invokes it after the run's first PASS, before ship; it also runs standalone given a spec folder, a PASS EVAL report, and a running app, or on a `--order` dispatch from the `/ship` loop. It charters edges OUTSIDE what the evaluator probed and hunts them through six fixed lenses. NOT for grading the plan's cases (spec-evaluator), writing them (the plan), or fixing bugs (task-executor)."
 ---
 
 # QA Edge Hunter — the edges nobody wrote down

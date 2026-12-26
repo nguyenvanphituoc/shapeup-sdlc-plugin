@@ -6,18 +6,17 @@
 // its own. The first step whose predicate holds is the step the run is on, so a run killed anywhere resumes by asking.
 //
 // Read-only. It says what comes next; the fence and the gate resolver are still what refuse.
-import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join, dirname, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, statSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { localRoot, sharedRoot, ordersDir, resultsDir, runArgsPath, receipt, report, projectProfile, hammerCensus, learnCandidates, openedOrders, knowledgeBaseDir } from "./paths.mjs";
 import { openedPredicate } from "../core/order.mjs";
+import { BLUEPRINT, stepsOf } from "./workflow.mjs";
 import { WORKER_ROLE } from "./gates.mjs";
 import { review } from "./probation.mjs";
 import { parsePlan, sliceIds, sliceDeps } from "./plan.mjs";
 import { readJson, readText, planText, runGates, runTrials, buildState, onceARound, roundRecord, roundChecksProblem } from "./state.mjs";
 
-export const BLUEPRINT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "blueprint.json"), "utf8"));
-export const stepsOf = (bp = BLUEPRINT) => bp.stages.flatMap((s) => s.steps);
+export { BLUEPRINT, stepsOf };
 
 const mtime = (p) => { try { return statSync(p).mtimeMs; } catch { return null; } };
 const at = (row) => Date.parse(row?.at ?? "") || 0;
@@ -176,7 +175,7 @@ export function next(cwd, slug, opts = {}) {
   if (step.id !== "ended" && f.last("L1")?.decision === "proceed" && planText(cwd, slug) !== null && f.build === null && !PREDICATES["run-stopped"](f)) return { step: null, reason: "the plan was reviewed and has no Slices table to build from" };
   const out = { step: step.id, runs: step.runs };
   if (step.per_round) out.round = f.round;
-  for (const k of ["unit", "gate"]) if (step[k]) out[k] = step[k];
+  for (const k of ["unit", "gate", "name", "goal"]) if (step[k]) out[k] = step[k];
   // The model the launch record asked for: an agent started without one runs on the session's.
   const { models = {} } = f.args, model = step.gate ? models.eval ?? models.exec : models[WORKER_ROLE[step.unit]];
   if (model) out.model = model;
@@ -211,35 +210,5 @@ export function next(cwd, slug, opts = {}) {
     out.stem = stem;
     if (step.runs === "agent" && f.dispatch(stem) === "in-flight") Object.assign(out, { in_flight: [stem], wait: true });
   }
-  return out;
-}
-
-/** What is wrong with a blueprint, one line each: a name nothing answers to, a place nothing leads to. */
-export function blueprintProblems(bp, { gates, units, payload, operations }) {
-  const steps = stepsOf(bp), ids = steps.map((s) => s.id), out = [];
-  const carried = new Set(steps.flatMap((s) => s.order?.payload ?? []));
-  for (const p of Object.keys(payload)) if (!carried.has(p)) out.push(`payload field "${p}" is carried by no order`);
-  const named = new Set([...steps.map((s) => s.when), ...bp.stages.map((s) => s.skip_when).filter(Boolean)]);
-  for (const n of named) if (!Object.hasOwn(PREDICATES, n)) out.push(`no predicate is called "${n}"`);
-  for (const p of Object.keys(PREDICATES)) if (!named.has(p)) out.push(`predicate "${p}" is used by no step`);
-  for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) out.push(`step "${id}" is there twice`);
-  if (steps.at(-1)?.when !== "always") out.push("the last step is conditional, so a run could have no next step");
-  for (const s of steps.slice(0, -1)) if (s.when === "always") out.push(`step "${s.id}" always holds, so nothing after it is reached`);
-  for (const s of steps) {
-    if ((s.runs === "gate") !== !!s.gate) out.push(`step "${s.id}" runs ${s.runs} and names ${s.gate ? "a" : "no"} gate`);
-    if (s.runs === "agent" && !s.order) out.push(`step "${s.id}" runs an agent and has no order`);
-    if (s.runs === "gate" && !s.reads?.length) out.push(`step "${s.id}" gives its gate nothing to read`);
-    if (s.order && !operations.includes(s.order.operation)) out.push(`step "${s.id}" orders "${s.order.operation}", which is no operation`);
-    // With nothing allowed, frozen or its own, an order would arm a fence that holds nothing.
-    if (s.order && !s.order.frozen?.length) out.push(`the order of step "${s.id}" freezes nothing`);
-    for (const p of s.order?.payload ?? []) if (!Object.hasOwn(payload, p)) out.push(`step "${s.id}" carries "${p}", which nothing fills`);
-    const { stem, allowed = [], frozen = [], own = [] } = s.order ?? {};
-    for (const [, name] of [stem, ...allowed, ...frozen, ...own, ...(s.reads ?? []), ...(s.writes ?? []), ...(s.asks ?? [])].join(" ").matchAll(/<([^>]+)>/g)) if (!Object.hasOwn(PLACES, name)) out.push(`step "${s.id}" names <${name}>, which stands for nothing`);
-    if (["agent", "loop"].includes(s.runs) && !units(s)) out.push(`step "${s.id}" names a unit that is not there: ${s.unit}`);
-    if (!["gate", "none"].includes(s.runs) && !s.output) out.push(`step "${s.id}" has no output, so nothing says it is done`);
-    for (const to of Object.values(s.answers ?? {})) if (!ids.includes(to)) out.push(`step "${s.id}" leads to "${to}", which is no step`);
-    if (s.gate && String(Object.keys(s.answers ?? {}).sort()) !== String([...(gates[s.gate] ?? [])].sort())) out.push(`step "${s.id}" and gate ${s.gate} allow different answers`);
-  }
-  for (const g of Object.keys(gates)) if (steps.filter((s) => s.gate === g).length !== 1) out.push(`gate ${g} is crossed by ${steps.filter((s) => s.gate === g).length} steps`);
   return out;
 }

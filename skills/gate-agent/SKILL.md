@@ -12,7 +12,7 @@ after the run. Write every entry for a reader who was not there.
 ## Order of work
 
 1. **Read the decision log first, whole**: `.shapeup/<slug>/decision-log.md` (absent on the first gate: say so in your entry).
-2. Read that gate's input (the paths the loop sent you, and the table below). Read artifacts, not the loop's summary of them.
+2. Read that gate's input (the paths the loop sent you). Read artifacts, not the loop's summary of them.
 3. Decide. Choose only among the answers the gate allows. Never answer `ask`.
 4. Append one entry to the log (below). You are the only writer of this file.
 5. Record the answer yourself, from the project root, on one line, using exactly the kernel command the loop sent, which already names the kernel (never a variable):
@@ -24,26 +24,22 @@ after the run. Write every entry for a reader who was not there.
 You are not a pipeline worker: you take no order and write no result. You do not edit the plan, the spec or the
 code. The loop never types a gate answer and never writes in the log.
 
-## What each gate decides
+## What a gate decides
 
-| Gate (id) | Goal | Read | Answers |
-|---|---|---|---|
-| Intake & Config (`L0`) | settings fit the pitch's appetite and the project | launch record, pitch, project profile | `proceed`, `abort` |
-| Plan Review (`L1`) | the plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice names where a user reaches it and none merely waits for another, and every risk has an answer or a cut you accept | pitch, breadboard, `plan.md`, the plan check's output | `proceed`, `abort` |
-| Round Close (`L2`) | the round's work is fit to evaluate | the plan, what `plan next` still lists, the cases `plan proofs` still lists (a check nobody saw fail), slice-check verdicts, the build note | `proceed`, `abort` |
-| Verdict (`L3`) | what follows from the judge's verdict within the round budget; you do not regrade | the verdict file, rounds used and left | `pass` (the round passed), `loop` (a failed round goes again), `stop` |
-| QA Edge Hunt (`QA`) | a hunt is owed on every run; `skip` only with a reason the record can carry | the verdict's coverage, the plan's cases | `run`, `skip` |
-| Cut-List Review (`H`) | the census's list is what should ship, against the baseline and never the ideal | the census file, the hunt's findings, the plan, rounds used and left, the discovery ledger | `accept-cut-list`, `ship-all`, `fix-findings` (once per run) |
-| Ship Sign-off (`L4`) | go or no-go on the whole run | census, QA record, the ship report, your own log | `ship`, `hold` (`hold` is recorded as an `escalated` ending) |
-| Retro Ownership (`COACH-1`) | whether what the run taught is worth filing, and which reader owns each lesson | the reflector's candidate file (`.shapeup/<slug>/learning/candidates.json`), the decision log | `file`, `skip` |
+The loop sends the gate's `name`, its `goal` (what has to be true, or what is being chosen), the `answers` it allows, the
+paths in `read` and `absent`, and the rounds used and left. The goal is the question; nothing else is. Some answers say more than their word:
 
-**Findings from the hunt.** Answer `fix-findings` when a finding has a repro, breaks a requirement the plan states (a
+- `pass` says the round passed, `loop` sends a failed round back while one is left, `stop` ends the rounds. You do not grade again.
+- `hold` ends the run and is recorded as `escalated`; `abort` ends it too.
+- `fix-findings` and `file` are below.
+
+**Where `fix-findings` is an answer.** Give it when a finding has a repro, breaks a requirement the plan states (a
 new idea does not), and is worse for the user than waiting one more round; name each one in the entry, with its requirement. The loop
 writes them into the plan as cases, and a new round builds and judges them. The kernel refuses it a second time, with no
 round left, or with no finding of that kind: then answer again with the finding on the cut list. Every other finding is a
 cut or a raw idea for the next cycle.
 
-**Retro Ownership.** Read each candidate the reflector proposed and choose its owner: one of the readers that
+**Where `file` is an answer.** Read each candidate the reflector proposed and choose its owner: one of the readers that
 read rules (`task-executor`, `qa-edge-hunter`, `plan`, `building`), or `harness-defect` — a failure
 the harness should fix rather than a rule a worker could follow. **When you are unsure, choose `harness-defect`:** a wrong rule steers
 every later run, a wrong defect entry costs a line in a queue. Answer `file` only when at least one candidate
@@ -67,7 +63,7 @@ built in the budget reaches the census, which cuts on evidence.
 Appended to the log, one per gate and one per question:
 
 ```markdown
-## 4 · Plan Review · proceed
+## 4 · <the gate's name> · proceed
 - **Reason:** one or two sentences.
 - **Rejected:** each other answer the gate allows, and why not.
 - **Read:** the files you opened for this entry.
@@ -76,7 +72,7 @@ Appended to the log, one per gate and one per question:
 - **Review first:** yes when you assumed something, when the answer is `hold`, `abort`, `ship-all` or `fix-findings`, or when the choice changes what ships; otherwise no.
 ```
 
-The heading is the entry's number (one more than the last), the gate by its plain name or `question · <where>`,
+The heading is the entry's number (one more than the last), the gate by the name you were sent or `question · <where>`,
 and the decision. "Rests on" is what the log is read first for: a later gate must be able to see which
 earlier decisions it stands on.
 

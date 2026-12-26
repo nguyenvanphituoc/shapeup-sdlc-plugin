@@ -37,6 +37,7 @@
     "test": "node tests/structural.mjs",
     "demo": "node tools/demo/record-demo.mjs",
     "test:grant": "node tests/grant/executing-grant.mjs",
+    "docs:workflow": "node tools/workflow-docs.mjs",
     "verify:cross-dir": "node tools/verify-cross-dir.mjs",
     "verify:learning": "node tools/verify-learning-loop.mjs"
   },

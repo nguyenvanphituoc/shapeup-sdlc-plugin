@@ -2,8 +2,8 @@
 
 1. **The kernel first**: `K gate --resolve <gate> --auto --slug <slug>`, with `--round R` when the step has a round, and
    `--verdict pass|fail` from the evaluation when `answers` has `pass`. Exit 0: answered. Exit 4 gives a `reason`.
-2. **Then the agent** `shapeup-sdlc-plugin:gate-agent`, started anew each time with the step's `model`. Send the gate,
-   the round, that reason, the paths in `read`, those in `absent` as absent, the output of each command in `ask` (run
+2. **Then the agent** `shapeup-sdlc-plugin:gate-agent`, started anew each time with the step's `model`. Send the step's
+   `gate`, `name`, `goal` and `answers`, the round, that reason, the paths in `read`, those in `absent` as absent, the output of each command in `ask` (run
    it with `K`), `rounds`, and the kernel command with its absolute path. Never your own opinion of the answer. It
    decides, writes the decision log and records the answer itself.
 

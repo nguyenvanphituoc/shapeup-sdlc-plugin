@@ -18,7 +18,7 @@ or drives a device costs its minutes three times over the same code.
 |---|---|---|
 | quick: a case with `runs` empty | in the slice check, at every attempt | the judge runs it again |
 | slow: a case with `runs: round` | in `K run checks`, once per round | the judge reads the record while `K run checks --round R --read` says it holds, and runs it itself otherwise |
-| whole tree: the profile's `round_checks` | in `K run checks`, first; a red one skips the slow checks | Round Close |
+| whole tree: the profile's `round_checks` | in `K run checks`, first; a red one skips the slow checks | whoever closes the round |
 
 `--read` runs nothing: it says whether the results were recorded by this run, all green, and over the code that is on disk
 now. A builder whose slice is itself the slow script still runs it while writing it. A red slow check goes back to the slices whose cases name it.
@@ -28,7 +28,7 @@ says how in its result's `proofs`; `K plan proofs` lists the cases without one; 
 checks are left out: proving one costs what running it once a round saves.
 
 **Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
-runs them after the slices are built and before Round Close. A command of ten minutes or more is stopped there: split it. A slice's own checks stay narrow. Red is treated like a
+runs them after the slices are built and before the round closes. A command of ten minutes or more is stopped there: split it. A slice's own checks stay narrow. Red is treated like a
 red build: skip the evaluation, let the round's verdict be answered without one, and the next round's `fix` orders carry the
 failing output as `payload.bugs`. No mechanical gate passes over a red or stale record.
 
@@ -40,7 +40,7 @@ case and does not rely on somebody remembering it.
 
 | | round 1 | round r > 1 |
 |---|---|---|
-| Plan | written, then Plan Review | the cases the last round showed were missing; no second review |
+| Plan | written, then reviewed | the cases the last round showed were missing; no second review |
 | Input | every slice of the plan | the bugs the last verdict filed, plus every criterion it graded FAIL |
 | Builds | every slice, released as its dependencies settle | only the slices those bugs and criteria are addressed to |
 | Passing areas | n/a | never touched |

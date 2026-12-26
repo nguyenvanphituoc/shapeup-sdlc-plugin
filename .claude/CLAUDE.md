@@ -41,8 +41,9 @@ never `.mjs` paths.
 - Commit subjects: `type(scope): lowercase declarative`.
 - Public documents (`README.md`, `AGENTS.md`, `docs/`, `skills/{ship,retro,init}/`, `SECURITY.md`) name a gate by its plain name
   (Round Close, Ship Sign-off …), never by a code (`L2`, `H`) and never by a notation symbol (`⏸ ✦ ★ ✧`). The machine id
-  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers carry. A new gate
-  needs a row there in the same commit — `harness-maintenance-audit` checks both ways (an unlisted gate, and a row nothing uses).
+  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers carry. That table and the workflow
+  diagram are written from `kernel/shapeup/blueprint.json`: change the blueprint, then `npm run docs:workflow`, never the two by hand.
+  No skill names a gate at all.
 
 ## Keeping the docs and the plugin honest
 

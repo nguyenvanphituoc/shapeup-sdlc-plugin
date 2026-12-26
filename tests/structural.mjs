@@ -54,6 +54,7 @@ const MODULES = [
   "35-blueprint.mjs",
   "36-order-drafts.mjs",
   "37-units.mjs",
+  "38-one-source.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

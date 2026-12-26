@@ -115,12 +115,10 @@ against Pass 1. The recurring drift sites, in rough order of how often they are 
 documentation *about* the product, and a wrong sentence in either reaches the user directly:
 
 - **`AGENTS.md`** — spliced into consumer projects by `installer/init.mjs`. It must speak in skills,
-  commands and options, never in `.mjs` paths. Its "Gate names" table is a
-  claim about the rest of the file: every gate id in `GATE_IDS` (`kernel/gate.mjs`) must have a row, every
-  row must still be a real gate, and the file calls a gate by its plain name everywhere else — a bare
-  gate code (`L2`, `H`) or a notation symbol (`⏸ ✦ ★ ✧`) outside that table is drift. Check the embedded
-  workflow diagram the same way: its node labels must match the table's plain names, not a third,
-  diagram-only wording. `README.md`, `docs/` and `skills/{ship,retro,init}/` name the same gates and carry no table of
+  commands and options, never in `.mjs` paths. Its "Gate names" table and
+  its workflow diagram are written from `kernel/shapeup/blueprint.json` by `npm run docs:workflow`, and `npm test`
+  fails when they differ. The prose around them is by hand: it calls a gate by its plain name everywhere — a bare
+  gate code (`L2`, `H`) or a notation symbol (`⏸ ✦ ★ ✧`) outside that table is drift. `README.md`, `docs/` and `skills/{ship,retro,init}/` name the same gates and carry no table of
   their own, so a gate code there, or a plain name that does not match `AGENTS.md`'s table, is the same
   class of drift as a missing row.
 - **`SECURITY.md`** — the page a reviewer reads to decide whether to trust the hook surface. Audit

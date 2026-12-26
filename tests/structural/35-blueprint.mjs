@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, existsSync, rmSync } from "node:fs";
 import { project } from "../lib/drive.mjs";
 import { put, json } from "../lib/fixture.mjs";
+import { blueprintProblems } from "../lib/blueprint-problems.mjs";
+
+/** What a ledger already written may hold, spelled out here: a gate's id and its answers are read back from old runs. */
+const LEDGER = { L0: ["proceed", "abort"], L1: ["proceed", "abort"], L2: ["proceed", "abort"], L3: ["pass", "loop", "stop"], QA: ["run", "skip"], H: ["accept-cut-list", "ship-all", "fix-findings"], L4: ["ship", "hold"], "COACH-1": ["skip", "file"] };
 
 const hashTree = (dir) => {
   const h = createHash("sha256");
@@ -16,12 +20,14 @@ const hashTree = (dir) => {
 export async function run(ctx) {
   const { ROOT, ok, fail, section } = ctx;
   const check = (c, m) => (c ? ok(m) : fail(m));
-  const { BLUEPRINT, blueprintProblems, stepsOf } = await import(join(ROOT, "kernel/shapeup/blueprint.mjs"));
+  const { BLUEPRINT, stepsOf, PREDICATES, PLACES } = await import(join(ROOT, "kernel/shapeup/blueprint.mjs"));
   const { VALID_BY_GATE } = await import(join(ROOT, "kernel/gate.mjs"));
   const { PAYLOAD } = await import(join(ROOT, "kernel/shapeup/draft.mjs"));
   const operations = json(join(ROOT, "kernel/schemas/domain.schema.json")).$defs.Operation.enum;
-  const env = { payload: PAYLOAD, operations, gates: VALID_BY_GATE, units: (s) => existsSync(join(ROOT, s.runs === "agent" ? `agents/${s.unit}.md` : `skills/building/${s.unit}`)) };
+  const env = { payload: PAYLOAD, operations, gates: LEDGER, stepsOf, PREDICATES, PLACES, units: (s) => existsSync(join(ROOT, s.runs === "agent" ? `agents/${s.unit}.md` : `skills/building/${s.unit}`)) };
   const problems = (edit = () => {}) => { const bp = structuredClone(BLUEPRINT); edit(bp, (id) => stepsOf(bp).find((s) => s.id === id)); return blueprintProblems(bp, env); };
+
+  check(JSON.stringify(VALID_BY_GATE) === JSON.stringify(LEDGER), "the kernel resolves the gates and answers the ledgers of earlier runs carry");
 
   section("blueprint — sound as shipped, and unsound when broken");
   check(!problems().length, `the shipped blueprint has no problem${problems().map((p) => `\n    ${p}`).join("")}`);
@@ -38,6 +44,8 @@ export async function run(ctx) {
     ["a place that stands for nothing", (bp, s) => { s("build").order.own.push("<runs>/x"); }],
     ["an order with no freeze", (bp, s) => { delete s("evaluate").order.frozen; }],
     ["an agent with no order", (bp, s) => { delete s("evaluate").order; }],
+    ["a gate with no name", (bp, s) => { delete s("verdict").name; }],
+    ["a usual answer the gate does not have", (bp, s) => { s("verdict").usual = ["passed"]; }],
     ["a gate with nothing to read", (bp, s) => { delete s("verdict").reads; }],
     ["no unconditional last step", (bp) => { bp.stages[2].steps.pop(); }],
   ]) check(problems(edit).length > 0, `${what} is a problem`);

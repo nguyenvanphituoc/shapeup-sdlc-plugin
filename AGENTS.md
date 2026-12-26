@@ -59,28 +59,36 @@ Three things hold across the rows. A guard that lets a call through still leaves
 
 ```mermaid
 flowchart TD
-    Shaping["Phase 1 — Shaping\n(Set Boundaries, Find the Elements, Risks & Rabbit Holes)"]
-    Betting{"Phase 2 — Betting\nPO decides"}
-    Intake["Intake & Config"]
-    Plan["Plan Review\n(one plan.md)"]
-    Round["BUILD round\n(one slice by default, each slice checked)"]
-    Close["Round Close"]
-    Verdict["Verdict"]
-    QA["QA Edge Hunt"]
-    Cut["Cut-List Review"]
-    Ship["Ship Sign-off"]
-    Retro["Retro Ownership"]
-
-    Shaping --> Betting
-    Betting -- bet --> Intake
-    Betting -- reject --> Shaping
-    Intake --> Plan --> Round
-    Round --> Close --> Verdict
-    Verdict -- "FAIL: feedback into the plan" --> Plan
-    Verdict -- PASS --> QA --> Cut
-    Cut -- "finding breaks a requirement, once" --> Plan
-    Round -- "round_budget exhausted" --> Cut
-    Cut --> Ship --> Retro
+    shaping["Phase 1 — Shaping"] --> betting{"Phase 2 — Betting\nPO decides"}
+    betting -- reject --> shaping
+    betting -- bet --> open
+    open --> intake_review{"Intake & Config"}
+    intake_review -- "proceed" --> plan
+    intake_review -- "abort" --> reflect
+    plan --> plan_review{"Plan Review"}
+    plan_review -- "proceed" --> build
+    plan_review -- "abort" --> reflect
+    feedback --> build
+    build --> round_checks["round checks"]
+    round_checks --> launch
+    launch --> round_close{"Round Close"}
+    round_close -- "proceed" --> evaluate
+    round_close -- "abort" --> reflect
+    evaluate --> verdict{"Verdict"}
+    verdict -- "pass" --> hunt_review{"QA Edge Hunt"}
+    verdict -- "loop" --> feedback
+    verdict -- "stop" --> census
+    hunt_review -- "run" --> hunt
+    hunt_review -- "skip" --> census
+    hunt --> census
+    census --> cut_list_review{"Cut-List Review"}
+    cut_list_review -- "accept-cut-list / ship-all" --> report
+    cut_list_review -- "fix-findings" --> feedback
+    report --> sign_off{"Ship Sign-off"}
+    sign_off -- "ship / hold" --> reflect
+    reflect --> retro_review{"Retro Ownership"}
+    retro_review -- "skip / file" --> learn
+    learn --> close
 ```
 
 ### Gate names
@@ -89,16 +97,16 @@ The kernel answers a gate below when the evidence on disk is enough and nothing 
 plain name; the last column is the machine id the same gate carries in `decisions.jsonl` and
 `gates.jsonl`, and is the only place an id appears here.
 
-| Gate | What it checks | Who answers | Id in ledgers |
+| Gate | What it decides | Who answers | Id in ledgers |
 |------|-----------------|-------------|------|
-| Intake & Config | Model/budget matrix set, worker roster confirmed on disk | gate agent | `L0` |
-| Plan Review | `plan.md` — every requirement answers its edge cases, every affordance has a flow, slices do not collide, no risk is open | kernel, else gate agent | `L1` |
-| Round Close | Every slice green on its quick checks, and the round's whole-tree and slow checks green, before the round's work goes to evaluation (see note) | kernel, else gate agent | `L2` |
-| Verdict | The evaluator's PASS/FAIL judgment for the round | kernel, else gate agent | `L3` |
-| QA Edge Hunt | Exploratory findings outside what the evaluation already probed — never a verdict | kernel, else gate agent | `QA` |
-| Cut-List Review | The stop census and its baseline comparison — what ships, what's cut, and whether a finding that breaks a requirement goes back to the build (once) | kernel, else gate agent | `H` |
-| Ship Sign-off | Final go/no-go, gated on the Cut-List Review's census | kernel, else gate agent | `L4` |
-| Retro Ownership | Whether the run taught anything worth filing, and which skill owns each lesson, before it's written to the knowledge base | kernel, else gate agent | `COACH-1` |
+| Intake & Config | The run's settings fit the pitch's appetite and the project | gate agent | `L0` |
+| Plan Review | The plan covers the pitch: every clause is a requirement, its edge cases say what should happen, every breadboard Place with UI affordances is a screen, each slice names where a user reaches it and none merely waits for another, and every risk has an answer or an accepted cut | kernel, else gate agent | `L1` |
+| Round Close | The round's work is fit to evaluate: which slices are not green, which of the round's own checks are red, and which cases have a check nobody saw fail | kernel, else gate agent | `L2` |
+| Verdict | What follows from the judge's verdict within the round budget; the verdict itself is not graded again | kernel, else gate agent | `L3` |
+| QA Edge Hunt | Whether the running app is hunted for what the evaluation did not probe. A hunt is owed on every run; it is skipped only for a reason the record can carry | kernel, else gate agent | `QA` |
+| Cut-List Review | The census's list is what should ship, against the baseline and never the ideal; a finding that breaks a requirement may go back to the build, once per run | kernel, else gate agent | `H` |
+| Ship Sign-off | Go or no-go on the whole run | kernel, else gate agent | `L4` |
+| Retro Ownership | Whether what the run taught is worth filing, and which reader owns each lesson | kernel, else gate agent | `COACH-1` |
 
 **Note on Round Close:** a round with no green slice can never cross it — the resolver refuses whatever is
 answered. A round with some slices still red *can* cross on the gate agent's answer; the row is flagged `warn` and
