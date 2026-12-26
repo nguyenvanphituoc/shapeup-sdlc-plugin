@@ -3,7 +3,11 @@
 All notable changes to this plugin are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] · The workflow is data, and each skill knows only its craft
+## [Unreleased]
+
+## [8.3.0] — 2026-12-26 · The workflow is data, and each skill knows only its craft
+
+- **Measured once.** Three features were each built by 8.2.0 and by this version, one run apiece on `claude-sonnet-5-5`, and graded by a session that did not know which was which: all six shipped, and this version met every requirement in all three. The session that drives the run read 43% to 64% fewer tokens; what the workers read did not clearly change. One run a side does not show that it is always cheaper. The fix for a hunt that was cut off came after those runs.
 
 - **Added.** The workflow is one file, and `run next` reads a run's files against it and says which step comes next. `/ship` does that step and asks again, so a run killed anywhere resumes by asking. It points the way and refuses nothing: a step taken out of turn leaves a row in `course.jsonl` and in the feedback file.
 - **Added.** `order draft` writes each worker's order from the run's files. A draft fences nothing until it is opened.

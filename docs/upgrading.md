@@ -12,7 +12,7 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
-## To the next release — the workflow is data
+## To 8.3 — the workflow is data
 
 - Run `npx shapeup-sdlc init` (or `/shapeup-sdlc-plugin:init`) once. It replaces the harness block of your `AGENTS.md`, which goes from about 28 KB to 4 KB. Your own text around it stays. Without this the old block still loads and still describes how a run works, only at its old length.
 - An open 8.2 run can be resumed: `/ship` on the same pitch reads its files and goes on from there. A round that had already failed is asked for its feedback note first.
