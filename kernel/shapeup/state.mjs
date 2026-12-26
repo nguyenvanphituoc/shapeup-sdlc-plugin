@@ -88,7 +88,8 @@ export function runGates(cwd, slug) {
 /** The latest crossed Verdict gate of this run, or null. */
 export const lastVerdict = (cwd, slug) => runGates(cwd, slug).filter((r) => r.gate === "L3" && r.status === "ok").at(-1) ?? null;
 
-const isGreen = (t) => (t?.status === "kept" || t?.status === "rebased") && t.score?.fixtures_total > 0 && t.score.fixtures_passed === t.score.fixtures_total && t.score.db_probe !== 0;
+/** Whether a trial left its slice green. */
+export const isGreen = (t) => (t?.status === "kept" || t?.status === "rebased") && t.score?.fixtures_total > 0 && t.score.fixtures_passed === t.score.fixtures_total && t.score.db_probe !== 0;
 
 /**
  * What round R still has to build. In round 1 every slice that is not green; in a later round also every slice the
@@ -114,15 +115,25 @@ export function nextBuild(plan, trials, { round = 1, budget = 5, failed = [] } =
   return out;
 }
 
+/** The slices the feedback note says have to change (`rebuild: S2`, or `none`). Null when it does not say or names one the plan has not. */
+function toRebuild(cwd, slug, round, ids) {
+  const named = /^\W*rebuild:(.*)$/im.exec(readText(join(localRoot(cwd, slug), "feedback", `r${round}.md`)) ?? "")?.[1].match(/[\w-]+/g);
+  if (!named) return null;
+  return named.join() === "none" ? [] : named.every((n) => ids.includes(n)) ? named : null;
+}
+
+/** The slices a round has not built: those with work left, and those its feedback note left as they are, which is a claim somebody has to read. */
+export const unbuilt = (state) => (state ? [...state.ready.map((r) => r.slice), ...state.waiting, ...state.exhausted, ...state.left_alone.map((s) => `${s} (left as it is by the feedback note)`)] : []);
+
 /** {@link nextBuild} for a run on disk, or null when it has no sliced plan. */
 export function buildState(cwd, slug, round = 1) {
   const md = planText(cwd, slug);
   const plan = md === null ? null : parsePlan(md);
   if (!plan || !hasSlices(plan)) return null;
-  let failed = [];
+  let failed = [], could = [];
   if (round > 1) {
     const verdict = readJson(join(resultsDir(cwd, slug), `evaluate-r${round - 1}.json`))?.verdict;
-    const { failed: traced, unbuilt } = traceVerdict(plan, verdict);
+    const { failed: traced, unbuilt: ungraded } = traceVerdict(plan, verdict);
     // No verdict (the build or launch was red, so nobody judged) and a failure that lands on no slice are both
     // failures nobody can address, so every slice answers for them.
     // A red whole-tree check names no slice either, whatever the judge said. A red slow check does: the slices whose
@@ -132,8 +143,13 @@ export function buildState(cwd, slug, round = 1) {
     const slow = new Map(planSlowChecks(cwd, slug).map((c) => [c.cmd, c.slices]));
     const owners = red.flatMap((cmd) => slow.get(cmd) ?? []);
     const unowned = red.some((cmd) => !slow.get(cmd)?.length);
-    failed = (!verdict && !red.length) || unowned || traced.some((f) => !f.slice) || (verdict?.overall === "FAIL" && !traced.length) ? sliceIds(plan) : [...traced.map((f) => f.slice), ...(verdict ? unbuilt : []), ...owners];
+    failed = (!verdict && !red.length) || unowned || traced.some((f) => !f.slice) || (verdict?.overall === "FAIL" && !traced.length) ? sliceIds(plan) : [...traced.map((f) => f.slice), ...(verdict ? ungraded : []), ...owners];
+    const named = toRebuild(cwd, slug, round, sliceIds(plan));
+    could = failed;
+    if (named) failed = [...named, ...(verdict ? ungraded : [])];
   }
   const budget = readJson(runArgsPath(cwd, slug))?.budgets?.attemptBudget ?? 5;
-  return nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });
+  const state = nextBuild(plan, runTrials(cwd, slug), { round, budget, failed });
+  // Only a green slice can be left alone. One that is red has its own checks to answer.
+  return { ...state, left_alone: state.done.filter((id) => could.includes(id) && !failed.includes(id)) };
 }

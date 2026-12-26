@@ -43,7 +43,7 @@ export const loadedRules = (cwd, slug) => { const ids = new Set(loadedRuleIds(cw
 /** The effect rows this run would leave: one per rule it loaded that names a target or whose failure came back. */
 export function observe(cwd, slug) {
   const runId = readRunId(cwd, slug); const classes = new Set(runClasses(cwd, slug));
-  const back = new Set(verifyCandidates(cwd, slug).kept.map((c) => c.recurs).filter(Boolean));
+  const back = new Set(verifyCandidates(cwd, slug).kept.flatMap((c) => c.recurs ?? []));
   return loadedRules(cwd, slug).filter((r) => r.meta.targets || back.has(r.meta.id)).map((r) => ({
     schema_version: 1, run_id: runId, slug, at: new Date().toISOString(), rule_id: r.meta.id, targets: r.meta.targets ?? null, loaded: true, occurred: classes.has(r.meta.targets), recurred: back.has(r.meta.id),
   }));

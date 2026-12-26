@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { runArgsPath, resultsDir, hammerCensus } from "./paths.mjs";
 import { parsePlan, planProblems, openRisks, traceVerdict } from "./plan.mjs";
 import { unproven } from "./proofs.mjs";
-import { planText, planInputs, readJson, runTrials, runGates, lastVerdict, buildState, roundChecksProblem } from "./state.mjs";
+import { planText, planInputs, readJson, runTrials, runGates, lastVerdict, buildState, unbuilt, roundChecksProblem } from "./state.mjs";
 
 /** Why nothing past the build may be answered mechanically, or null: only a round the judge passed carries on by itself. */
 const unpassed = (cwd, slug) => {
@@ -17,7 +17,7 @@ const unpassed = (cwd, slug) => {
   return last ? `the last verdict is ${last.verdict ?? last.decision}, not a pass: what happens to it is a decision` : "no verdict has been recorded for this run";
 };
 
-const ANSWERS = {
+export const ANSWERS = {
   // Plan Review: the plan is well formed and no risk is left open.
   L1: (cwd, slug) => {
     const md = planText(cwd, slug);
@@ -31,7 +31,7 @@ const ANSWERS = {
   L2: (cwd, slug, { round }) => {
     const state = buildState(cwd, slug, round);
     if (state === null) return { needs: "there is no sliced plan to read the slice checks against" };
-    const left = [...state.ready.map((r) => r.slice), ...state.waiting, ...state.exhausted];
+    const left = unbuilt(state);
     if (left.length) return { needs: `slices not done in round ${round}: ${left.join(", ")}` };
     // A later round exists to fix something. One that built nothing (feedback that never became a case) would be judged
     // over the code the last round already had.
@@ -85,8 +85,7 @@ const ANSWERS = {
     const reported = readdirSync(resultsDir(cwd, slug)).filter((f) => f.endsWith(".json"))
       .reduce((n, f) => n + (readJson(join(resultsDir(cwd, slug), f))?.discoveries?.length ?? 0), 0);
     if (reported) return { needs: `workers reported ${reported} discovery(ies): what happens to them is a decision` };
-    const state = buildState(cwd, slug, lastVerdict(cwd, slug)?.round ?? 1);
-    const left = state ? [...state.ready.map((r) => r.slice), ...state.waiting, ...state.exhausted] : [];
+    const left = unbuilt(buildState(cwd, slug, lastVerdict(cwd, slug)?.round ?? 1));
     if (left.length) return { needs: `slices not done: ${left.join(", ")}` };
     return { decision: "accept-cut-list", note: "no finding and every slice green" };
   },

@@ -12,6 +12,14 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.3 — the workflow is data
+
+- Run `npx shapeup-sdlc init` (or `/shapeup-sdlc-plugin:init`) once. It replaces the harness block of your `AGENTS.md`, which goes from about 28 KB to 4 KB. Your own text around it stays. Without this the old block still loads and still describes how a run works, only at its old length.
+- An open 8.2 run can be resumed: `/ship` on the same pitch reads its files and goes on from there. A round that had already failed is asked for its feedback note first.
+- An order or a result with a field the schema does not name is refused. If you write orders by hand, `order draft` writes one that passes.
+- After a failed round, `feedback/r<n>.md` may start with `rebuild: S2` to say which slices change. Without it every slice the failure could be in is built again.
+- New: `run next`, `order draft`, `/retro --score`, and `off_course` in a run's feedback file.
+
 ## To 8.2 — checks that can fail, lessons that hold
 
 - Finish or close a run before upgrading. In an open run a slice built by the earlier version has no `proofs`, so Round Close goes to the gate agent.
@@ -117,7 +125,7 @@ reducer); the wall-clock breaker and `--wall-clock-budget`; `--dimensions` and `
 `--lens` (carried in each plan order); and `--adversarial-verify`. The local `harness-run.md` ledger is no longer
 written; the run's ending is `close.json`.
 
-**What the runtime no longer checks** is stated in `AGENTS.md`: spec lint at the board review, single-writer
+**What the runtime no longer checks** is stated in [how a run works](how-a-run-works.md): spec lint at the board review, single-writer
 ingest with its send-back-once refusals, the attested-attempt census, the round build gate, and the ship-report
 generator are now the loop's discipline. The write fence, the dispatch receipts, the slice check, the gate
 resolver and the envelope check are unchanged in what they refuse.

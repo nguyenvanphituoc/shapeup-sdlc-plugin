@@ -13,7 +13,8 @@ Above the rule: the shipped harness doc. Below: guidance for developing this rep
 A Claude Code plugin (`shapeup-sdlc`). AGENTS.md is a **shipped product artifact** —
 `installer/init.mjs` splices its `<!-- HARNESS_START -->…<!-- HARNESS_END -->` block into
 consumer projects. Editing it is a product change: speak in skills/commands/options,
-never `.mjs` paths.
+never `.mjs` paths. It is loaded into every session of every project, so it stays at 70 lines and 8 KB (`npm test` holds it) and
+carries only what an agent needs outside the skills. The reference is `docs/how-a-run-works.md`; read it before working on the kernel.
 
 ## Commands
 
@@ -32,17 +33,18 @@ never `.mjs` paths.
 - A version bump touches both `package.json` and `.claude-plugin/plugin.json`;
   release CI fails on mismatch.
 - A new worker skill takes 4 steps: `SKILL.md` → declare fields in
-  `kernel/schemas/domain.schema.json` (and add it to `WorkerName`) → `agents/<name>.md` preloading it → a row in
-  the `building` skill's phase table, a line on the index that ends its `SKILL.md`, and its order in `resources/orders.md`. Step 1 alone yields a skill the loop can't dispatch.
-- An activity the loop does itself takes 3 steps: one file under `skills/building/resources/<phase>/` opening with the
-  four-row contract (`resources/contract.md` says what each row holds) → its line on the index → the phase row or
-  sub-command that reaches it. `npm test` reads the three against each other, and against the schema's operations and the kernel's gates.
+  `kernel/schemas/domain.schema.json` (and add it to `WorkerName`) → `agents/<name>.md` preloading it → a step
+  in `kernel/shapeup/blueprint.json` with its order. Step 1 alone yields a skill the loop can't dispatch.
+- An activity the loop does itself takes 2 steps: one file under `skills/building/resources/<phase>/` opening with the
+  two-row contract (`resources/contract.md` says what each row holds) → the blueprint step that names it as its `unit`, or the
+  sub-command that reaches it. `npm test` reads the two against each other, and keeps what the loop has to read under 10,000 bytes.
 - `tools/` is repo-only and never ships; what ships is the `files` allowlist in `package.json`.
 - Commit subjects: `type(scope): lowercase declarative`.
 - Public documents (`README.md`, `AGENTS.md`, `docs/`, `skills/{ship,retro,init}/`, `SECURITY.md`) name a gate by its plain name
   (Round Close, Ship Sign-off …), never by a code (`L2`, `H`) and never by a notation symbol (`⏸ ✦ ★ ✧`). The machine id
-  appears only in the "Gate names" table of `AGENTS.md`, as the id the ledgers carry. A new gate
-  needs a row there in the same commit — `harness-maintenance-audit` checks both ways (an unlisted gate, and a row nothing uses).
+  appears only in the "Gate names" table of `docs/how-a-run-works.md`, as the id the ledgers carry. That table and the workflow
+  diagram are written from `kernel/shapeup/blueprint.json`: change the blueprint, then `npm run docs:workflow`, never the two by hand.
+  No skill names a gate at all.
 
 ## Keeping the docs and the plugin honest
 

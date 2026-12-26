@@ -1,10 +1,10 @@
 // report — what each step of a run cost and whether it changed anything, read off the ledgers and never remembered.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { GATES } from "./workflow.mjs";
 import { dispatchReceipts, receipt, localRoot, gates as gatesLedger, readRunId, trials as trialsPath, resultsDir } from "./paths.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
-const DEFAULT = { L1: "proceed", L2: "proceed", L3: "loop", QA: "skip", H: "accept-cut-list", L4: "ship", "COACH-1": "skip" };
 const jsonl = (p) => { try { return readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
 
 /**
@@ -17,9 +17,9 @@ export function report(cwd, slug) {
   const mine = (r) => !runId || !r.run_id || r.run_id === runId;
   const rows = [];
   for (const g of jsonl(gatesLedger(cwd, slug)).filter(mine)) {
-    const usual = g.gate === "L3" ? ["pass", "loop"].includes(g.decision) : g.decision === DEFAULT[g.gate];
-    const changed = DEFAULT[g.gate] && String(g.source).startsWith("agent") && !usual ? "yes" : "no";
-    rows.push({ step: `gate ${g.gate}${g.round && ["L2", "L3"].includes(g.gate) ? ` r${g.round}` : ""}`, by: g.source, minutes: null, tokens: null, changed, evidence: `gates.jsonl: ${g.decision}` });
+    const { usual, per_round } = GATES[g.gate] ?? {};
+    const changed = usual && String(g.source).startsWith("agent") && !usual.includes(g.decision) ? "yes" : "no";
+    rows.push({ step: `gate ${g.gate}${g.round && per_round ? ` r${g.round}` : ""}`, by: g.source, minutes: null, tokens: null, changed, evidence: `gates.jsonl: ${g.decision}` });
   }
   const t = jsonl(trialsPath(cwd, slug)).filter(mine);
   if (t.length) rows.push({ step: "slice checks", by: "kernel", minutes: +(t.reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 60000).toFixed(1), tokens: 0,
@@ -54,8 +54,6 @@ export function report(cwd, slug) {
   return { rows, phases, total_minutes, markdown: md + where };
 }
 
-const PHASE = { L0: () => "intake", L1: () => "plan", L2: (r) => `build r${r}`, L3: (r) => `evaluation r${r}`, QA: () => "verdict to hunt", H: () => "hunt and census", L4: () => "ship report", "COACH-1": () => "retro" };
-
 /**
  * Where the wall clock went: the time that passed before each gate was crossed, named for the work that gate closes.
  * It covers everything between opening and closing — the loop's own planning and the deciding included, which no
@@ -64,8 +62,8 @@ const PHASE = { L0: () => "intake", L1: () => "plan", L2: (r) => `build r${r}`, 
 function timeline(cwd, slug, mine) {
   const opened = Date.parse(readJson(receipt(cwd, slug))?.started_at ?? "");
   if (!opened) return { phases: [], total_minutes: null };
-  const crossings = jsonl(gatesLedger(cwd, slug)).filter(mine).filter((g) => g.status === "ok" && PHASE[g.gate])
-    .map((g) => ({ phase: PHASE[g.gate](g.round ?? 1), at: Date.parse(g.at) }));
+  const crossings = jsonl(gatesLedger(cwd, slug)).filter(mine).filter((g) => g.status === "ok" && GATES[g.gate])
+    .map((g) => ({ phase: GATES[g.gate].phase.replace("<R>", g.round ?? 1), at: Date.parse(g.at) }));
   const closed = Date.parse(readJson(join(localRoot(cwd, slug), "close.json"))?.at ?? "");
   if (closed) crossings.push({ phase: "close", at: closed });
   const phases = [];

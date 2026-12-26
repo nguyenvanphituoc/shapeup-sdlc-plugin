@@ -56,6 +56,16 @@ export async function run(ctx) {
       const file = put(cwd, `documented/${operation}.json`, { ...ORDER, operation, worker, payload });
       check(kernel(ROOT, ["verify", "envelope", file, ORDER_SCHEMA], { cwd }).status === 0, `a documented ${operation} order passes the schema`);
     }
+    section("envelope — a field the schema does not name is refused, an x- field is not");
+    const stray = put(cwd, "documented/stray-order.json", { ...ORDER, subtrate: { writes: [] } });
+    const strayRun = kernel(ROOT, ["verify", "envelope", stray, ORDER_SCHEMA], { cwd });
+    check(strayRun.status === 1 && /unknown field "subtrate"/.test(`${strayRun.raw}${strayRun.err}`), "an order with a mistyped top-level field is refused, naming the field");
+    const extOrder = put(cwd, "documented/ext-order.json", { ...ORDER, "x-host": { note: "runtime-specific" } });
+    check(kernel(ROOT, ["verify", "envelope", extOrder, ORDER_SCHEMA], { cwd }).status === 0, "an order carrying an x- extension field passes");
+    const strayResult = put(cwd, "documented/stray-result.json", { ...RESULT, statuss: "done" });
+    check(kernel(ROOT, ["verify", "envelope", strayResult, RESULT_SCHEMA], { cwd }).status === 1, "a result with a mistyped top-level field is refused");
+    check(kernel(ROOT, ["verify", "envelope", put(cwd, "documented/ok-result.json", RESULT), RESULT_SCHEMA], { cwd }).status === 0, "a result with only the named fields passes");
+
     const notAPath = put(cwd, "documented/bad-scope.json", { ...ORDER, operation: "execute", worker: "task-executor", payload: { scope_contract: "a" } });
     check(kernel(ROOT, ["verify", "envelope", notAPath, ORDER_SCHEMA], { cwd }).status === 1, "a scope_contract that names no contract file is refused");
 

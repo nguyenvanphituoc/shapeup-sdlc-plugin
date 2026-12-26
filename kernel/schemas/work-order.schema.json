@@ -3,6 +3,7 @@
   "title": "WorkOrder",
   "description": "The orchestrator \u2192 worker envelope. Written by the loop, validated by harness verify envelope before any worker dispatch. A worker depends only on this envelope \u2014 never on filesystem topology, run state, or another worker. Path: .shapeup/<slug>/orders/<stem>.json. Every record type and payload field is DEFINED CENTRALLY in domain.schema.json ($defs) \u2014 this file only shapes the envelope; it never re-defines a domain entity.",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "order_id",

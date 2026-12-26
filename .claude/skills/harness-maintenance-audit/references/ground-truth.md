@@ -67,8 +67,8 @@ console.log(s.\$defs.Operation.description);
 
 ## Operation ownership and write contracts
 
-The enum says an operation exists; the loop's orders resource says what each may write, and the write fence
-enforces whatever the order carries. A doc's table of write targets is derived from the resource and
+The enum says an operation exists; the blueprint's step says what its order may write, and the write fence
+enforces whatever the order carries. A doc's table of write targets is derived from the blueprint and
 checked by executing the fence.
 
 ```bash
@@ -78,11 +78,14 @@ const s=JSON.parse(require('fs').readFileSync('kernel/schemas/domain.schema.json
 console.log(s.\$defs.WorkerName.enum, s.\$defs.Operation.enum);
 "
 
-# The substrate table the loop copies from
-sed -n '/## Substrate per operation/,/## Payload per operation/p' skills/building/resources/orders.md
+# What each operation's order may write
+node -e "
+const b=JSON.parse(require('fs').readFileSync('kernel/shapeup/blueprint.json','utf8'));
+for (const s of b.stages.flatMap((x)=>x.steps)) if (s.order) console.log(s.order.operation, s.order.allowed, s.order.frozen, s.order.own);
+"
 ```
 
-An operation in the enum with no row in that table is an operation the loop has no template for — flag it. What
+An operation in the enum with no step there (`fix` is the build step's own repair) is one the loop has no order for — flag it. What
 the fence actually does with a substrate is settled by firing `hooks/sandbox-guard.mjs` against a fixture order
 (`tests/structural/03-fence.mjs` does exactly that); never by reading the hook's header.
 

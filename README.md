@@ -130,7 +130,7 @@ not recorded from a session. The write fence, the safety spine (secret reads thr
 order check before a dispatch and the dispatch receipt are wired; on Codex the receipt says the host started the
 agent and the model it ran on, while which skill the worker loaded stays the worker's own word. Codex runs a
 plugin's hooks only once they are reviewed and trusted, so a run there first checks that the write fence answers
-and refuses to go on if it does not. The table in `AGENTS.md` and [SECURITY.md](SECURITY.md) say what differs.
+and refuses to go on if it does not. The table in [how a run works](docs/how-a-run-works.md#enforcement-by-host) and [SECURITY.md](SECURITY.md) say what differs.
 ChatGPT on the web runs no hooks and no local kernel, and is not supported. A model other
 than Claude (for example DeepSeek through Claude Code's Anthropic-compatible endpoint) must be ranked in the model
 floor or named with `--accept-unranked-models` at launch; no such run has been measured yet.
@@ -150,7 +150,7 @@ rest of this README after this table and nothing will be a surprise.
 | **plan** | The one committed planning file: requirements, the cases each answers at its edges, the flows a user touches, the slices, the risks. |
 | **mechanical** | The source a gate's ledger row carries when the kernel answered it from evidence on disk, with nothing contesting it. |
 | **affordance** | The thing a user can actually click, type or call. UI is graded on affordances, not on looks. |
-| **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [`AGENTS.md`'s Gate names](AGENTS.md#gate-names) says what each one checks. The kernel answers when the evidence is enough, a gate agent otherwise. |
+| **gate** | A checkpoint in a run, called by its plain name: Intake & Config, Plan Review, Round Close, Verdict, QA Edge Hunt, Cut-List Review, Ship Sign-off and Retro Ownership. [Gate names](docs/how-a-run-works.md#gate-names) says what each one checks. The kernel answers when the evidence is enough, a gate agent otherwise. |
 | **case** | One behaviour of a requirement (happy, boundary, invalid, state, failure) with the command that proves it, or the reason it does not apply. |
 | **rule / probation** | One file of guidance in the knowledge base, with a reader, a condition and a status. A rule a run files from its own lessons starts on probation and is promoted, expired or marked `needs-check` by what later runs show. It never decides a gate. |
 | **discovery ledger** | The one file everything found mid-run gets written to, so nothing is lost between rounds. |
@@ -204,7 +204,7 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
 | `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
-| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project. A run reflects on itself before it closes. |
+| `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project; `--score` says from the runs' own records whether the rules are making later runs go better. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
 | `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |

@@ -126,6 +126,16 @@ export async function run(ctx) {
       check(L.verifyCandidates(t.cwd, SLUG).kept.length === 0, "a recurrence of a rule nobody filed is dropped");
       t.cand({ ...c, recurs: id });
       check(t.k(["kb", "review", "--slug", SLUG]).out.rules.find((r) => r.id === id)?.to === "needs-check", "said to be the failure of a rule this run loaded, it marks that rule");
+      // The shape a reflector really wrote: one loaded rule, named inside a list. It is the same lesson, not "no such rule".
+      t.cand({ ...c, recurs: [id] });
+      const listed = L.verifyCandidates(t.cwd, SLUG);
+      check(listed.kept.length === 1 && listed.dropped.length === 0 && listed.kept[0].recurs.join() === id, "a recurrence named in a list is kept, not dropped as an unknown rule");
+      check(t.k(["kb", "review", "--slug", SLUG]).out.rules.find((r) => r.id === id)?.to === "needs-check", "and it marks that rule just as the one-id form does");
+      t.cand({ ...c, recurs: [id, "te-ffffffff"] });
+      check(/te-ffffffff/.test(L.verifyCandidates(t.cwd, SLUG).dropped[0]?.reason ?? "") && !/te-0000000a/.test(L.verifyCandidates(t.cwd, SLUG).dropped[0]?.reason ?? ""), "a list with one id nobody filed is dropped, naming that id only");
+      t.cand({ ...c, recurs: { id } });
+      check(/one rule \(or a list of ids\)/.test(L.verifyCandidates(t.cwd, SLUG).dropped[0]?.reason ?? ""), "a recurs that is not an id is dropped with the shape it should have, not with a claim about the table");
+      t.cand({ ...c, recurs: [id] });
       t.openLearn();
       const add = t.k(["kb", "apply", "--slug", SLUG, "--delta", put(t.cwd, ".shapeup/w/learning/delta.json", [{ op: "ADD", from_candidate: "C1" }])]);
       check(add.status === 1 && /failed again/.test(add.err), "and is refused as one more piece of advice");

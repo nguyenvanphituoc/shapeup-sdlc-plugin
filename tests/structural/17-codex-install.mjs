@@ -49,7 +49,7 @@ export async function run(ctx) {
     check(/^name: ship$/m.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")) && /whatever the user typed after the skill's name/.test(readFileSync(join(home, ".agents/skills/ship/SKILL.md"), "utf8")), "the ship skill says what its arguments are on a host without an argument list");
 
     section("init --target codex — the rendered skills find the kernel");
-    for (const f of ["skills/building/SKILL.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"]) {
+    for (const f of ["skills/building/SKILL.md", "skills/building/resources/codex.md", "skills/building/resources/intake/open-run.md", "skills/init/SKILL.md"]) {
       const t = readFileSync(join(rt, f), "utf8");
       const paths = [...t.matchAll(/node "([^"*]+\/(?:kernel\/harness|installer\/init-plugin)\.mjs)"/g)].map((m) => m[1]);
       check(!t.includes("${CLAUDE_PLUGIN_ROOT}") && paths.length > 0 && paths.every((p) => existsSync(p)) && t.includes(`rendered by shapeup-sdlc ${version}`), `${f}: no plugin-root variable left, every kernel path exists, version stamped`);

@@ -34,7 +34,7 @@ Never auto-install a browser mid-eval, and never silently skip the criterion —
 without a probe is a FAIL with reason "unverifiable: no browser", not a PASS.
 
 ```
-The probe loop per [ui] criterion:
+The probe cycle per [ui] criterion:
   1. navigate to the screen under test
   2. snapshot the accessibility tree → save to evaluation/.evidence/<crit>.txt
   3. perform the action the criterion describes (click/type/submit)
@@ -48,7 +48,7 @@ The probe loop per [ui] criterion:
   `curl` against a running endpoint, `migration up && migration down`). Capture stdout,
   stderr, exit code. Non-zero exit or failing assertion = evidence of FAIL. (Backs the `test`,
   `snapshot`, and `http` oracles.)
-- `ui` — Playwright CLI loop above.
+- `ui` — the Playwright CLI cycle above.
 - `data` — query the DB / inspect storage after the action; capture the actual row/state
   and compare to what the criterion expects.
 - `static` — read the diff / changed files (for no-go and layering rows, secret scans,

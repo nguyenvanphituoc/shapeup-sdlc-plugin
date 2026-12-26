@@ -9,7 +9,7 @@ an append-only **verdict ledger** that flags when a criterion's verdict flips ac
 
 Pure-worker note: you READ the JSONL ledger with your normal file tools to detect flips,
 but you never append it yourself — the new lines return in your WorkResult's
-`verdict.criteria[]` and the loop appends them. Wherever this
+`verdict.criteria[]` and whoever sent the order appends them. Wherever this
 file says "write/append the ledger" or "annotate the report", read it as "return the data".
 
 ---

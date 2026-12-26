@@ -13,6 +13,8 @@ cannot talk past, rather than conventions it is asked to remember.
 
 ## Contents
 
+Start with [how a run works](../how-a-run-works.md): the workflow, the gates, and what the runtime holds.
+
 1. [Objective & Product Value](01-objective-and-product-value.md) — why this exists, what problem it removes
 2. [High-Level Design](02-high-level-design.md) — the three-phase Shape Up loop
 3. [System Design](03-system-design.md) — envelope port, hooks, storage roots, distribution

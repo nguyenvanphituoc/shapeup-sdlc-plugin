@@ -27,7 +27,7 @@ import { hostFrom, withoutHost, effectiveHost, normalizePayload, denyPayload } f
 
 /**
  * Validate a value against the JSON-Schema subset the envelope schemas use (type, required,
- * properties, items, enum, pattern, anyOf, $ref).
+ * properties, additionalProperties:false, items, enum, pattern, anyOf, $ref).
  * @param {*} data - The value to validate.
  * @param {object} schema - The (sub)schema to validate against; may itself be a bare `{$ref}`.
  * @param {string} schemaDir - Directory cross-file $refs resolve from.
@@ -167,6 +167,14 @@ function walk(data, schema, path, errors, ctx, refDepth) {
     }
     for (const [key, sub] of Object.entries(schema.properties || {})) {
       if (key in data) walk(data[key], sub, `${path}.${key}`, errors, ctx, 0);
+    }
+    // `additionalProperties: false` closes the object: a mistyped field is refused instead of silently ignored.
+    // Fields a runtime adds for itself are namespaced `x-…` and stay open.
+    if (schema.additionalProperties === false) {
+      const known = schema.properties || {};
+      for (const key of Object.keys(data)) {
+        if (!(key in known) && !key.startsWith("x-")) errors.push(`${path}: unknown field "${key}" (extension fields start with "x-")`);
+      }
     }
   }
   if (typeOf(data) === "array" && schema.items) {
