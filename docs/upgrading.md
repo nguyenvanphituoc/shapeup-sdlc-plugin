@@ -12,6 +12,12 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.4 — screens seen early, built in the project's look
+
+- Finish or close a run before upgrading. A plan written by an earlier version has no `design_source`, `states`, `shows` or `picture`, so `plan check` refuses it where it has screens, and a slice built earlier lacks its call-site proof.
+- A project whose checks cannot draw a screen writes `n/a: <reason>` in a case's `picture` cell. Where it can (snapshots, screenshots), the planner adds the check that does.
+- Verdict no longer records `pass` while a picture the plan names is on disk and the evaluation does not list it.
+
 ## To 8.3 — the workflow is data
 
 - Run `npx shapeup-sdlc init` (or `/shapeup-sdlc-plugin:init`) once. It replaces the harness block of your `AGENTS.md`, which goes from about 28 KB to 4 KB. Your own text around it stays. Without this the old block still loads and still describes how a run works, only at its old length.
