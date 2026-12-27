@@ -65,6 +65,12 @@ common reason a finished round is sent back. For every case of the slice whose `
   (the drawn text, the stored row, the reply), with everything `given` names set up first. Then try again.
 - Run the checks once more with everything back in place.
 
+**Then once for the slice: does the product reach it?** A check that builds its own fake catalog, registry or store stays
+green over a product that never calls your code. When your slice names an `entry_call_site`, take the hook-up out there
+(the registration, the declaration in the real catalog, the call at launch), run a case, see it red, and put it back. Mark
+that proof `"at": "call-site"`. **Still green?** The check runs on a stand-in: make it go through the real parts. **Nothing
+to take out?** The product lacks what the path needs: build it. A call site outside your files is `none`, with that reason.
+
 Record each in `proofs[]`. When it cannot be shown from inside your files, give the reason in `none`; "it is obvious" is not one.
 On a `fix`, do it again for each case in `payload.bugs`: the judge saw that one broken while its check was green.
 
@@ -148,6 +154,7 @@ with the context to answer it. Write `.shapeup/<slug>/results/<order-suffix>.jso
   "discoveries": [ { "marker": "+", "line": "empty-cart edge unhandled" } ],
   "proofs": [
     { "case": "REQ-2.1", "removed": "the total in the reply — src/orders/create.ts:33", "red": "expected 120, got undefined" },
+    { "case": "REQ-2.1", "at": "call-site", "removed": "the route registration — src/app.ts:18", "red": "expected 120, got 404" },
     { "case": "REQ-2.4", "none": "the state comes from the payment provider's sandbox, outside this slice" }
   ],
   "assumptions": [ "amount is in minor units — inferred from the schema" ],
@@ -161,7 +168,7 @@ you do not edit the plan, the ledger or any file outside your substrate.
 ## Checklist
 
 - [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`; a slow one you left to the round is named in `assumptions[]`
-- [ ] Every quick case has an entry in `proofs[]`, and everything taken out is back
+- [ ] Every quick case has an entry in `proofs[]`, one proof is `at: call-site`, and everything taken out is back
 - [ ] Every file written is in the substrate
 - [ ] No hardcoded data standing in for a real call; no unused symbol left by your change
 - [ ] The result validates and its path was printed

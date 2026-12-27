@@ -35,6 +35,7 @@ export function feedback(cwd, slug) {
 
   // Per slice and round, in order: the first answer is what the builder came back with, the last is where it ended.
   const asks = jsonl(proofsLedger(cwd, slug)).filter(mine); const bySlice = new Map();
+  const missing = (a) => [...a.unproven, ...(a.unhooked ? ["call-site"] : [])];
   for (const a of asks) { const k = `${a.slice} r${a.round}`; bySlice.set(k, [...(bySlice.get(k) ?? []), a]); }
   const shown = new Set(builds(cwd, slug).flatMap((b) => (Array.isArray(b.result.proofs) ? b.result.proofs : []).filter((p) => p?.red).map((p) => p.case)));
   const repeated = judged.flatMap((r) => (results.get(r)?.proofs_repeated ?? []).map((p) => ({ round: r, case: p.case, held: p.held })));
@@ -50,7 +51,7 @@ export function feedback(cwd, slug) {
     rounds,
     proofs: {
       cases_shown: shown.size,
-      sent_back: [...bySlice].filter(([, a]) => a[0].unproven.length).map(([at, a]) => ({ at, first_missing: a[0].unproven, still_missing: a.at(-1).unproven })),
+      sent_back: [...bySlice].filter(([, a]) => missing(a[0]).length).map(([at, a]) => ({ at, first_missing: missing(a[0]), still_missing: missing(a.at(-1)) })),
       waived: [...new Set(asks.flatMap((a) => a.waived ?? []))],
       repeated, false: repeated.filter((p) => p.held === false).length,
     },

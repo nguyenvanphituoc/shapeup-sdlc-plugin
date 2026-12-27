@@ -321,10 +321,12 @@
         { "type": "object", "required": ["case", "removed", "red"], "properties": {
           "case": { "type": "string", "description": "The case id, as the plan writes it." },
           "removed": { "type": "string", "description": "The behaviour taken out, with file:line, or `not written yet` when the check ran before the code." },
-          "red": { "type": "string", "description": "The assertion of this case that failed, as the check printed it. A compile error is not one." } } },
+          "red": { "type": "string", "description": "The assertion of this case that failed, as the check printed it. A compile error is not one." },
+          "at": { "type": "string", "enum": ["call-site"], "description": "What was taken out is the slice's hook-up where the product reaches it, not the behaviour itself. One per slice that names a call site." } } },
         { "type": "object", "required": ["case", "none"], "properties": {
           "case": { "type": "string" },
-          "none": { "type": "string", "description": "Why the check cannot be shown failing from inside the slice's files." } } }
+          "none": { "type": "string", "description": "Why the check cannot be shown failing from inside the slice's files." },
+          "at": { "type": "string", "enum": ["call-site"], "description": "The reason is why the hook-up cannot be taken out." } } }
       ]
     },
     "Discovery": {

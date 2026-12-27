@@ -24,7 +24,8 @@ or drives a device costs its minutes three times over the same code.
 now. A builder whose slice is itself the slow script still runs it while writing it. A red slow check goes back to the slices whose cases name it.
 
 **A green check counts only if it could have been red.** The builder sees each quick check fail once, without the behaviour, and
-says how in its result's `proofs`; `K plan proofs` lists the cases without one; the judge repeats a few on a copy. Slow
+says how in its result's `proofs`; once per slice it also does so with the hook-up taken out at the call site, because a
+check on a stand-in can fail and still prove nothing about the product. `K plan proofs` lists what is missing; the judge repeats a few on a copy. Slow
 checks are left out: proving one costs what running it once a round saves.
 
 **Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`

@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Added.** A slice that names a call site is also shown once failing with its hook-up taken out there (a proof marked `at: call-site`), so a check that runs on a hand-built stand-in no longer counts for the product. `plan proofs` answers `unhooked`, and Round Close goes to the gate agent over a slice nobody showed.
+
 ## [8.3.0] — 2026-12-26 · The workflow is data, and each skill knows only its craft
 
 - **Measured once.** Three features were each built by 8.2.0 and by this version, one run apiece on `claude-sonnet-5-5`, and graded by a session that did not know which was which: all six shipped, and this version met every requirement in all three. The session that drives the run read 43% to 64% fewer tokens; what the workers read did not clearly change. One run a side does not show that it is always cheaper. The fix for a hunt that was cut off came after those runs.

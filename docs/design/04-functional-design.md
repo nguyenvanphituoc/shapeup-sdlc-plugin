@@ -32,7 +32,7 @@ For each slice, in dependency order and at once where independent: write the ord
 files), open it (refused if it reaches outside the slice or a dependency is not green), dispatch the builder, then
 run the slice check: the quick checks of the slice's requirements run, the score is compared with the last kept attempt, and
 the tree moves forward only when it improves. Before that, `plan proofs` asks for the quick cases whose check the builder has not
-shown failing without the behaviour; the result goes back once for them, and the evaluator repeats a few of the proofs. A red check is run once more; green the second time is `flaky`.
+shown failing without the behaviour, and for the slice's call site until one check has failed with the hook-up taken out there; the result goes back once for them, and the evaluator repeats a few of the proofs. A red check is run once more; green the second time is `flaky`.
 
 The project's whole-tree commands (`round_checks`) then run once, not once per slice, and after them the slow checks the plan
 marks `runs: round`. The evaluator reads those results while the code is unchanged. A red slow check goes back to the slices whose cases name it.

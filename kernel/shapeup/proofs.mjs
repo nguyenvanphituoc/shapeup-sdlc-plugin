@@ -1,9 +1,12 @@
-// proofs — which quick cases of a slice nobody has seen fail.
+// proofs — which quick cases of a slice nobody has seen fail, and which slices nobody has seen fail without their hook-up.
 //
 // A green check is evidence only if it could have been red. The builder shows that once per case: it takes the
 // behaviour out (or has not written it yet), runs the case's check, and reports the line that failed. This module
 // reads those reports and says which cases have none. It cannot tell a true report from an invented one: the judge
 // repeats a few. A slow case is left out, because its proof would cost what running it once a round saves.
+//
+// A check can fail and still run on a stand-in: the behaviour is taken out of the slice's own code while the product
+// never calls that code. So a slice that names a call site also owes one proof made there (`at: call-site`).
 import { parsePlan, quickCases, sliceIds, traceVerdict } from "./plan.mjs";
 import { builds } from "./failures.mjs";
 import { planText, readJson } from "./state.mjs";
@@ -22,35 +25,43 @@ const roundOf = (order) => Number(order?.payload?.round ?? /-r(\d+)-a\d+$/.exec(
  * @param {string} slug - Feature slug.
  * @param {string} slice - Slice id.
  * @param {number} [round] - The round being built.
- * @returns {{unproven: string[], waived: {case: string, none: string}[]}}
+ * @returns {{unproven: string[], unhooked: (string|null), waived: {case: string, none: string}[]}} `unhooked`: the call
+ *   site nobody has shown the slice to need.
  */
 export function sliceProofs(cwd, slug, slice, round = 1) {
   const md = planText(cwd, slug);
   const mine = builds(cwd, slug).filter((b) => b.order.payload?.slice === slice && !b.result.synthetic);
-  if (md === null || !mine.length) return { unproven: [], waived: [] };
+  if (md === null || !mine.length) return { unproven: [], unhooked: null, waived: [] };
   const plan = parsePlan(md);
   const verdict = round > 1 ? readJson(join(resultsDir(cwd, slug), `evaluate-r${round - 1}.json`))?.verdict : null;
   const failed = new Set(verdict ? traceVerdict(plan, verdict).failed.map((f) => f.criterion) : []);
   const shown = new Set(); const waived = new Map();
+  const site = String((plan.slices ?? []).find((s) => String(s.slice).trim() === slice)?.entry_call_site ?? "").trim();
+  const siteWaived = [];
+  let hooked = !site || /^`?n\/a\b/i.test(site);
   for (const b of mine) {
     for (const p of Array.isArray(b.result.proofs) ? b.result.proofs : []) {
       const id = String(p?.case ?? "").trim();
-      if (failed.has(id) && roundOf(b.order) < round) continue;
+      if ((failed.has(id) || (p?.at === "call-site" && failed.has(slice))) && roundOf(b.order) < round) continue;
+      // A check run before the code was written was red whether or not anything calls it.
+      if (p?.at === "call-site" && (said(p.none) || (said(p.removed) && said(p.red) && !/^not written yet/i.test(p.removed.trim())))) hooked = true;
+      // Why the hook-up could not be taken out answers the slice, never the case's own proof, and is always listed.
+      if (p?.at === "call-site" && said(p.none) && !said(p.red)) { siteWaived.push({ case: id, none: String(p.none).trim(), at: "call-site" }); continue; }
       if (said(p.removed) && said(p.red)) { shown.add(id); waived.delete(id); } else if (said(p.none) && !shown.has(id)) waived.set(id, String(p.none).trim());
     }
   }
   const cases = quickCases(plan, slice);
-  return { unproven: cases.filter((c) => !shown.has(c) && !waived.has(c)), waived: cases.filter((c) => waived.has(c)).map((c) => ({ case: c, none: waived.get(c) })) };
+  return { unproven: cases.filter((c) => !shown.has(c) && !waived.has(c)), unhooked: hooked ? null : site, waived: [...cases.filter((c) => waived.has(c)).map((c) => ({ case: c, none: waived.get(c) })), ...siteWaived] };
 }
 
 /**
  * Keep what was asked and answered, so a run can say how often a builder had to be sent back. Asking again and getting
  * the same answer adds nothing. Best effort: a ledger that cannot be written never changes the answer.
  */
-export function recordAsk(cwd, slug, { slice, round, unproven: missing, waived }) {
+export function recordAsk(cwd, slug, { slice, round, unproven: missing, unhooked, waived }) {
   try {
     const p = proofsLedger(cwd, slug);
-    const row = { run_id: readRunId(cwd, slug) ?? null, slice, round, unproven: missing, waived: waived.map((w) => w.case) };
+    const row = { run_id: readRunId(cwd, slug) ?? null, slice, round, unproven: missing, unhooked: unhooked ?? null, waived: waived.map((w) => w.case) };
     const same = (l) => { const { at, ...r } = JSON.parse(l); return JSON.stringify(r) === JSON.stringify(row); };
     let rows = []; try { rows = readFileSync(p, "utf8").split("\n").filter(Boolean); } catch { /* the first */ }
     const last = rows.filter((l) => { const r = JSON.parse(l); return r.slice === slice && r.round === round && r.run_id === row.run_id; }).at(-1);
@@ -58,6 +69,13 @@ export function recordAsk(cwd, slug, { slice, round, unproven: missing, waived }
     mkdirSync(dirname(p), { recursive: true });
     appendFileSync(p, `${JSON.stringify({ ...row, at: new Date().toISOString() })}\n`);
   } catch { /* see above */ }
+}
+
+/** Every slice a builder answered for that nobody has seen fail without its hook-up. */
+export function unhooked(cwd, slug, round = 1) {
+  const md = planText(cwd, slug);
+  if (md === null) return [];
+  return sliceIds(parsePlan(md)).flatMap((s) => { const at = sliceProofs(cwd, slug, s, round).unhooked; return at ? [`${s} (${at})`] : []; });
 }
 
 /** Every case of the plan without a proof, over the slices a builder answered for. */

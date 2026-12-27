@@ -73,9 +73,34 @@ export async function run(ctx) {
     build(2, [shown("REQ-1.1")]);
     check(proofs(2).status === 0, "the new one does, and the other case keeps the answer it had");
 
+    section("proofs — a slice with a call site is shown once at the place it is hooked up");
+    put(cwd, "shapeup/w/plan.md", PLAN.replace("| n/a: lib |", "| main.mjs |"));
+    const both = [shown("REQ-1.1"), shown("REQ-1.2")];
+    const hooked = { ...shown("REQ-1.1"), removed: "the registration — a.mjs:1", at: "call-site" };
+    build(1, both); build(2, []);
+    check(proofs().status === 1 && proofs().out.unhooked === "main.mjs" && !proofs().out.unproven.length, "cases proven on their own do not show the slice is reached");
+    g = close(1);
+    check(g.status === 4 && /main\.mjs/.test(g.out.reason), "and Round Close goes to the gate agent");
+    build(1, [...both, { ...hooked, removed: "not written yet" }]);
+    check(proofs().out.unhooked === "main.mjs", "a check run before the code existed says nothing about the hook-up");
+    build(1, [shown("REQ-1.2"), hooked]);
+    check(proofs().status === 0 && proofs().out.unhooked === null, "one call-site proof answers the slice, and its own case");
+    build(1, [...both, { case: "REQ-1.1", none: "main.mjs is not this slice's file", at: "call-site" }]);
+    check(proofs().status === 0 && proofs().out.waived[0]?.case === "REQ-1.1", "a stated reason answers the slice too, and stays visible");
+    build(1, [shown("REQ-1.2"), { case: "REQ-1.1", none: "main.mjs is not this slice's file", at: "call-site" }]);
+    check(proofs().out.unproven.join() === "REQ-1.1" && !proofs().out.unhooked, "but it is no proof of the case it names");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "S1", verdict: "FAIL", evidence: "main.mjs:1" }] } });
+    build(1, [shown("REQ-1.2"), hooked]); build(2, []);
+    check(proofs(2).out.unhooked === "main.mjs", "a slice the judge found unreached is shown again");
+    build(2, [hooked]);
+    check(proofs(2).status === 0, "by the round that fixes it");
+    put(cwd, "shapeup/w/plan.md", PLAN);
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "REQ-1.1", verdict: "FAIL", evidence: "a.mjs:1" }] } });
+
     section("proofs — the result carries them in a shape the envelope checks");
     const env = (f) => kernel(ROOT, ["verify", "envelope", f, join(ROOT, "kernel/schemas/work-result.schema.json")], { cwd }).status;
     check(env(build(2, [shown("REQ-1.1"), { case: "REQ-1.2", none: "why" }])) === 0, "a proof and a stated reason both validate");
+    check(env(build(2, [hooked])) === 0 && env(build(2, [{ ...hooked, at: "elsewhere" }])) === 1, "`at` is call-site or absent");
     check(env(build(2, [{ case: "REQ-1.1" }])) === 1, "a case with neither is an invalid result");
   } finally { s.done(); }
 }
