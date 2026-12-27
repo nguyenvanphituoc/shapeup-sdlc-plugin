@@ -40,7 +40,8 @@ shown failing without the behaviour, for the slice's call site until one check h
 The project's whole-tree commands (`round_checks`) then run once, not once per slice, and after them the slow checks the plan
 marks `runs: round`. The evaluator reads those results while the code is unchanged. A red slow check goes back to the slices whose cases name it.
 
-When every slice is green or out of attempts, the round closes and the evaluator grades the cases once. `plan trace`
+When every slice is green or out of attempts, the round closes and the evaluator grades the cases once. It opens the picture each case names, and a pass that leaves one unlisted is not
+recorded. `plan trace`
 reads the verdict back through case, requirement and slice, so the next round fixes the slices that failed. Before it does, each behaviour that
 failed and has no case yet is added to the plan as one, which also puts its slice back in the build; Plan Review is not
 repeated. The hunt stays outside this loop:

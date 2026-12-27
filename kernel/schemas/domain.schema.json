@@ -556,6 +556,11 @@
         "bugs": {
           "type": "array",
           "description": "report-schema bug entries: severity, criterion, file:line, repro, expected vs actual."
+        },
+        "pictures": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The picture files the judge opened. A pass that leaves out one that is on disk is not recorded."
         }
       }
     },
@@ -1078,6 +1083,11 @@
             "type": "string"
           },
           "description": "spec-evaluator: paths of the builders' results whose `proofs` say each quick check was seen to fail. The judge repeats a few; none of them is evidence by itself."
+        },
+        "pictures": {
+          "type": "array",
+          "items": { "type": "object", "required": ["case", "picture", "there", "written"], "properties": { "case": { "type": "string" }, "picture": { "type": "string" }, "there": { "type": "boolean" }, "written": { "type": "boolean" } } },
+          "description": "spec-evaluator: the pictures the plan's cases name, whether each is on disk, and whether this run wrote it. The judge opens those there and lists them in `verdict.pictures`."
         },
         "t0_artifacts": {
           "type": "array",

@@ -286,6 +286,12 @@ export function picturedCases(plan, id) {
   return list_(plan?.cases).filter((c) => quick.has(text(c.case)) && !blankish(c.picture) && !NA.test(text(c.picture))).map((c) => text(c.case));
 }
 
+/** The pictures the plan's checks write, each with its case: what the judge opens. */
+export function casePictures(plan) {
+  return list_(plan?.cases).filter((c) => !NA.test(text(c.check)) && !blankish(c.check) && !blankish(c.picture) && !NA.test(text(c.picture)))
+    .flatMap((c) => list(c.picture).map((picture) => ({ case: text(c.case), picture })));
+}
+
 /** The slow checks of a plan, each once, with the slices whose requirements they prove. */
 export function slowChecks(plan) {
   const out = new Map();

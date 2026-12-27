@@ -1,6 +1,6 @@
 # Kế hoạch: màn hình được nhìn thấy sớm, và được xây theo đúng phong cách của dự án
 
-Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 đến 3 đã xây.
+Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 đến 4 đã xây.
 
 Nguyên tắc của kế hoạch: không thêm bước, không thêm cổng duyệt, không thêm agent, không chạy thiết bị theo từng phần việc.
 Và một phép thử cho mọi thay đổi: **nó phải tìm ra lỗi sớm hơn hiện nay, hoặc để máy tìm ra điều mà trước đây người đọc phải
@@ -306,6 +306,24 @@ những gì có sẵn. Chủ dự án quyết định giữ file vai trò khởi
 - Sáu người xây chạy song song đã chép đè file của nhau từ cùng một bản sao lưu trong `/tmp`. Hướng dẫn nay cấm sao lưu kiểu đó.
 - Cả ba người xây bản mới đều mở đủ ba ảnh (chỗ còn thiếu của bước 2). Không ai báo lỗi.
 - Chi phí mỗi phần 0,27–0,30 USD so với 0,19–0,22 USD, tính chung bước 1–3. A8 cho phép tăng 10%; phần việc này quá nhỏ để suy ra.
+
+## Bước 4, đã làm và đo
+
+Danh sách ảnh nằm trên lệnh chấm, không nằm trong bản ghi kiểm tra của vòng: dự án không có kiểm tra theo vòng thì không có
+bản ghi, và lệnh chấm được soạn sau khi mọi kiểm tra đã ghi ảnh. Chỗ từ chối đặt ở nơi mọi kết quả "đạt" đều bị kiểm, kể cả
+câu trả lời của gate agent.
+
+A6, trên 20 ảnh chụp thật từ các lần chạy trước (10 có lỗi, 10 sạch), mỗi bên một người chấm, ảnh do chính phiên viết hướng
+dẫn chọn và gán nhãn:
+
+| | 8.3.0 | Bản mới |
+|---|---|---|
+| Lỗi gọi tên được | 6/10 | 9/10 |
+| Báo nhầm | 0/10 | 0/10 |
+
+Đạt ngưỡng, nên từ chối kết quả "đạt" khi còn ảnh chưa mở. Ba lỗi chỉ bản mới bắt được là hai nút trùng tên (hai ảnh) và
+một tiêu đề bị cắt. Lỗi bị bỏ qua là thanh nổi che nội dung vẫn cuộn tới được. Mỗi bên chạy một lần; người chấm chỉ có ảnh,
+không có ứng dụng.
 
 ## Lượt rà soát đã đổi gì
 

@@ -37,7 +37,7 @@
           "asks": ["plan next --round <R>", "plan proofs --slice <slice>"] },
         { "id": "evaluate", "when": "round-unjudged", "runs": "agent", "per_round": true, "unit": "spec-evaluator", "output": "results/evaluate-r<R>.json",
           "order": { "operation": "evaluate", "stem": "evaluate-r<R>", "allowed": [], "frozen": ["<spec>/plan.md", "<run>/**"], "own": ["<run>/evaluation/**"],
-            "payload": ["feature", "spec_folder", "run_cmd", "launch_cmd", "t0_artifacts", "scopes_without_t0", "proofs", "build_gate", "round"] } },
+            "payload": ["feature", "spec_folder", "run_cmd", "launch_cmd", "t0_artifacts", "scopes_without_t0", "proofs", "pictures", "build_gate", "round"] } },
         { "id": "verdict", "when": "round-gate-open", "runs": "gate", "gate": "L3", "name": "Verdict", "phase": "evaluation r<R>", "usual": ["pass", "loop"], "per_round": true, "answers": { "pass": "hunt-review", "loop": "feedback", "stop": "census" },
           "goal": "What follows from the judge's verdict within the round budget; the verdict itself is not graded again",
           "reads": ["<run>/results/evaluate-r<R>.json", "<run>/build/r<R>.md"],

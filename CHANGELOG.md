@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Changed.** The judge now opens each case's picture and fails it for anything cut, covered, missing, unreadable or two controls with one name; colour and style stay ungraded. Its order lists the pictures and whether this run wrote them, it lists those it opened, and a pass that leaves one out is not recorded (`plan trace` names them first)
 - **Fixed.** The builder is told to keep no backup copy of a file it breaks on purpose: builders working side by side could restore each other's file from the same `/tmp` path
 - **Added.** A plan with screens names where their look comes from (`design_source`: the project's tokens, components or style guide, else the nearest screen, or `none: <what was looked for>`), and may name a `design_check` command that runs with the round's checks. `plan check` refuses a plan with Flows and no `design_source`
 - **Changed.** The builder no longer keeps screens to unstyled defaults. It takes the project's tokens and components, or the nearest screen as the pattern, or for a first screen the platform's own look plus one small file of named colours, spacings and type sizes. It invents no logo, icon or brand wording: a placeholder is listed for the product owner

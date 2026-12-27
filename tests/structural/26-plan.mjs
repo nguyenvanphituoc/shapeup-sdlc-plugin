@@ -176,6 +176,31 @@ export async function run(ctx) {
     check(auto().status === 0, "with every runnable case graded PASS it will");
   } finally { v.done(); }
 
+  section("plan — no pass over a picture the judge did not open");
+  const pic = scratch("pictures", { git: true });
+  try {
+    const cwd = pic.dir;
+    const K = (a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n");
+    put(cwd, "old.png", "x");
+    K(["init", "run", "--slug", "w", "--intake-text", "t"]);
+    put(cwd, "shapeup/w/plan.md", GOOD.replace("| P1 | n/a: no display |", "| P1 | p1.png |").replace("| 5 | node --test a.test.mjs | | |", "| 5 | node --test a.test.mjs | P1 | old.png |"));
+    const { planPictures } = await import(join(ROOT, "kernel/shapeup/state.mjs"));
+    const { utimesSync } = await import("node:fs");
+    utimesSync(join(cwd, "old.png"), new Date(2000, 0), new Date(2000, 0));
+    check(planPictures(cwd, "w").map((p) => `${p.picture}:${p.there}:${p.written}`).join() === "old.png:true:false,p1.png:false:false", "a picture is there or not, and written by this run or not");
+    put(cwd, "p1.png", "x");
+    check(planPictures(cwd, "w").find((p) => p.picture === "p1.png").written, "one drawn since the run opened is this run's");
+    const graded = (pictures) => put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "PASS", pictures, criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: "PASS" })) } });
+    const auto = () => K(["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "1", "--verdict", "pass"]);
+    const said = () => K(["gate", "--resolve", "L3", "--answer", "pass", "--by", "agent:gate-agent", "--slug", "w", "--round", "1"]);
+    graded(["./p1.png"]);
+    check(K(["plan", "trace", "--slug", "w", "--round", "1"]).out?.unopened?.join() === "old.png", "the judge is told which picture it did not list");
+    check(auto().status === 4 && /old\.png/.test(auto().out?.reason ?? "") && said().status === 4, "neither the kernel nor the gate agent records the pass");
+    graded(["p1.png", join(cwd, "old.png")]);
+    check(K(["plan", "trace", "--slug", "w", "--round", "1"]).status === 0 && auto().status === 0, "with every picture listed it is recorded");
+  } finally { pic.done(); }
+
   section("plan — the slice check, the order and Round Close work one slice at a time");
   const w = scratch("slices", { git: true });
   try {

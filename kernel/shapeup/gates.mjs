@@ -13,7 +13,7 @@ import { belowFloor } from "./floor.mjs";
 import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS, VALID_BY_GATE } from "./workflow.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
-import { readJson, runTrials, runGates, lastVerdict } from "./state.mjs";
+import { readJson, runTrials, runGates, lastVerdict, unopenedPictures } from "./state.mjs";
 
 export { GATE_IDS, VALID_BY_GATE };
 
@@ -227,7 +227,11 @@ export function verdictRule(r, { cwd, slug, round, verdict }) {
   const n = round ?? 1;
   const judged = readJson(join(resultsDir(cwd, slug), `evaluate-r${n}.json`));
   const failed = (judged?.verdict?.criteria ?? []).filter((c) => c?.verdict === "FAIL");
-  if (judged?.verdict?.overall === "PASS" && (!judged.status || judged.status === "done") && !failed.length) return undefined;
+  if (judged?.verdict?.overall === "PASS" && (!judged.status || judged.status === "done") && !failed.length) {
+    const unopened = unopenedPictures(cwd, slug, judged.verdict);
+    if (!unopened.length) return undefined;
+    return ask(r, { refused: "pass", reason: `GATE L3 cannot record a pass for round ${n}: the evaluation does not list these pictures as opened (verdict.pictures): ${unopened.join(", ")}. Answer loop or stop.` });
+  }
   return ask(r, {
     refused: "pass",
     reason: `GATE L3 cannot record a pass for round ${n}: ${judged ? `the evaluation says ${judged.verdict?.overall ?? "nothing"}${failed.length ? ` with ${failed.length} criterion(s) graded FAIL` : ""}` : `there is no results/evaluate-r${n}.json (name the round with --round)`}. Answer loop or stop.`,

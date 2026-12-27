@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseContract } from "../core/contract.mjs";
 import { ordersDir, resultsDir, projectProfile, readRunId } from "./paths.mjs";
 import { parsePlan, sliceContract, slowChecks, traceVerdict } from "./plan.mjs";
-import { readJson, readText, planText, runTrials, roundRecord, isGreen } from "./state.mjs";
+import { readJson, readText, planText, runTrials, roundRecord, isGreen, planPictures } from "./state.mjs";
 import { stepsOf, facts, stepFor, next, repairOf, fill, inProject, evalReport } from "./blueprint.mjs";
 
 const KERNEL = join(dirname(fileURLToPath(import.meta.url)), "..", "harness.mjs");
@@ -94,6 +94,7 @@ export const PAYLOAD = {
     return some(built.filter((n) => readJson(join(dir, n))?.proofs?.length).map((n) => inProject(f.cwd, join(dir, n))));
   },
   build_gate: (f) => ifThere(f, "build", `r${f.round}.md`),
+  pictures: (f) => some(planPictures(f.cwd, f.slug)),
   eval_report: (f) => evalReport(f) ?? undefined,
   app_url: (f) => command(profile(f).app_url) ?? null, // null is an answer: nothing is known to be served
 };

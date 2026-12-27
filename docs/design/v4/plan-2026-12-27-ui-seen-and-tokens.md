@@ -1,6 +1,6 @@
 # Plan: a screen that is seen early, built in the project's own look
 
-Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; steps 1 to 3 are built.
+Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; steps 1 to 4 are built.
 
 Rules for this plan: no new step, no new gate, no new worker, no device run per slice. And one test for every change:
 **it finds a fault earlier than today, or it makes a machine find what a reader had to find. Telling a worker to do what it
@@ -192,7 +192,7 @@ become "the platform's own control, a stable id, a readable state", with the web
 
 "Never colour or position" becomes: assert behaviour on roles and ids; on a case with a `picture`, grade the five questions of 3
 against the row's `shows`. Taste is not graded. The verdict lists the pictures opened; `run checks` records each `picture` as
-there and written by this run. Refusing a `pass` that leaves a picture out is added only if A5 holds.
+there and written by this run. Refusing a `pass` that leaves a picture out is added only if A6 holds.
 
 ## Is each change an upgrade?
 
@@ -303,6 +303,23 @@ projects held. The owner decided to keep the starter roles: the empty project is
 - With pictures to draw, all three new builders opened all three; this was the gap left by step 2. None reported a fault.
 - Cost per slice $0.27 to 0.30 against $0.19 to 0.22, with steps 1 to 3 together. A8 allows 10% more builder tokens; these slices
   are too small to say how it scales.
+
+## Step 4, built and measured
+
+The pictures are listed on the evaluate order, not in the round record: a project with no round checks has no record, and the
+order is drafted after every check has written its pictures. The refusal sits where every pass is checked, the gate agent's too.
+
+A6, on 20 real screenshots from earlier runs (10 with a fault, 10 sound), one judge a side, picked and labelled by the session
+that wrote the text:
+
+| | 8.3.0 | New |
+|---|---|---|
+| Faults named | 6 of 10 | 9 of 10 |
+| False alarms | 0 of 10 | 0 of 10 |
+
+The bar was met, so a pass over an unopened picture is refused. The three faults only the new text named were two buttons with
+one name (two pictures) and a cut title. The one it let through was a floating bar over content that can be scrolled. One run a
+side; the judge had the pictures only, not the app.
 
 ## What the review changed
 
