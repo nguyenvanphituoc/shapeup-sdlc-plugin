@@ -1,6 +1,6 @@
 # Plan: a screen that is seen early, built in the project's own look
 
-Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; step 1 is built.
+Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; steps 1 and 2 are built.
 
 Rules for this plan: no new step, no new gate, no new worker, no device run per slice. And one test for every change:
 **it finds a fault earlier than today, or it makes a machine find what a reader had to find. Telling a worker to do what it
@@ -270,6 +270,18 @@ satisfy goes to a person, and the rule changes only with a fixture that shows th
 
 A2: 3 of 3 with the new text, and 3 of 3 with 8.3.0 as well: the three fixtures were too small to tell the two apart. What
 the new text adds on them is the recorded `at: call-site` proof. Whether a builder finds more is left to A7.
+
+## Step 2, measured
+
+- A3: 13 of the 17 plans are in today's format. With `shows` and `picture` filled from what their checks really write, 16 of
+  71 places were refused: 12 that no case draws, 4 Flows rows that are no single screen (one of them a cell naming two
+  places, since handled). No picture that exists was missed. A row that is no screen is answered by `n/a: no screen`.
+- A4: two plans rewritten by a session that had not seen the verdicts; in both, the state that failed round 1 is on a case.
+  On one of them the session first answered the whole plan with `n/a` ("the judge looks later"); the plan text now refuses
+  that, and the retry drew. The kernel cannot tell an honest `n/a` from a lazy one.
+- The accessory bar that failed was missing only on a simulator. A preview snapshot may not draw a keyboard at all, so a
+  named case is no proof the fault would be seen.
+- Not measured: a builder opening its pictures (`seen[]`).
 
 ## What the review changed
 

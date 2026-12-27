@@ -192,7 +192,7 @@ discoveries from its result. A new behaviour found during the run is a new case 
 - **QA is a level-up, not a gate** — it never blocks on what it finds; `--no-qa` or a `skip` answer skips it on the record; the round budget outranks the Hunter. What it cannot do is go missing unrecorded: Ship Sign-off refuses `ship` over an owed hunt that never ran.
 - **Role separation** — Evaluator grades, task-executor fixes, QA discovers.
 - **Envelope port** — every dispatch is WorkOrder in / WorkResult out; a malformed order is hook-denied; the loop checks a result against the schema before it applies it. Workers: stateless, craft-only, pipeline-blind.
-- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names, and once per slice red with its hook-up taken out at the call site; Round Close goes to the gate agent over a case or a call site with no such proof, and the evaluator repeats a few of them. That a proof is true is the builder's word until it is repeated.
+- **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names, and once per slice red with its hook-up taken out at the call site; Round Close goes to the gate agent over a case or a call site with no such proof, or a picture its builder did not open, and the evaluator repeats a few of them. That a proof is true is the builder's word until it is repeated.
 - **The witness is mechanical** — a verdict cites each slice check by an artifact whose hash the evaluator re-computes; a green one is evidence about the fixtures, not about whether the feature was built.
 
 ## Setup & Execution

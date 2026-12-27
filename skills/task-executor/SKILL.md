@@ -22,7 +22,7 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 
 | Field | What it is |
 |---|---|
-| `payload.slice`, `payload.scope_contract` | The slice to build, and the `plan.md` that holds it. Your work is the slice's requirements and every one of their Cases rows (what should happen, and the check that proves it), its Flows rows, and the call site its row names |
+| `payload.slice`, `payload.scope_contract` | The slice to build, and the `plan.md` that holds it. Your work is the slice's requirements and every one of their Cases rows (what should happen, and the check that proves it), its Flows rows, the call site its row names, and on a screen the case's `shows` and `picture` and the place's `first` |
 | `substrate.allowed` / `substrate.shared` | The ONLY files you may write. A needed file outside them → ESCALATE, never a write (a hook blocks it anyway) |
 | `payload.ledger` | Notes from earlier builds: what was left for later slices, what was assumed, what deviated. Read it before you write; where it disagrees with the code on disk, the code is right |
 | `payload.decisions[]` | Adjudicated answers from earlier escalations — binding |
@@ -71,7 +71,13 @@ green over a product that never calls your code. When your slice names an `entry
 that proof `"at": "call-site"`. **Still green?** The check runs on a stand-in: make it go through the real parts. **Nothing
 to take out?** The product lacks what the path needs: build it. A call site outside your files is `none`, with that reason.
 
-Record each in `proofs[]`. When it cannot be shown from inside your files, give the reason in `none`; "it is obvious" is not one.
+**Then open what you drew.** A green check says nothing about the screen. For each quick case whose `picture` cell names a file,
+open the file its check wrote with Read and answer five questions against the case's `shows` and the place's `first`: is
+anything **cut**, **covered**, **missing**, **unreadable**, or **named the same** as its neighbour? A yes is a bug: fix it,
+draw again and look again. Record the last look in `seen[]`; when it cannot be drawn or opened here, `none` with the reason.
+Only your slice's pictures.
+
+Record each proof in `proofs[]`. When it cannot be shown from inside your files, give the reason in `none`; "it is obvious" is not one.
 On a `fix`, do it again for each case in `payload.bugs`: the judge saw that one broken while its check was green.
 
 **Write and change files with the Write and Edit tools**, never `cat > file <<EOF` or `tee`: the write fence sees
@@ -157,6 +163,7 @@ with the context to answer it. Write `.shapeup/<slug>/results/<order-suffix>.jso
     { "case": "REQ-2.1", "at": "call-site", "removed": "the route registration — src/app.ts:18", "red": "expected 120, got 404" },
     { "case": "REQ-2.4", "none": "the state comes from the payment provider's sandbox, outside this slice" }
   ],
+  "seen": [ { "case": "REQ-2.1", "picture": "test/pictures/total.png", "cut": false, "covered": false, "missing": false, "unreadable": false, "same_name": false } ],
   "assumptions": [ "amount is in minor units — inferred from the schema" ],
   "deviations": [ "REQ-2.3 fail: returns 200, expected 422 — src/orders/create.ts:41" ]
 }
@@ -169,6 +176,7 @@ you do not edit the plan, the ledger or any file outside your substrate.
 
 - [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`; a slow one you left to the round is named in `assumptions[]`
 - [ ] Every quick case has an entry in `proofs[]`, one proof is `at: call-site`, and everything taken out is back
+- [ ] Every quick case with a `picture` has an entry in `seen[]`, from a picture you opened
 - [ ] Every file written is in the substrate
 - [ ] No hardcoded data standing in for a real call; no unused symbol left by your change
 - [ ] The result validates and its path was printed

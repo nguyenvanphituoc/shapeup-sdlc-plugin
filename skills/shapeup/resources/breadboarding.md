@@ -129,10 +129,14 @@ Wire to the **Place itself**, not to an affordance inside:
 
 ### Places Table
 
-| # | Place | Description |
-|---|---|---|
-| P1 | Search Page | Main search interface |
-| P2 | Detail Page | Individual result view |
+| # | Place | Description | States | Over it | First |
+|---|---|---|---|---|---|
+| P1 | Search Page | Main search interface | empty, loading, error, full | keyboard | the search field |
+| P2 | Detail Page | Individual result view | loading, error | toast | the result's title |
+
+**States** are what the Place can be in (empty, loading, error, fullest); **Over it** is what can lie on top at the same time
+(keyboard, toast, sheet, floating button); **First** is the one thing a person must see or do there. None of them says how it
+looks. A Place nobody sees (a backend) leaves all three empty.
 
 ### UI Affordances Table
 
@@ -339,7 +343,7 @@ status: breadboarded
 # [Feature Name] — Breadboard
 
 ## Places
-[P1..PN with one-line descriptions]
+[the Places table: P1..PN, each with its description, states, what lies over it and what comes first]
 
 ## UI Affordances
 | ID | Place | Description | Wires Out | Returns To |

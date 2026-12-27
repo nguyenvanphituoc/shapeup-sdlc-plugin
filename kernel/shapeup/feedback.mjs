@@ -35,7 +35,7 @@ export function feedback(cwd, slug) {
 
   // Per slice and round, in order: the first answer is what the builder came back with, the last is where it ended.
   const asks = jsonl(proofsLedger(cwd, slug)).filter(mine); const bySlice = new Map();
-  const missing = (a) => [...a.unproven, ...(a.unhooked ? ["call-site"] : [])];
+  const missing = (a) => [...a.unproven, ...(a.unhooked ? ["call-site"] : []), ...(a.unseen ?? []).map((c) => `picture ${c}`)];
   for (const a of asks) { const k = `${a.slice} r${a.round}`; bySlice.set(k, [...(bySlice.get(k) ?? []), a]); }
   const shown = new Set(builds(cwd, slug).flatMap((b) => (Array.isArray(b.result.proofs) ? b.result.proofs : []).filter((p) => p?.red).map((p) => p.case)));
   const repeated = judged.flatMap((r) => (results.get(r)?.proofs_repeated ?? []).map((p) => ({ round: r, case: p.case, held: p.held })));

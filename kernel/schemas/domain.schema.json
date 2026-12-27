@@ -329,6 +329,27 @@
           "at": { "type": "string", "enum": ["call-site"], "description": "The reason is why the hook-up cannot be taken out." } } }
       ]
     },
+    "PictureLook": {
+      "description": "That a builder opened the picture a case's check writes. Either its five answers, each true when something is wrong, or why it cannot be looked at.",
+      "x-tier": "EMBEDDED",
+      "x-location": "the build's WorkResult",
+      "x-writer": "task-executor",
+      "x-readers": "`plan proofs`, Round Close",
+      "anyOf": [
+        { "type": "object", "required": ["case", "picture", "cut", "covered", "missing", "unreadable", "same_name"], "properties": {
+          "case": { "type": "string", "description": "The case id, as the plan writes it." },
+          "picture": { "type": "string", "description": "The file opened." },
+          "cut": { "type": "boolean", "description": "Something is cut off." },
+          "covered": { "type": "boolean", "description": "Something lies over what it should not." },
+          "missing": { "type": "boolean", "description": "Something the case's `shows` or the place's `first` names is not there." },
+          "unreadable": { "type": "boolean", "description": "Something cannot be read." },
+          "same_name": { "type": "boolean", "description": "A control is named the same as its neighbour." },
+          "note": { "type": "string", "description": "What is wrong, for an answer left true." } } },
+        { "type": "object", "required": ["case", "none"], "properties": {
+          "case": { "type": "string" },
+          "none": { "type": "string", "description": "Why the picture cannot be drawn or opened here." } } }
+      ]
+    },
     "Discovery": {
       "description": "The universal currency of surprise: one raw discovered line. Producers: task-executor (marker +, P3.7), qa-edge-hunter (always ~, repro required), the plan activity (overflow reports). NO producer writes the ledger — the loop appends every entry to discovery/ledger.md (single-writer, mechanically). Promotion ~ → must-have is always a human act at SHIP S.0/GATE H.",
       "x-tier": "EMBEDDED (projection into the LOCAL discovery ledger)",

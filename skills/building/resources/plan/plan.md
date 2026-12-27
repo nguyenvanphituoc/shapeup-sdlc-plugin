@@ -31,6 +31,15 @@ question, naming the way left out, before you write the case.
 | Slices | the tables above | start with one slice holding every requirement. Add another only for work that shares no file with it and needs nothing it builds, so both build at once: work that has to wait for other work, or edits its files, is the same slice. Name files, never a glob; a requirement belongs to one slice; each names the call site that reaches it |
 | Risks | the pitch's rabbit holes and no-gos, and your own open questions | every row has an answer or a recorded cut before the plan is done |
 
+**A screen is drawn by a case.** Copy each place's `states`, `over it` (keyboard, toast, sheet, floating button) and `first`
+(the one thing a person must see or do there) from the breadboard onto one of its Flows rows; where it has none, say them
+yourself, and give a missing `first` a Risks row. A case that draws names what is on it in `shows` (`P1: empty, error +
+toast`) and the file its check writes in `picture`. `n/a: <reason>` is only for what the project has no way to draw: where it
+has snapshots or screenshots, add a slow check that takes one. That someone else looks later, or that the case's check reads a
+model, is no reason. `plan check` refuses
+a place no case draws, and a state or overlay neither drawn nor cut. A check that only reads source text draws nothing; a
+Flows row that is no screen (a command, a signal) is answered by a case with `n/a: no screen`.
+
 **Mark a slow check.** A check that builds an app, drives a simulator, emulator or browser farm, or takes more than about a
 minute gets `round` in the `runs` cell, in every case that names it: it then runs once per round, after the slices are built,
 and not at each attempt. Leave the cell empty otherwise. A slice needs at least one quick check, or nothing could turn it

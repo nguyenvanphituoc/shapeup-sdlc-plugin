@@ -62,6 +62,13 @@
         "$ref": "domain.schema.json#/$defs/CaseProof"
       }
     },
+    "seen": {
+      "type": "array",
+      "description": "task-executor: one entry per quick case of the slice that writes a picture, saying what was found on opening it. `plan proofs` lists what is missing.",
+      "items": {
+        "$ref": "domain.schema.json#/$defs/PictureLook"
+      }
+    },
     "proofs_repeated": {
       "type": "array",
       "description": "spec-evaluator: the builders' proofs it repeated on a copy, and whether each held (the check went red again without the behaviour).",

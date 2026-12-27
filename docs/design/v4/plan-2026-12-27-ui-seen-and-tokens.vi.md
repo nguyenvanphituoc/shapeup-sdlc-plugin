@@ -1,6 +1,6 @@
 # Kế hoạch: màn hình được nhìn thấy sớm, và được xây theo đúng phong cách của dự án
 
-Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 đã xây.
+Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 và 2 đã xây.
 
 Nguyên tắc của kế hoạch: không thêm bước, không thêm cổng duyệt, không thêm agent, không chạy thiết bị theo từng phần việc.
 Và một phép thử cho mọi thay đổi: **nó phải tìm ra lỗi sớm hơn hiện nay, hoặc để máy tìm ra điều mà trước đây người đọc phải
@@ -274,6 +274,18 @@ lập kế hoạch không đáp ứng được sẽ chuyển cho con người, v
 
 A2: đạt 3/3 với chỉ dẫn mới, và bản 8.3.0 cũng đạt 3/3: ba dự án mẫu quá nhỏ để phân biệt hai bản. Điểm hơn trên các mẫu
 này là bằng chứng `at: call-site` được ghi lại. Người xây có tìm ra nhiều lỗi hơn không thì chờ A7.
+
+## Bước 2, kết quả đo
+
+- A3: 13 trong 17 kế hoạch theo định dạng hiện nay. Khi điền `shows` và `picture` theo đúng những gì phép kiểm thật sự chụp,
+  16 trên 71 màn bị từ chối: 12 màn không tình huống nào dựng hình, 4 dòng Flows không phải một màn đơn (trong đó có một ô
+  ghi hai màn, nay đã xử lý). Không bỏ sót ảnh nào đã có. Dòng không phải màn hình được trả lời bằng `n/a: no screen`.
+- A4: hai kế hoạch được một phiên chưa thấy kết quả chấm viết lại; ở cả hai, trạng thái từng làm trượt vòng 1 đều nằm trên
+  một tình huống. Ở một kế hoạch, lần đầu phiên đó trả lời toàn bộ bằng `n/a` ("người chấm sẽ xem sau"); nay chỉ dẫn cấm
+  việc này và lần làm lại đã dựng ảnh. Máy không phân biệt được `n/a` trung thực với `n/a` làm cho qua.
+- Thanh phụ trên bàn phím từng lỗi chỉ thiếu trên trình giả lập. Ảnh dựng xem trước có thể không vẽ bàn phím, nên có tên
+  trong tình huống chưa chắc sẽ thấy được lỗi.
+- Chưa đo: người xây tự mở ảnh (`seen[]`).
 
 ## Lượt rà soát đã đổi gì
 

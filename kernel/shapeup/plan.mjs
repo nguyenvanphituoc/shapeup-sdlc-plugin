@@ -73,6 +73,63 @@ function closure(slices) {
   return { direct, all, cycle };
 }
 
+// SCREENS. A place names the states it can be in and what can lie over it, and a case names what it draws. The kernel
+// matches the names; whether the picture really shows them is for whoever opens it.
+// A cell may name several places ("P1, P2"): each is one of them. A place without an id is named by its whole cell.
+const placeKeys = (v) => (text(v).match(/\bP\d+(?:\.\d+)*\b/gi) ?? [text(v)]).map((k) => k.toLowerCase());
+// A note in brackets and a code span are not part of a name; "none (why)" names nothing.
+const names = (v) => {
+  const s = text(v).replace(/\([^()]*\)/g, "").replace(/`/g, "").trim();
+  return blankish(s) || NA.test(s) || /^none$/i.test(s) ? [] : list(s).flatMap((x) => x.split("+")).map((x) => x.trim().toLowerCase()).filter(Boolean);
+};
+/** `shows`: "P1: empty, error + toast; P2" → each place with the names drawn on it. */
+const shown = (v) => text(v).split(";").filter((part) => !blankish(part)).flatMap((part) => {
+  const [place, ...rest] = part.split(":");
+  return placeKeys(place).map((key) => ({ place: key, names: names(rest.join(":")) }));
+});
+
+/** The Places table of a breadboard, when it says states or overlays: its rows keyed like the plan's places. */
+function breadboardPlaces(md) {
+  let columns = null;
+  return String(md ?? "").split("\n").flatMap((line) => {
+    if (!line.trim().startsWith("|")) { columns = null; return []; }
+    const cells = line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
+    if (!columns) { columns = cells.map((c) => c.toLowerCase()); return []; }
+    const at = (name) => cells[columns.indexOf(name)];
+    if (!columns.includes("place") || !(columns.includes("states") || columns.includes("over it"))) return [];
+    const id = cells.find((c) => /^P\d+(\.\d+)*$/i.test(c));
+    return id ? [{ place: id, states: at("states"), over_it: at("over it") }] : [];
+  });
+}
+
+function screenProblems(plan, flows, breadboard, bad) {
+  const places = new Map();
+  for (const f of flows) {
+    if (blankish(f.place) || NA.test(text(f.place))) continue;
+    const keys = placeKeys(f.place);
+    for (const k of keys) if (!places.has(k)) places.set(k, { label: keys.length > 1 ? k.toUpperCase() : text(f.place), names: new Set() });
+  }
+  for (const row of [...flows, ...breadboardPlaces(breadboard)]) {
+    for (const k of placeKeys(row.place)) for (const n of [...names(row.states), ...names(row.over_it)]) places.get(k)?.names.add(n);
+  }
+  const drawn = [];
+  for (const c of list_(plan.cases)) {
+    if (blankish(c.picture) || NA.test(text(c.check)) || blankish(c.check)) continue;
+    if (NA.test(text(c.picture)) && !reasoned(c.picture)) bad("case-picture", `case ${text(c.case)} has a picture "n/a" without its reason`);
+    else drawn.push(...shown(c.shows));
+  }
+  const cuts = list_(plan.risks).filter((r) => !blankish(r.cut)).map((r) => `${text(r.risk)} ${text(r.cut)}`.toLowerCase());
+  const word = (s) => new RegExp(`(?<![\\w.])${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w]|\\.\\w)`);
+  for (const [key, { label, names: all }] of places) {
+    const mine = drawn.filter((d) => d.place === key);
+    if (!mine.length) bad("place-unseen", `no case draws ${label}: name it in the \`shows\` cell of a case that runs and has a \`picture\` (the file its check writes, or "n/a: <reason>" where it cannot be drawn)`);
+    for (const n of all) {
+      if (mine.some((d) => d.names.includes(n)) || cuts.some((c) => word(key).test(c) && word(n).test(c))) continue;
+      bad("state-unseen", `${label} can be "${n}" and no case draws it: add it to the \`shows\` of a case with a picture, or cut it under Risks naming ${label} and "${n}"`);
+    }
+  }
+}
+
 /**
  * Everything wrong with a plan.
  * @param {string} md - The plan's markdown.
@@ -176,6 +233,7 @@ export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
   if (flowless && !reasoned(flows[0].place)) bad("flow-na", `"n/a" in Flows needs its reason`);
   if (!flowless) {
     for (const f of flows) if (!sliceIds.has(text(f.slice))) bad("flow-slice", `flow ${text(f.place)} ${text(f.affordance)} names slice "${text(f.slice)}", which is not in Slices`);
+    screenProblems(plan, flows, breadboard, bad);
   }
   if (breadboard) {
     const wanted = [...new Set(String(breadboard).match(/\bU\d+(?:\.\d+)*\b/g) ?? [])];
@@ -217,6 +275,12 @@ export function sliceContract(plan, id) {
 export function quickCases(plan, id) {
   const reqs = new Set(list(list_(plan?.slices).find((s) => text(s.slice) === id)?.reqs));
   return list_(plan?.cases).filter((c) => reqs.has(text(c.req)) && !NA.test(text(c.check)) && !blankish(c.check) && !perRound(c)).map((c) => text(c.case));
+}
+
+/** The quick cases of one slice whose check writes a picture: the ones its builder opens. */
+export function picturedCases(plan, id) {
+  const quick = new Set(quickCases(plan, id));
+  return list_(plan?.cases).filter((c) => quick.has(text(c.case)) && !blankish(c.picture) && !NA.test(text(c.picture))).map((c) => text(c.case));
 }
 
 /** The slow checks of a plan, each once, with the slices whose requirements they prove. */

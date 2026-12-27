@@ -47,7 +47,7 @@ on leaves a row in `<run>/course.jsonl`; when you leave the course, say why in t
 5. **Record**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md`, one line each (`- <stem>: …`), and the judge's
    verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`. Nobody else writes these, and the next worker reads them.
 
-**A built slice** is then listed under `check`. Ask `K plan proofs --slug <slug> --slice S --round R`: cases or a call site it
+**A built slice** is then listed under `check`. Ask `K plan proofs --slug <slug> --slice S --round R`: cases, a call site or pictures it
 lists go back to the builder once. Then, once, `K verify slice "<spec>plan.md" --slice S --round R --attempt A`. Go by what
 `run next` says after it, not by its exit code.
 

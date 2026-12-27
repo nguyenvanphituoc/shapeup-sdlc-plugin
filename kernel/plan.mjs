@@ -3,7 +3,7 @@
 //
 //   harness.mjs plan check --slug <slug> [--cwd <dir>] [--breadboard <path>]
 //   harness.mjs plan next  --slug <slug> --round <n> [--cwd <dir>]   what round n still has to build
-//   harness.mjs plan proofs --slug <slug> --slice <id> [--round <n>]  the quick cases and call site nobody has seen fail
+//   harness.mjs plan proofs --slug <slug> --slice <id> [--round <n>]  the quick cases and call site nobody has seen fail, pictures nobody opened
 //   harness.mjs plan trace --slug <slug> --round <n> [--cwd <dir>]   the verdict, by slice, and the ungraded cases
 //
 // EXIT CODES  0 well formed, or every quick case proven · 1 problems (JSON on stdout names the rule each breaks) · 2 usage
@@ -41,7 +41,7 @@ export function cli(rawArgv) {
     if (!sliceIds(parsePlan(md)).includes(args.slice)) { console.error(`plan proofs: --slice names no slice of the plan (${sliceIds(parsePlan(md)).join(", ")})`); process.exit(2); }
     const p = sliceProofs(cwd, args.slug, args.slice, args.round ?? 1);
     recordAsk(cwd, args.slug, { slice: args.slice, round: args.round ?? 1, ...p });
-    const ok = !p.unproven.length && !p.unhooked;
+    const ok = !p.unproven.length && !p.unhooked && !p.unseen.length;
     console.log(JSON.stringify({ ok, slice: args.slice, ...p }, null, 2));
     process.exit(ok ? 0 : 1);
   }

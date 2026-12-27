@@ -7,7 +7,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runArgsPath, resultsDir, hammerCensus } from "./paths.mjs";
 import { parsePlan, planProblems, openRisks, traceVerdict } from "./plan.mjs";
-import { unproven, unhooked } from "./proofs.mjs";
+import { unproven, unhooked, unseen } from "./proofs.mjs";
 import { planText, planInputs, readJson, runTrials, runGates, lastVerdict, buildState, unbuilt, roundChecksProblem } from "./state.mjs";
 
 /** Why nothing past the build may be answered mechanically, or null: only a round the judge passed carries on by itself. */
@@ -40,6 +40,8 @@ export const ANSWERS = {
     if (blind.length) return { needs: `no builder has shown that the check of ${blind.join(", ")} can fail` };
     const loose = unhooked(cwd, slug, round);
     if (loose.length) return { needs: `no builder has shown that a check fails without the hook-up of ${loose.join(", ")}` };
+    const dark = unseen(cwd, slug, round);
+    if (dark.length) return { needs: `no builder has looked at the picture of ${dark.join(", ")} and found it sound` };
     const shared = roundChecksProblem(cwd, slug, round);
     return shared ? { needs: shared } : { decision: "proceed", note: `every slice is built and witnessed for round ${round}` };
   },

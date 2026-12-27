@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Added.** A plan with screens says each place's states and what can lie over it, and its cases say which of those they draw (`shows`) and into which file (`picture`). `plan check` refuses a place no case draws, and a state or overlay neither drawn nor cut under Risks. A plan written by an earlier version lacks these: finish or close a run before upgrading
+- **Added.** The builder opens each picture its quick cases write and says whether anything is cut, covered, missing, unreadable or named like its neighbour; a picture nobody looked at is listed and the slice goes back once
 - **Added.** A slice that names a call site is also shown once failing with its hook-up taken out there (a proof marked `at: call-site`), so a check that runs on a hand-built stand-in no longer counts for the product. `plan proofs` answers `unhooked`, and Round Close goes to the gate agent over a slice nobody showed.
 
 ## [8.3.0] — 2026-12-26 · The workflow is data, and each skill knows only its craft

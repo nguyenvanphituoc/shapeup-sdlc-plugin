@@ -26,7 +26,8 @@ now. A builder whose slice is itself the slow script still runs it while writing
 **A green check counts only if it could have been red.** The builder sees each quick check fail once, without the behaviour, and
 says how in its result's `proofs`; once per slice it also does so with the hook-up taken out at the call site, because a
 check on a stand-in can fail and still prove nothing about the product. `K plan proofs` lists what is missing; the judge repeats a few on a copy. Slow
-checks are left out: proving one costs what running it once a round saves.
+checks are left out: proving one costs what running it once a round saves. A quick case with a `picture` also owes an entry
+in `seen[]`: the builder opened the file and found nothing wrong on it.
 
 **Whole-tree checks run once a round.** Lint, typecheck and the full suite are the profile's `round_checks`; `K run checks`
 runs them after the slices are built and before the round closes. A command of ten minutes or more is stopped there: split it. A slice's own checks stay narrow. Red is treated like a
