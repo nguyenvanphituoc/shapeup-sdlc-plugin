@@ -45,8 +45,6 @@ writeFileSync(orderPath, JSON.stringify({
   worker: "task-executor",
   mode: "orchestrated",
   operation: "execute",
-  round: 1,
-  attempt: 1,
   substrate: { allowed: [ALLOWED], shared: [], append_only: [], frozen: [] },
   payload: { feature: SLUG, scope_contract: { scope_id: "tokens" } },
 }, null, 2));
