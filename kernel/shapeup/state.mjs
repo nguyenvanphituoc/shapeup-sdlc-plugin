@@ -19,11 +19,14 @@ export const readBreadboard = (cwd, slug) => readText(stagedBreadboard(cwd, slug
 
 const ofRun = (cwd, slug) => { const id = readRunId(cwd, slug); return (r) => r && (!id || !r.run_id || r.run_id === id); };
 
-/** The commands the project runs once per round over the whole tree (lint, typecheck, the full suite). */
+/** The commands run once per round over the whole tree: the profile's `round_checks`, and the plan's `design_check`. */
 export function roundChecks(cwd, slug) {
   const md = readText(projectProfile(cwd, slug));
   const v = md === null ? null : parseContract(md, { tables: {} }).round_checks;
-  return (Array.isArray(v) ? v : v ? [v] : []).map((c) => String(c).trim()).filter(Boolean);
+  const plan = planText(cwd, slug);
+  const look = plan === null ? null : parsePlan(plan).design_check;
+  const all = [...(Array.isArray(v) ? v : [v]), look].map((c) => String(c ?? "").trim()).filter(Boolean);
+  return [...new Set(all)];
 }
 
 /** The slow checks the plan's cases name (`runs: round`), each with the slices it proves. */

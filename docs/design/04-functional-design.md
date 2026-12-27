@@ -19,6 +19,9 @@ One committed file per feature, `shapeup/<slug>/plan.md`, in five tables.
 | Slices | the requirements and files of each unit of build, its dependencies, and the call site that reaches it |
 | Risks | each with an answer or a recorded cut |
 
+The frontmatter names the entry point; with screens, `design_source` (the files their look comes from) and, where the project has
+one, `design_check` (the command that refuses a raw value, run with the round's checks).
+
 `plan check` refuses a requirement that leaves a kind unanswered or has no runnable check, a requirement in no slice or
 in two, a glob in place of files, two independent slices sharing a file, a dependency cycle, a breadboard affordance
 with no flow and no cut, a place no case draws, a state or overlay of a place neither drawn nor cut, and a line naming something that resolves on one machine only.

@@ -40,6 +40,14 @@ model, is no reason. `plan check` refuses
 a place no case draws, and a state or overlay neither drawn nor cut. A check that only reads source text draws nothing; a
 Flows row that is no screen (a command, a signal) is answered by a case with `n/a: no screen`.
 
+**The look is named, not invented.** In the frontmatter, `design_source` lists the files the look comes from: the tokens,
+components or style guide; a project without them names its screen nearest to this one. `none: <what you looked for>` is for a
+project with no screen at all, or work that draws none. A first screen then gets one file of named colours, spacings and type
+sizes: put it in the `files` of the first slice with a screen, make the other screen slices depend on that one, and give it a
+Risks row. `design_check` is the project's own command that refuses a raw value, where it has one: it runs with the round's
+checks, so no case repeats it. A logo, icon, illustration or wording the project lacks is a Risks row starting
+"placeholder:".
+
 **Mark a slow check.** A check that builds an app, drives a simulator, emulator or browser farm, or takes more than about a
 minute gets `round` in the `runs` cell, in every case that names it: it then runs once per round, after the slices are built,
 and not at each attempt. Leave the cell empty otherwise. A slice needs at least one quick check, or nothing could turn it

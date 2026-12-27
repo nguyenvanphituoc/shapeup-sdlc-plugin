@@ -127,6 +127,8 @@ Three phrases recur below instead of symbols:
 3. Risks & Rabbit Holes → `/shapeup spike`
 (The completed pitch is formed by `shaping.md` + `breadboard.md`. The loop finds the breadboard beside the pitch or in `shaping/`, takes one named with `--breadboard`, or reads it inline in a single pitch file, and hands it to the plan. Every UI affordance of the breadboard has a row in the plan's Flows, or is cut on the record under Risks.)
 
+A plan with screens also says where their look comes from (`design_source`): the builder takes the project's tokens and components, or the nearest screen as the pattern, or for a first screen the platform's own look and one small file of named roles.
+
 ### Phase 2 — Betting (PO governance, no skill)
 Betting Table: PO decides; rejected pitches loop back to raw idea.
 

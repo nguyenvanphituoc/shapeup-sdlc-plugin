@@ -1,6 +1,6 @@
 # Plan: a screen that is seen early, built in the project's own look
 
-Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; steps 1 and 2 are built.
+Status: proposed on 2026-12-27, against 8.3.0; revised the same day after a review (last section). The owner approved it on 2026-12-27; steps 1 to 3 are built.
 
 Rules for this plan: no new step, no new gate, no new worker, no device run per slice. And one test for every change:
 **it finds a fault earlier than today, or it makes a machine find what a reader had to find. Telling a worker to do what it
@@ -282,6 +282,27 @@ the new text adds on them is the recorded `at: call-site` proof. Whether a build
 - The accessory bar that failed was missing only on a simulator. A preview snapshot may not draw a keyboard at all, so a
   named case is no proof the fault would be seen.
 - Not measured: a builder opening its pictures (`seen[]`).
+
+## Step 3, built and measured
+
+`design_source` and `design_check` sit in the plan's frontmatter, not in the profile: the planner reads the code and may not
+write the profile, so a refusal there could not have been met. The builder reads them from the plan, so no order field was added.
+
+A5, one screen on three small web projects, one builder a side, graded by the session that wrote the texts (not blind):
+
+| Project | 8.3.0 | New |
+|---|---|---|
+| With tokens | no raw value | no raw value |
+| Screens, no tokens | one new size | two new sizes, no new colour |
+| Empty | a style file of raw colours | one roles file; button text 4.02 to 1, and 4.5 or more on a rerun after the text asked for it |
+
+**The bar was not met:** better on one project of three, and slightly worse on another. 8.3.0 already reused what these small
+projects held. The owner decided to keep the starter roles: the empty project is the one case the new text did better on.
+
+- Six builders run side by side restored each other's files from the same `/tmp` backup. The builder text now forbids a backup copy.
+- With pictures to draw, all three new builders opened all three; this was the gap left by step 2. None reported a fault.
+- Cost per slice $0.27 to 0.30 against $0.19 to 0.22, with steps 1 to 3 together. A8 allows 10% more builder tokens; these slices
+  are too small to say how it scales.
 
 ## What the review changed
 

@@ -234,6 +234,9 @@ export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
   if (!flowless) {
     for (const f of flows) if (!sliceIds.has(text(f.slice))) bad("flow-slice", `flow ${text(f.place)} ${text(f.affordance)} names slice "${text(f.slice)}", which is not in Slices`);
     screenProblems(plan, flows, breadboard, bad);
+    // A builder with no look to follow invents one per screen.
+    const look = text(plan.design_source);
+    if (blankish(look) || (/^none\b/i.test(look) && !/^none\s*:\s*\S/i.test(look))) bad("design-source", `the frontmatter needs design_source: the files the look comes from (tokens, components, style guide, else the nearest screen), or "none: <what was looked for>"`);
   }
   if (breadboard) {
     const wanted = [...new Set(String(breadboard).match(/\bU\d+(?:\.\d+)*\b/g) ?? [])];

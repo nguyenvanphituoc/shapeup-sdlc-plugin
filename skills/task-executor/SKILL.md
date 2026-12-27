@@ -22,7 +22,7 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 
 | Field | What it is |
 |---|---|
-| `payload.slice`, `payload.scope_contract` | The slice to build, and the `plan.md` that holds it. Your work is the slice's requirements and every one of their Cases rows (what should happen, and the check that proves it), its Flows rows, the call site its row names, and on a screen the case's `shows` and `picture` and the place's `first` |
+| `payload.slice`, `payload.scope_contract` | The slice to build, and the `plan.md` that holds it. Your work is the slice's requirements and every one of their Cases rows (what should happen, and the check that proves it), its Flows rows, the call site its row names, and on a screen the case's `shows` and `picture`, the place's `first`, and the frontmatter's `design_source` and `design_check` |
 | `substrate.allowed` / `substrate.shared` | The ONLY files you may write. A needed file outside them → ESCALATE, never a write (a hook blocks it anyway) |
 | `payload.ledger` | Notes from earlier builds: what was left for later slices, what was assumed, what deviated. Read it before you write; where it disagrees with the code on disk, the code is right |
 | `payload.decisions[]` | Adjudicated answers from earlier escalations — binding |
@@ -59,6 +59,7 @@ common reason a finished round is sent back. For every case of the slice whose `
 - Cheapest first: run the check **before you write the behaviour**. Red on the case's own assertion is the proof (`"removed": "not written yet"`).
 - Otherwise take the behaviour out of the product code, the smallest edit that still compiles, run the check, and put it back
   with the edit tool. Never `git checkout`, `git restore` or `git stash`: they take your unsaved work, and another slice's, with them.
+  Keep no backup copy either: a `/tmp` path is shared with every builder on the machine, and one restores another's file over yours.
 - **Do several cases in one run**: take out several behaviours at once when each case has an assertion of its own to fail.
 - It must fail on this case's assertion. A compile error, a crash elsewhere or another case's failure is not a proof.
 - **Still green? The check is wrong, not the proof.** Make it observe what `expect` says, where the user or caller meets it
@@ -95,13 +96,24 @@ command is slow to produce and to read back.
 - **No-go stop.** The moment an implementation starts touching something the plan's Risks cuts,
   stop that path and report it — scope expansion is the caller's decision, not yours.
 - **UI Layer 1 — affordance contract.** Every interactive element binds to the
-  affordance its Flows row names (semantic HTML, a `data-testid`) and expresses `idle|loading|success|error|empty` via `data-state`. An
-  element the plan has no Flows row for is a gap in the plan → ESCALATE (`spec-ambiguity`).
+  affordance its Flows row names, with the platform's own control, a stable id and a readable `idle|loading|success|error|empty`
+  state (on the web: semantic HTML, `data-testid`, `data-state`). An element the plan has no Flows row for is a gap in the
+  plan → ESCALATE (`spec-ambiguity`).
 - **UI Layer 2 — real data only.** Bind every element to the actual API/DB call this slice
   implements. **Hardcoded data arrays are banned** — a `const items = [...]` standing in for
   a fetch is exactly what the evaluator probes for.
-- **UI Layer 3 — frozen.** No pixel/CSS polish beyond semantic HTML defaults. A case that
-  demands visual polish is out of policy — flag it, don't build it.
+- **UI Layer 3 — the project's look.** Before you draw, open what the plan's `design_source` names, and take the first row
+  that fits:
+
+  | It names | You |
+  |---|---|
+  | tokens or a component set | use the named tokens and existing components; write no raw colour, size or font. A missing token is a `design-decision` to escalate, never a new value |
+  | a screen, in a project with no tokens | take it as the pattern: reuse its values and components, add no parallel set, leave the old screens as they are |
+  | `none`: there is no screen yet | the platform's own controls, system colours and type, plus one small file of named roles that the first screen slice writes and every screen draws from: background, surface, text, muted text, accent, danger; four spacings; three type sizes; one radius; the platform's smallest tap size. Work out the contrast of every text on its background, button labels too: at least 4.5 to 1, whatever the system colour |
+
+  Invent no brand: a logo, icon, illustration or wording the project lacks is a placeholder (the app name in text, the
+  platform's default symbol, short neutral words in the pitch's language), named in `assumptions[]`. No decoration,
+  animation or restyling the plan does not ask for. When the plan names a `design_check`, run it before you return.
 
 - **Test what the row names.** Every value in a case's `given` is asserted, through the interface the caller uses:
   a rule tested only on an inner layer can be answered differently by an outer one.

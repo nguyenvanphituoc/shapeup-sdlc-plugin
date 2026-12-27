@@ -2,6 +2,8 @@
 schema_version: 1
 feature: FEATURE_SLUG
 entry_point: "[the composition root every slice attaches to]"
+design_source: "[the files the look comes from, as [a, b]; or none: <what was looked for>]"
+design_check:
 ---
 
 # Plan — [feature]

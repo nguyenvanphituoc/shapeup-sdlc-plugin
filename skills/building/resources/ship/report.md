@@ -18,7 +18,7 @@ a shipped FAIL opens with `Shipped over a FAIL verdict, with the cut list below`
 - **Verification** — one row per slice from its latest trial: checks passed of total, regressions, trials, last status.
 - **Requirements** — one row per `REQ` of the plan: its clause, its cases, their verdicts. A projection, never a verdict; none of it blocks the ship.
 - **The cut list and the known gaps** — every cut the decision log accepts, and every ship-blocking item it overrides. Each cut is also appended to `<run>/discovery/ledger.md` as a raw idea, never silently dropped and never promoted back into scope. List too every case whose `picture` cell is `n/a`, with its reason:
-  nothing ever drew it.
+  nothing ever drew it. List every `placeholder:` risk too: the product owner has yet to replace it.
 - **What did not finish** — the slices not green, by requirement. When `<run>/run-args.json` has `noEval`, the report says nothing was evaluated and never reads as verified.
 
 Every figure is read off a file you opened in this step. A report written from memory of the run is the failure this section exists to prevent.

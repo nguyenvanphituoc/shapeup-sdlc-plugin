@@ -5,6 +5,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Fixed.** The builder is told to keep no backup copy of a file it breaks on purpose: builders working side by side could restore each other's file from the same `/tmp` path
+- **Added.** A plan with screens names where their look comes from (`design_source`: the project's tokens, components or style guide, else the nearest screen, or `none: <what was looked for>`), and may name a `design_check` command that runs with the round's checks. `plan check` refuses a plan with Flows and no `design_source`
+- **Changed.** The builder no longer keeps screens to unstyled defaults. It takes the project's tokens and components, or the nearest screen as the pattern, or for a first screen the platform's own look plus one small file of named colours, spacings and type sizes. It invents no logo, icon or brand wording: a placeholder is listed for the product owner
 - **Added.** A plan with screens says each place's states and what can lie over it, and its cases say which of those they draw (`shows`) and into which file (`picture`). `plan check` refuses a place no case draws, and a state or overlay neither drawn nor cut under Risks. A plan written by an earlier version lacks these: finish or close a run before upgrading
 - **Added.** The builder opens each picture its quick cases write and says whether anything is cut, covered, missing, unreadable or named like its neighbour; a picture nobody looked at is listed and the slice goes back once
 - **Added.** A slice that names a call site is also shown once failing with its hook-up taken out there (a proof marked `at: call-site`), so a check that runs on a hand-built stand-in no longer counts for the product. `plan proofs` answers `unhooked`, and Round Close goes to the gate agent over a slice nobody showed.

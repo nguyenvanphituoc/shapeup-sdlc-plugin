@@ -9,6 +9,7 @@ const GOOD = `---
 schema_version: 1
 feature: w
 entry_point: index.mjs
+design_source: [theme.mjs]
 ---
 # Plan
 
@@ -82,6 +83,12 @@ export async function run(ctx) {
   check(/"loading"/.test(fromBoard) && /"keyboard"/.test(fromBoard), "what the breadboard says of a place counts, though the plan did not copy it");
   check(rules(swap("| open | value shown | node --test b.test.mjs |", "| open | value shown | n/a: by eye |")).includes("place-unseen"), "a case that does not run draws nothing");
 
+  section("plan — a plan with screens names where their look comes from");
+  const look = (v) => rules(swap("design_source: [theme.mjs]", v));
+  check(look("design_source: none: no screen in src/").length === 0, "or says what was looked for and not found");
+  check(look("design_source:").includes("design-source") && look("design_source: none").includes("design-source"), "blank, or a bare none, is refused");
+  check(rules(swap("design_source: [theme.mjs]\n", "").replace("| P1 | U1 | lerp | S2 |", "| n/a: no user surface | | | |")).length === 0, "work with no user surface is not asked");
+
   section("plan — a well-formed plan has no problems");
   check(rules(GOOD, { breadboard: "P1 has U1" }).length === 0, `the good plan is clean: ${JSON.stringify(planProblems(GOOD))}`);
   for (const literal of ["''", '""', "null", "`null`"]) check(rules(swap("| 5 | node --test a.test.mjs |", `| ${literal} | node --test a.test.mjs |`)).length === 0, `an expected value of ${literal} is a value, not an empty cell`);
@@ -116,6 +123,7 @@ export async function run(ctx) {
     "case-picture": swap("n/a: no display", "n/a"),
     "place-unseen": swap("| P1 | n/a: no display |", "| P1 | |"),
     "state-unseen": STATES("empty, error", "toast", "P1: empty + toast"),
+    "design-source": swap("design_source: [theme.mjs]\n", ""),
     "case-round-check": GOOD,
     "case-runs": RUNS("sometimes"),
     "slice-quick-check": RUNS("round"),
@@ -140,6 +148,10 @@ export async function run(ctx) {
     check(cmd().status === 1 && cmd().out?.problems?.[0]?.rule === "no-plan", "no plan: exit 1, rule no-plan");
     put(s.dir, "shapeup/w/plan.md", GOOD);
     check(cmd().status === 0 && cmd().out?.breadboard_read === false, "a good plan exits 0, and says no breadboard was read");
+    const { roundChecks } = await import(join(ROOT, "kernel/shapeup/state.mjs"));
+    put(s.dir, "shapeup/w/project-profile.md", "---\nschema_version: 1\nround_checks: [npm run lint]\n---\n");
+    put(s.dir, "shapeup/w/plan.md", GOOD.replace("design_source: [theme.mjs]", "design_source: [theme.mjs]\ndesign_check: npm run tokens"));
+    check(roundChecks(s.dir, "w").join() === "npm run lint,npm run tokens", "the plan's design_check runs once a round, with the profile's checks");
     put(s.dir, "shapeup/w/shaping/breadboard.md", "U1 and U2");
     check(cmd().status === 1 && cmd().out?.problems?.some((p) => p.rule === "flow-affordance" && /U2/.test(p.detail)), "an affordance the plan drops is named");
   } finally { s.done(); }

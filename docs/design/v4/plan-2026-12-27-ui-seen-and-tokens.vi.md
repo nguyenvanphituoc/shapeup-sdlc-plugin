@@ -1,6 +1,6 @@
 # Kế hoạch: màn hình được nhìn thấy sớm, và được xây theo đúng phong cách của dự án
 
-Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 và 2 đã xây.
+Trạng thái: đề xuất ngày 27/12/2026, dựa trên bản 8.3.0; đã sửa trong ngày sau một lượt rà soát (mục cuối). Chủ sản phẩm đã duyệt ngày 27/12/2026; bước 1 đến 3 đã xây.
 
 Nguyên tắc của kế hoạch: không thêm bước, không thêm cổng duyệt, không thêm agent, không chạy thiết bị theo từng phần việc.
 Và một phép thử cho mọi thay đổi: **nó phải tìm ra lỗi sớm hơn hiện nay, hoặc để máy tìm ra điều mà trước đây người đọc phải
@@ -286,6 +286,26 @@ này là bằng chứng `at: call-site` được ghi lại. Người xây có t�
 - Thanh phụ trên bàn phím từng lỗi chỉ thiếu trên trình giả lập. Ảnh dựng xem trước có thể không vẽ bàn phím, nên có tên
   trong tình huống chưa chắc sẽ thấy được lỗi.
 - Chưa đo: người xây tự mở ảnh (`seen[]`).
+
+## Bước 3, đã làm và đo
+
+`design_source` và `design_check` nằm ở đầu file kế hoạch, không nằm trong hồ sơ dự án: người lập kế hoạch đọc code nhưng
+không được sửa hồ sơ, nên nếu bị từ chối ở đó thì không sửa được. Người xây đọc từ kế hoạch, không thêm trường vào lệnh.
+
+A5, một màn hình trên ba dự án web nhỏ, mỗi bên một người xây, do chính phiên viết hướng dẫn chấm (không chấm mù):
+
+| Dự án | 8.3.0 | Bản mới |
+|---|---|---|
+| Có token | không viết thẳng giá trị | không viết thẳng giá trị |
+| Có màn hình, không token | thêm một kích thước mới | thêm hai kích thước mới, không màu mới |
+| Trống | một file kiểu toàn màu viết thẳng | một file vai trò; chữ trên nút 4,02:1, chạy lại sau khi thêm yêu cầu thì từ 4,5 trở lên |
+
+**Chưa đạt ngưỡng:** chỉ tốt hơn ở một trong ba dự án, và hơi kém ở một dự án khác. Với dự án nhỏ, 8.3.0 đã tự dùng lại
+những gì có sẵn. Chủ dự án quyết định giữ file vai trò khởi đầu: dự án trống là trường hợp duy nhất bản mới làm tốt hơn.
+
+- Sáu người xây chạy song song đã chép đè file của nhau từ cùng một bản sao lưu trong `/tmp`. Hướng dẫn nay cấm sao lưu kiểu đó.
+- Cả ba người xây bản mới đều mở đủ ba ảnh (chỗ còn thiếu của bước 2). Không ai báo lỗi.
+- Chi phí mỗi phần 0,27–0,30 USD so với 0,19–0,22 USD, tính chung bước 1–3. A8 cho phép tăng 10%; phần việc này quá nhỏ để suy ra.
 
 ## Lượt rà soát đã đổi gì
 
