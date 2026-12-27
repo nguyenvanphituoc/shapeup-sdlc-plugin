@@ -1,10 +1,10 @@
 // state — what a run's files say right now: the plan, this run's trials and verdicts, and what is left to build.
 // Reads only; every writer is elsewhere.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { projectProfile, localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
+import { readFileSync, statSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { projectProfile, localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, receipt, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
 import { parseContract } from "../core/contract.mjs";
-import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, slowChecks, traceVerdict } from "./plan.mjs";
+import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, slowChecks, traceVerdict, casePictures } from "./plan.mjs";
 import { readTrials } from "../core/t0.mjs";
 import { treeId } from "../core/ratchet.mjs";
 import { LOCAL, SHARED } from "../lib/paths.mjs";
@@ -19,11 +19,14 @@ export const readBreadboard = (cwd, slug) => readText(stagedBreadboard(cwd, slug
 
 const ofRun = (cwd, slug) => { const id = readRunId(cwd, slug); return (r) => r && (!id || !r.run_id || r.run_id === id); };
 
-/** The commands the project runs once per round over the whole tree (lint, typecheck, the full suite). */
+/** The commands run once per round over the whole tree: the profile's `round_checks`, and the plan's `design_check`. */
 export function roundChecks(cwd, slug) {
   const md = readText(projectProfile(cwd, slug));
   const v = md === null ? null : parseContract(md, { tables: {} }).round_checks;
-  return (Array.isArray(v) ? v : v ? [v] : []).map((c) => String(c).trim()).filter(Boolean);
+  const plan = planText(cwd, slug);
+  const look = plan === null ? null : parsePlan(plan).design_check;
+  const all = [...(Array.isArray(v) ? v : [v]), look].map((c) => String(c ?? "").trim()).filter(Boolean);
+  return [...new Set(all)];
 }
 
 /** The slow checks the plan's cases name (`runs: round`), each with the slices it proves. */
@@ -72,6 +75,24 @@ export function roundChecksProblem(cwd, slug, round) {
   if (missing.length) return `the round checks of round ${round} did not run: ${missing.join("; ")}`;
   const later = runTrials(cwd, slug).some((t) => t.round === round && Date.parse(t.at ?? "") > Date.parse(record.at));
   return later ? `a slice was witnessed after the round checks of round ${round}: run them again` : null;
+}
+
+/** Each picture the plan names: whether it is on disk, and whether this run wrote it (a committed reference was not). */
+export function planPictures(cwd, slug) {
+  const md = planText(cwd, slug);
+  if (md === null) return [];
+  const since = Date.parse(readJson(receipt(cwd, slug))?.started_at ?? "");
+  return casePictures(parsePlan(md)).map((p) => {
+    let at = null; try { at = statSync(resolve(cwd, p.picture)).mtimeMs; } catch { /* not drawn */ }
+    return { ...p, there: at !== null, written: at !== null && at >= since };
+  });
+}
+
+/** The pictures on disk that a verdict does not list as opened. A directory counts as opened by any file in it. */
+export function unopenedPictures(cwd, slug, verdict) {
+  const opened = (Array.isArray(verdict?.pictures) ? verdict.pictures : []).map((p) => resolve(cwd, String(p)));
+  return [...new Set(planPictures(cwd, slug).filter((p) => p.there).map((p) => p.picture))]
+    .filter((p) => { const at = resolve(cwd, p); return !opened.some((o) => o === at || o.startsWith(`${at}${sep}`)); });
 }
 
 /** What `plan check` reads besides the plan itself. */

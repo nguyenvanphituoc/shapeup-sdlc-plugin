@@ -57,9 +57,16 @@
     },
     "proofs": {
       "type": "array",
-      "description": "task-executor: one entry per quick case of the slice, saying that its check was seen to fail without the behaviour. `plan proofs` lists the cases that have none.",
+      "description": "task-executor: one entry per quick case of the slice, saying that its check was seen to fail without the behaviour, and one marked `at: call-site` for the slice's hook-up. `plan proofs` lists what is missing.",
       "items": {
         "$ref": "domain.schema.json#/$defs/CaseProof"
+      }
+    },
+    "seen": {
+      "type": "array",
+      "description": "task-executor: one entry per quick case of the slice that writes a picture, saying what was found on opening it. `plan proofs` lists what is missing.",
+      "items": {
+        "$ref": "domain.schema.json#/$defs/PictureLook"
       }
     },
     "proofs_repeated": {

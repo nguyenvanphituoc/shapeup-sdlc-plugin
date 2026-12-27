@@ -1,6 +1,7 @@
 // A green check counts only if it could have been red: the builder says how it saw each quick check fail, the kernel
 // names the cases nobody showed, and Round Close is not the kernel's to answer over them.
 import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { scratch, put, kernel } from "../lib/fixture.mjs";
 
 const row = (n, kind, check, runs = "") => `| REQ-1.${n} | REQ-1 | ${kind} | x | y | ${check} | ${runs} |`;
@@ -73,9 +74,56 @@ export async function run(ctx) {
     build(2, [shown("REQ-1.1")]);
     check(proofs(2).status === 0, "the new one does, and the other case keeps the answer it had");
 
+    section("proofs — a slice with a call site is shown once at the place it is hooked up");
+    put(cwd, "shapeup/w/plan.md", PLAN.replace("| n/a: lib |", "| main.mjs |"));
+    const both = [shown("REQ-1.1"), shown("REQ-1.2")];
+    const hooked = { ...shown("REQ-1.1"), removed: "the registration — a.mjs:1", at: "call-site" };
+    build(1, both); build(2, []);
+    check(proofs().status === 1 && proofs().out.unhooked === "main.mjs" && !proofs().out.unproven.length, "cases proven on their own do not show the slice is reached");
+    g = close(1);
+    check(g.status === 4 && /main\.mjs/.test(g.out.reason), "and Round Close goes to the gate agent");
+    build(1, [...both, { ...hooked, removed: "not written yet" }]);
+    check(proofs().out.unhooked === "main.mjs", "a check run before the code existed says nothing about the hook-up");
+    build(1, [shown("REQ-1.2"), hooked]);
+    check(proofs().status === 0 && proofs().out.unhooked === null, "one call-site proof answers the slice, and its own case");
+    build(1, [...both, { case: "REQ-1.1", none: "main.mjs is not this slice's file", at: "call-site" }]);
+    check(proofs().status === 0 && proofs().out.waived[0]?.case === "REQ-1.1", "a stated reason answers the slice too, and stays visible");
+    build(1, [shown("REQ-1.2"), { case: "REQ-1.1", none: "main.mjs is not this slice's file", at: "call-site" }]);
+    check(proofs().out.unproven.join() === "REQ-1.1" && !proofs().out.unhooked, "but it is no proof of the case it names");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "S1", verdict: "FAIL", evidence: "main.mjs:1" }] } });
+    build(1, [shown("REQ-1.2"), hooked]); build(2, []);
+    check(proofs(2).out.unhooked === "main.mjs", "a slice the judge found unreached is shown again");
+    build(2, [hooked]);
+    check(proofs(2).status === 0, "by the round that fixes it");
+    put(cwd, "shapeup/w/plan.md", PLAN);
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "REQ-1.1", verdict: "FAIL", evidence: "a.mjs:1" }] } });
+
+    section("proofs — a case that writes a picture is answered by somebody who opened it");
+    const PICTURED = PLAN.replace("| check | runs |\n|---|---|---|---|---|---|---|", "| check | runs | picture |\n|---|---|---|---|---|---|---|---|")
+      .replace(/(test -f a\.mjs \|\s*\|)/, "$1 one.png |").replace(/(test -s a\.mjs \|\s*\|)/, "$1 n/a: no display |");
+    put(cwd, "shapeup/w/plan.md", PICTURED);
+    rmSync(join(cwd, ".shapeup/w/results/evaluate-r1.json"));
+    const look = { case: "REQ-1.1", picture: "one.png", cut: false, covered: false, missing: false, unreadable: false, same_name: false };
+    build(1, both); build(2, []);
+    check(proofs().status === 1 && proofs().out.unseen.join() === "REQ-1.1", "a picture nobody opened is named; a case that cannot be drawn owes nothing");
+    g = close(1);
+    check(g.status === 4 && /picture of REQ-1\.1/.test(g.out.reason), "and Round Close goes to the gate agent");
+    build(1, both, { seen: [{ ...look, covered: true, note: "the label is under the button" }] });
+    check(proofs().out.unseen.join() === "REQ-1.1", "a fault left in the answer does not answer");
+    build(2, [], { seen: [look] });
+    check(proofs().status === 0, "a later, sound look does");
+    build(1, both, { seen: [{ case: "REQ-1.1", none: "needs a simulator this machine lacks" }] }); build(2, []);
+    check(proofs().status === 0 && proofs().out.waived.some((w) => w.at === "picture"), "a stated reason answers, and stays visible");
+    put(cwd, ".shapeup/w/results/evaluate-r1.json", { status: "done", verdict: { overall: "FAIL", criteria: [{ criterion: "REQ-1.1", verdict: "FAIL", evidence: "a.mjs:1" }] } });
+    build(1, both, { seen: [look] }); build(2, [shown("REQ-1.1")]);
+    check(proofs(2).out.unseen.join() === "REQ-1.1", "a case the judge failed is looked at again in the round that fixes it");
+    put(cwd, "shapeup/w/plan.md", PLAN);
+
     section("proofs — the result carries them in a shape the envelope checks");
     const env = (f) => kernel(ROOT, ["verify", "envelope", f, join(ROOT, "kernel/schemas/work-result.schema.json")], { cwd }).status;
     check(env(build(2, [shown("REQ-1.1"), { case: "REQ-1.2", none: "why" }])) === 0, "a proof and a stated reason both validate");
+    check(env(build(2, [hooked])) === 0 && env(build(2, [{ ...hooked, at: "elsewhere" }])) === 1, "`at` is call-site or absent");
     check(env(build(2, [{ case: "REQ-1.1" }])) === 1, "a case with neither is an invalid result");
+    check(env(build(2, [], { seen: [look, { case: "REQ-1.2", none: "why" }] })) === 0 && env(build(2, [], { seen: [{ case: "REQ-1.1", picture: "one.png", cut: false }] })) === 1, "a look answers all five questions, or says why there is none");
   } finally { s.done(); }
 }

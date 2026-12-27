@@ -9,6 +9,7 @@ const GOOD = `---
 schema_version: 1
 feature: w
 entry_point: index.mjs
+design_source: [theme.mjs]
 ---
 # Plan
 
@@ -19,18 +20,18 @@ entry_point: index.mjs
 | REQ-2 | the page shows it | R2 |
 
 ## Cases
-| case | req | kind | given | expect | check |
-|---|---|---|---|---|---|
-| REQ-1.1 | REQ-1 | happy | 0, 10, 0.5 | 5 | node --test a.test.mjs |
-| REQ-1.2 | REQ-1 | boundary | t = 1 | b | node --test a.test.mjs |
-| REQ-1.3 | REQ-1 | invalid | t = NaN | RangeError | node --test a.test.mjs |
-| REQ-1.4 | REQ-1 | state | | | n/a: a pure function |
-| REQ-1.5 | REQ-1 | failure | | | n/a: nothing can fail but its input |
-| REQ-2.1 | REQ-2 | happy | open | value shown | node --test b.test.mjs |
-| REQ-2.2 | REQ-2 | boundary | | | n/a: one value |
-| REQ-2.3 | REQ-2 | invalid | | | n/a: no input |
-| REQ-2.4 | REQ-2 | state | | | n/a: static |
-| REQ-2.5 | REQ-2 | failure | | | n/a: static |
+| case | req | kind | given | expect | check | shows | picture |
+|---|---|---|---|---|---|---|---|
+| REQ-1.1 | REQ-1 | happy | 0, 10, 0.5 | 5 | node --test a.test.mjs | | |
+| REQ-1.2 | REQ-1 | boundary | t = 1 | b | node --test a.test.mjs | | |
+| REQ-1.3 | REQ-1 | invalid | t = NaN | RangeError | node --test a.test.mjs | | |
+| REQ-1.4 | REQ-1 | state | | | n/a: a pure function | | |
+| REQ-1.5 | REQ-1 | failure | | | n/a: nothing can fail but its input | | |
+| REQ-2.1 | REQ-2 | happy | open | value shown | node --test b.test.mjs | P1 | n/a: no display |
+| REQ-2.2 | REQ-2 | boundary | | | n/a: one value | | |
+| REQ-2.3 | REQ-2 | invalid | | | n/a: no input | | |
+| REQ-2.4 | REQ-2 | state | | | n/a: static | | |
+| REQ-2.5 | REQ-2 | failure | | | n/a: static | | |
 
 ## Flows
 | place | affordance | calls | slice |
@@ -50,8 +51,8 @@ entry_point: index.mjs
 `;
 
 // The good plan with a `runs` cell on the one runnable case of REQ-2, and on every check of REQ-1.
-const RUNS = (cell) => GOOD.replace("| case | req | kind | given | expect | check |\n|---|---|---|---|---|---|", "| case | req | kind | given | expect | check | runs |\n|---|---|---|---|---|---|---|")
-  .replace("node --test b.test.mjs |", `node --test b.test.mjs | ${cell} |`);
+const RUNS = (cell) => GOOD.replace("| check | shows | picture |\n|---|---|---|---|---|---|---|---|", "| check | shows | picture | runs |\n|---|---|---|---|---|---|---|---|---|")
+  .replace("| P1 | n/a: no display |", `| P1 | n/a: no display | ${cell} |`);
 
 // Two slices, S2 waiting on S1, with checks a scratch project can really run.
 const SLICED = GOOD.replaceAll("node --test a.test.mjs", "test -f a.mjs").replaceAll("node --test b.test.mjs", "test -f b.mjs");
@@ -62,6 +63,31 @@ export async function run(ctx) {
   const { planProblems, openRisks, parsePlan, CASE_KINDS } = await import(join(ROOT, "kernel/shapeup/plan.mjs"));
   const rules = (md, inputs) => planProblems(md, inputs).map((p) => p.rule);
   const swap = (from, to) => { if (!GOOD.includes(from)) fail(`fixture drift: "${from}" is not in the good plan`); return GOOD.replace(from, to); };
+
+  // The good plan with the states of its one place, and what its one drawn case shows.
+  const STATES = (states, over, shows) => swap("| place | affordance | calls | slice |\n|---|---|---|---|\n| P1 | U1 | lerp | S2 |", `| place | affordance | calls | states | over it | slice |\n|---|---|---|---|---|---|\n| P1 | U1 | lerp | ${states} | ${over} | S2 |`)
+    .replace("| P1 | n/a: no display |", `| ${shows} | n/a: no display |`);
+
+  section("plan — every place is drawn by a case, and every state and overlay it names");
+  check(rules(STATES("empty, error", "toast", "P1: empty, error + toast")).length === 0, "a case that shows them all answers");
+  check(rules(swap("| P1 | n/a: no display |", "| P1 | p1.png |")).length === 0, "a picture is a file, or a reason it cannot be drawn");
+  check(rules(STATES("`full` (at the limit), empty", "none (it is a sheet)", "P1: full + empty")).length === 0, "a code span or a note in brackets is not part of a name, and none with its reason names nothing");
+  const two = STATES("—", "—", "P2").replace("| P1 | U1 |", "| P1, P2 | U1 |");
+  check(planProblems(two).length === 1 && /P1/.test(planProblems(two)[0].detail) && rules(two.replace("| P2 |", "| P1, P2 |")).length === 0, "a cell that names two places asks for both, and one part of `shows` can answer for both");
+  const missing = planProblems(STATES("empty, error", "toast", "P1: empty + toast"));
+  check(missing.length === 1 && /"error"/.test(missing[0].detail), "a state no case shows is named");
+  check(rules(STATES("empty, error", "—", "P1: empty").replace("accepted: tests compare exact halves | |", "accepted: tests compare exact halves | |\n| the error view | not this cycle | P1 error |")).length === 0, "or is cut under Risks, by place and name");
+  check(rules(STATES("empty, error", "—", "P1: empty").replace("accepted: tests compare exact halves | |", "accepted: tests compare exact halves | P2 error |")).includes("state-unseen"), "a cut of another place's state does not answer");
+  const board = "## Places\n| # | Place | Description | States | Over it |\n|---|---|---|---|---|\n| P1 | Page | main | loading | keyboard |\n\nU1\n";
+  const fromBoard = planProblems(GOOD, { breadboard: board }).map((p) => p.detail).join("\n");
+  check(/"loading"/.test(fromBoard) && /"keyboard"/.test(fromBoard), "what the breadboard says of a place counts, though the plan did not copy it");
+  check(rules(swap("| open | value shown | node --test b.test.mjs |", "| open | value shown | n/a: by eye |")).includes("place-unseen"), "a case that does not run draws nothing");
+
+  section("plan — a plan with screens names where their look comes from");
+  const look = (v) => rules(swap("design_source: [theme.mjs]", v));
+  check(look("design_source: none: no screen in src/").length === 0, "or says what was looked for and not found");
+  check(look("design_source:").includes("design-source") && look("design_source: none").includes("design-source"), "blank, or a bare none, is refused");
+  check(rules(swap("design_source: [theme.mjs]\n", "").replace("| P1 | U1 | lerp | S2 |", "| n/a: no user surface | | | |")).length === 0, "work with no user surface is not asked");
 
   section("plan — a well-formed plan has no problems");
   check(rules(GOOD, { breadboard: "P1 has U1" }).length === 0, `the good plan is clean: ${JSON.stringify(planProblems(GOOD))}`);
@@ -78,7 +104,7 @@ export async function run(ctx) {
     "case-req": swap("| REQ-2.2 | REQ-2 |", "| REQ-2.2 | REQ-9 |"),
     "case-kind": swap("| REQ-2.2 | REQ-2 | boundary |", "| REQ-2.2 | REQ-2 | edge |"),
     "case-check": swap("n/a: one value", "n/a"),
-    "case-coverage": swap("| REQ-1.3 | REQ-1 | invalid | t = NaN | RangeError | node --test a.test.mjs |\n", ""),
+    "case-coverage": swap("| REQ-1.3 | REQ-1 | invalid | t = NaN | RangeError | node --test a.test.mjs | | |\n", ""),
     "case-unprovable": swap("| open | value shown | node --test b.test.mjs |", "| | | n/a: by eye |"),
     "slice-id": swap("| S2 | [REQ-2]", "| S1 | [REQ-2]"),
     "slice-files": swap("[b.mjs, b.test.mjs]", ""),
@@ -94,6 +120,10 @@ export async function run(ctx) {
     "flow-na": swap("| P1 | U1 | lerp | S2 |", "| n/a | | | |"),
     "flow-slice": swap("| lerp | S2 |", "| lerp | S9 |"),
     "flow-affordance": GOOD,
+    "case-picture": swap("n/a: no display", "n/a"),
+    "place-unseen": swap("| P1 | n/a: no display |", "| P1 | |"),
+    "state-unseen": STATES("empty, error", "toast", "P1: empty + toast"),
+    "design-source": swap("design_source: [theme.mjs]\n", ""),
     "case-round-check": GOOD,
     "case-runs": RUNS("sometimes"),
     "slice-quick-check": RUNS("round"),
@@ -104,7 +134,7 @@ export async function run(ctx) {
     const inputs = rule === "flow-affordance" ? { breadboard: "U1 and U2" } : rule === "case-round-check" ? { roundChecks: ["node --test a.test.mjs"] } : {};
     check(rules(md, inputs).includes(rule), `${rule} is reported`);
   }
-  check(rules(RUNS("").replace("| 5 | node --test a.test.mjs |", "| 5 | node --test a.test.mjs | round |")).includes("case-runs"), "one command marked slow in one case and not in another is refused");
+  check(rules(RUNS("").replace("| 5 | node --test a.test.mjs | | |", "| 5 | node --test a.test.mjs | | | round |")).includes("case-runs"), "one command marked slow in one case and not in another is refused");
   const named = [...new Set([...readFileSync(join(ROOT, "kernel/shapeup/plan.mjs"), "utf8").matchAll(/bad\("([a-z-]+)"/g)].map((m) => m[1]))];
   const unproven = named.filter((r) => !(r in BROKEN));
   check(named.length >= 20 && unproven.length === 0, `every rule the checker names has a broken plan here${unproven.length ? `: ${unproven.join(", ")}` : ""}`);
@@ -118,6 +148,10 @@ export async function run(ctx) {
     check(cmd().status === 1 && cmd().out?.problems?.[0]?.rule === "no-plan", "no plan: exit 1, rule no-plan");
     put(s.dir, "shapeup/w/plan.md", GOOD);
     check(cmd().status === 0 && cmd().out?.breadboard_read === false, "a good plan exits 0, and says no breadboard was read");
+    const { roundChecks } = await import(join(ROOT, "kernel/shapeup/state.mjs"));
+    put(s.dir, "shapeup/w/project-profile.md", "---\nschema_version: 1\nround_checks: [npm run lint]\n---\n");
+    put(s.dir, "shapeup/w/plan.md", GOOD.replace("design_source: [theme.mjs]", "design_source: [theme.mjs]\ndesign_check: npm run tokens"));
+    check(roundChecks(s.dir, "w").join() === "npm run lint,npm run tokens", "the plan's design_check runs once a round, with the profile's checks");
     put(s.dir, "shapeup/w/shaping/breadboard.md", "U1 and U2");
     check(cmd().status === 1 && cmd().out?.problems?.some((p) => p.rule === "flow-affordance" && /U2/.test(p.detail)), "an affordance the plan drops is named");
   } finally { s.done(); }
@@ -141,6 +175,31 @@ export async function run(ctx) {
     verdict(runnable.map((c) => row(c)), "PASS");
     check(auto().status === 0, "with every runnable case graded PASS it will");
   } finally { v.done(); }
+
+  section("plan — no pass over a picture the judge did not open");
+  const pic = scratch("pictures", { git: true });
+  try {
+    const cwd = pic.dir;
+    const K = (a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n");
+    put(cwd, "old.png", "x");
+    K(["init", "run", "--slug", "w", "--intake-text", "t"]);
+    put(cwd, "shapeup/w/plan.md", GOOD.replace("| P1 | n/a: no display |", "| P1 | p1.png |").replace("| 5 | node --test a.test.mjs | | |", "| 5 | node --test a.test.mjs | P1 | old.png |"));
+    const { planPictures } = await import(join(ROOT, "kernel/shapeup/state.mjs"));
+    const { utimesSync } = await import("node:fs");
+    utimesSync(join(cwd, "old.png"), new Date(2000, 0), new Date(2000, 0));
+    check(planPictures(cwd, "w").map((p) => `${p.picture}:${p.there}:${p.written}`).join() === "old.png:true:false,p1.png:false:false", "a picture is there or not, and written by this run or not");
+    put(cwd, "p1.png", "x");
+    check(planPictures(cwd, "w").find((p) => p.picture === "p1.png").written, "one drawn since the run opened is this run's");
+    const graded = (pictures) => put(cwd, ".shapeup/w/results/evaluate-r1.json", { verdict: { overall: "PASS", pictures, criteria: ["REQ-1.1", "REQ-1.2", "REQ-1.3", "REQ-2.1"].map((c) => ({ criterion: c, verdict: "PASS" })) } });
+    const auto = () => K(["gate", "--resolve", "L3", "--auto", "--slug", "w", "--round", "1", "--verdict", "pass"]);
+    const said = () => K(["gate", "--resolve", "L3", "--answer", "pass", "--by", "agent:gate-agent", "--slug", "w", "--round", "1"]);
+    graded(["./p1.png"]);
+    check(K(["plan", "trace", "--slug", "w", "--round", "1"]).out?.unopened?.join() === "old.png", "the judge is told which picture it did not list");
+    check(auto().status === 4 && /old\.png/.test(auto().out?.reason ?? "") && said().status === 4, "neither the kernel nor the gate agent records the pass");
+    graded(["p1.png", join(cwd, "old.png")]);
+    check(K(["plan", "trace", "--slug", "w", "--round", "1"]).status === 0 && auto().status === 0, "with every picture listed it is recorded");
+  } finally { pic.done(); }
 
   section("plan — the slice check, the order and Round Close work one slice at a time");
   const w = scratch("slices", { git: true });

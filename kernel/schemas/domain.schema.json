@@ -237,10 +237,6 @@
             "type": "string"
           },
           "description": "Excluded paths/features from the pitch boundaries."
-        },
-        "ui_layers": {
-          "type": "object",
-          "description": "e.g. {layer3_frozen: true} — no pixel/CSS polish beyond semantic HTML defaults."
         }
       }
     },
@@ -321,10 +317,33 @@
         { "type": "object", "required": ["case", "removed", "red"], "properties": {
           "case": { "type": "string", "description": "The case id, as the plan writes it." },
           "removed": { "type": "string", "description": "The behaviour taken out, with file:line, or `not written yet` when the check ran before the code." },
-          "red": { "type": "string", "description": "The assertion of this case that failed, as the check printed it. A compile error is not one." } } },
+          "red": { "type": "string", "description": "The assertion of this case that failed, as the check printed it. A compile error is not one." },
+          "at": { "type": "string", "enum": ["call-site"], "description": "What was taken out is the slice's hook-up where the product reaches it, not the behaviour itself. One per slice that names a call site." } } },
         { "type": "object", "required": ["case", "none"], "properties": {
           "case": { "type": "string" },
-          "none": { "type": "string", "description": "Why the check cannot be shown failing from inside the slice's files." } } }
+          "none": { "type": "string", "description": "Why the check cannot be shown failing from inside the slice's files." },
+          "at": { "type": "string", "enum": ["call-site"], "description": "The reason is why the hook-up cannot be taken out." } } }
+      ]
+    },
+    "PictureLook": {
+      "description": "That a builder opened the picture a case's check writes. Either its five answers, each true when something is wrong, or why it cannot be looked at.",
+      "x-tier": "EMBEDDED",
+      "x-location": "the build's WorkResult",
+      "x-writer": "task-executor",
+      "x-readers": "`plan proofs`, Round Close",
+      "anyOf": [
+        { "type": "object", "required": ["case", "picture", "cut", "covered", "missing", "unreadable", "same_name"], "properties": {
+          "case": { "type": "string", "description": "The case id, as the plan writes it." },
+          "picture": { "type": "string", "description": "The file opened." },
+          "cut": { "type": "boolean", "description": "Something is cut off." },
+          "covered": { "type": "boolean", "description": "Something lies over what it should not." },
+          "missing": { "type": "boolean", "description": "Something the case's `shows` or the place's `first` names is not there." },
+          "unreadable": { "type": "boolean", "description": "Something cannot be read." },
+          "same_name": { "type": "boolean", "description": "A control is named the same as its neighbour." },
+          "note": { "type": "string", "description": "What is wrong, for an answer left true." } } },
+        { "type": "object", "required": ["case", "none"], "properties": {
+          "case": { "type": "string" },
+          "none": { "type": "string", "description": "Why the picture cannot be drawn or opened here." } } }
       ]
     },
     "Discovery": {
@@ -537,6 +556,11 @@
         "bugs": {
           "type": "array",
           "description": "report-schema bug entries: severity, criterion, file:line, repro, expected vs actual."
+        },
+        "pictures": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The picture files the judge opened. A pass that leaves out one that is on disk is not recorded."
         }
       }
     },
@@ -897,7 +921,7 @@
         }
       }
     },
-    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}, "runs": {"type": "string", "enum": ["", "slice", "round"], "description": "`round` marks a slow check: `run checks` runs it once per round, and no slice attempt does. Empty is the slice's own check."}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
+    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "design_source": {"description": "the files the look comes from, or `none: <what was looked for>`; asked for when the plan has Flows"}, "design_check": {"type": ["string", "null"], "description": "the project's command that refuses a raw colour, size or font; run with the round's checks"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}, "runs": {"type": "string", "enum": ["", "slice", "round"], "description": "`round` marks a slow check: `run checks` runs it once per round, and no slice attempt does. Empty is the slice's own check."}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
     "ProjectProfile": {
       "description": "The archetype + entry-point declaration the plan and the build probes depend on. The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
@@ -1059,6 +1083,11 @@
             "type": "string"
           },
           "description": "spec-evaluator: paths of the builders' results whose `proofs` say each quick check was seen to fail. The judge repeats a few; none of them is evidence by itself."
+        },
+        "pictures": {
+          "type": "array",
+          "items": { "type": "object", "required": ["case", "picture", "there", "written"], "properties": { "case": { "type": "string" }, "picture": { "type": "string" }, "there": { "type": "boolean" }, "written": { "type": "boolean" } } },
+          "description": "spec-evaluator: the pictures the plan's cases name, whether each is on disk, and whether this run wrote it. The judge opens those there and lists them in `verdict.pictures`."
         },
         "t0_artifacts": {
           "type": "array",

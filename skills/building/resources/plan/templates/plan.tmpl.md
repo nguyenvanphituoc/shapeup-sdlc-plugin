@@ -2,6 +2,8 @@
 schema_version: 1
 feature: FEATURE_SLUG
 entry_point: "[the composition root every slice attaches to]"
+design_source: "[the files the look comes from, as [a, b]; or none: <what was looked for>]"
+design_check:
 ---
 
 # Plan — [feature]
@@ -19,21 +21,26 @@ entry_point: "[the composition root every slice attaches to]"
 Every requirement answers all five kinds: `happy`, `boundary`, `invalid`, `state`, `failure`. A kind that
 does not apply is a row whose check is `n/a: <reason>`. `runs` is empty, or `round` for a slow check that runs once per round.
 
-| case | req | kind | given | expect | check | runs |
-|---|---|---|---|---|---|---|
-| REQ-1.1 | REQ-1 | happy | [input] | [result] | [a command that exits 0 when it holds] | |
-| REQ-1.2 | REQ-1 | boundary | [the edge value] | [result] | [command] | |
-| REQ-1.3 | REQ-1 | invalid | [wrong type, missing, not a number] | [rejection] | [command] | |
-| REQ-1.4 | REQ-1 | state | | | n/a: [reason] | |
-| REQ-1.5 | REQ-1 | failure | | | n/a: [reason] | |
+`shows` and `picture` are for a case that draws a screen: the place, its states and overlays (`P1: empty + toast`), and the
+file the check writes.
+
+| case | req | kind | given | expect | check | runs | shows | picture |
+|---|---|---|---|---|---|---|---|---|
+| REQ-1.1 | REQ-1 | happy | [input] | [result] | [a command that exits 0 when it holds] | | | |
+| REQ-1.2 | REQ-1 | boundary | [the edge value] | [result] | [command] | | | |
+| REQ-1.3 | REQ-1 | invalid | [wrong type, missing, not a number] | [rejection] | [command] | | | |
+| REQ-1.4 | REQ-1 | state | | | n/a: [reason] | | | |
+| REQ-1.5 | REQ-1 | failure | | | n/a: [reason] | | | |
 
 ## Flows
 
 One row per affordance the user touches, from the breadboard's Places and UI affordances.
 
-| place | affordance | calls | slice |
-|---|---|---|---|
-| n/a: [reason, for work with no user surface] | | | |
+`states`, `over it` and `first` are said once per place, on any of its rows.
+
+| place | affordance | calls | states | over it | first | slice |
+|---|---|---|---|---|---|---|
+| n/a: [reason, for work with no user surface] | | | | | | |
 
 ## Slices
 

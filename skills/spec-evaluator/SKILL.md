@@ -35,6 +35,7 @@ Invoked as `--order <path>`. Absent means unknown, never inferred.
 | `payload.t0_artifacts[]` | Each slice's latest slice-check verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
 | `payload.scopes_without_t0[]` | Slices with no green slice check while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
 | `payload.proofs[]` | The builders' results. Their `proofs[]` say how each quick check was seen to fail: claims you repeat a few of |
+| `payload.pictures[]` | Each case's picture: `there` on disk, `written` by this run. One not written this run is a committed reference unless its check writes it: say which |
 | `payload.browser` | `cli` (default) \| `mcp` \| `none` |
 | `substrate.own` | With your result, your whole write surface: `.shapeup/<slug>/evaluation/**` |
 
@@ -65,9 +66,14 @@ VERDICT   grade each criterion on evidence; re-probe every FAIL once; a flip for
 REPORT    write the report and return the WorkResult
 ```
 
-**PROBE.** `[cmd]`: run it, capture output and exit code. `[ui]`: drive the app, asserting on affordances
-(`test_id`, `role`, `data-state`), never colour or position. `[data]`: query the storage. **When a criterion
+**PROBE.** `[cmd]`: run it, capture output and exit code. `[ui]`: drive the app, asserting behaviour on affordances
+(`test_id`, `role`, `data-state`). `[data]`: query the storage. **When a criterion
 names a command, run that command** — not an equivalent that works; if the named one fails, that is the finding.
+**A case with a `picture` is also judged by eye.** Open its file with Read and answer against the row's `shows` and the
+place's `first`: is anything **cut**, **covered**, **missing**, **unreadable**, or are two controls **named the same**? A yes
+fails the case: name the picture in the evidence, with the `file:line` that draws the fault. What a person reaches by
+scrolling is not cut. Colour, spacing and style are taste and are not graded. No file, or one you cannot open, is no evidence
+for the case. List every picture you opened in `verdict.pictures`, by its path: a pass that leaves one out is not recorded.
 **A case with `round` in its `runs` cell is slow and was run once for this round.** Before you build or change anything, ask
 `node "<kernel>" run checks --slug <slug> --round <R> --read`: exit 0 means the kernel ran it over the code on disk now, and
 its recorded exit code and output are your evidence, cited as such. Any other exit: run the command yourself. Either way you
@@ -110,6 +116,7 @@ with the context to answer it.
     "criteria": [ { "criterion": "REQ-1.3", "dimension": "spec-conformance", "verdict": "FAIL",
                     "confidence": "high", "reprobed": true,
                     "evidence": "lerp(0,1,NaN) returns NaN — mathx.mjs:6", "traces_to": ["REQ-1"] } ],
+    "pictures": [ "test/pictures/total.png" ],
     "bugs": [ { "severity": "major", "criterion": "REQ-1.3", "file_line": "mathx.mjs:6",
                 "repro": "…", "expected": "RangeError", "actual": "NaN" } ]
   }
@@ -118,7 +125,7 @@ with the context to answer it.
 
 **Every FAIL criterion's `evidence` carries a `file:line`** — the schema refuses a FAIL without one. A PASS may
 cite plain output. `node "<kernel>" plan trace --slug <slug> --round <R>` reads your result against the plan and
-says which cases you left ungraded: run it before you return.
+says which cases you left ungraded and which pictures you did not list: run it before you return.
 
 You never edit the plan or the code, and never mark anything done: the judge issues verdicts, closure is
 somebody else's.
@@ -126,7 +133,7 @@ somebody else's.
 ## Checklist
 
 - [ ] Every criterion is a case, a slice, a flow or a test file of the plan
-- [ ] Every runnable case graded by its id
+- [ ] Every runnable case graded by its id, and every picture there opened and listed
 - [ ] Every PASS cites a confirming probe; every FAIL cites evidence and was probed twice
 - [ ] slice-check citations with recomputed sha256
 - [ ] Nothing written outside `evaluation/**` and your result

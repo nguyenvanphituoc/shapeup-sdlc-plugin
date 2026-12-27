@@ -3,14 +3,14 @@
 //
 //   harness.mjs plan check --slug <slug> [--cwd <dir>] [--breadboard <path>]
 //   harness.mjs plan next  --slug <slug> --round <n> [--cwd <dir>]   what round n still has to build
-//   harness.mjs plan proofs --slug <slug> --slice <id> [--round <n>]  the quick cases nobody has seen fail
-//   harness.mjs plan trace --slug <slug> --round <n> [--cwd <dir>]   the verdict, by slice, and the ungraded cases
+//   harness.mjs plan proofs --slug <slug> --slice <id> [--round <n>]  the quick cases and call site nobody has seen fail, pictures nobody opened
+//   harness.mjs plan trace --slug <slug> --round <n> [--cwd <dir>]   the verdict, by slice, the ungraded cases and the unopened pictures
 //
 // EXIT CODES  0 well formed, or every quick case proven · 1 problems (JSON on stdout names the rule each breaks) · 2 usage
 import { join, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
 import { resultsDir } from "./shapeup/paths.mjs";
-import { readText as read, planText, planInputs, buildState } from "./shapeup/state.mjs";
+import { readText as read, planText, planInputs, buildState, unopenedPictures } from "./shapeup/state.mjs";
 import { planProblems, parsePlan, openRisks, traceVerdict, sliceIds } from "./shapeup/plan.mjs";
 import { sliceProofs, recordAsk } from "./shapeup/proofs.mjs";
 
@@ -41,16 +41,19 @@ export function cli(rawArgv) {
     if (!sliceIds(parsePlan(md)).includes(args.slice)) { console.error(`plan proofs: --slice names no slice of the plan (${sliceIds(parsePlan(md)).join(", ")})`); process.exit(2); }
     const p = sliceProofs(cwd, args.slug, args.slice, args.round ?? 1);
     recordAsk(cwd, args.slug, { slice: args.slice, round: args.round ?? 1, ...p });
-    console.log(JSON.stringify({ ok: !p.unproven.length, slice: args.slice, ...p }, null, 2));
-    process.exit(p.unproven.length ? 1 : 0);
+    const ok = !p.unproven.length && !p.unhooked && !p.unseen.length;
+    console.log(JSON.stringify({ ok, slice: args.slice, ...p }, null, 2));
+    process.exit(ok ? 0 : 1);
   }
   if (args._[0] === "trace") {
     const result = read(join(resultsDir(cwd, args.slug), `evaluate-r${args.round ?? 1}.json`));
     if (result === null) { console.error(`plan trace: no results/evaluate-r${args.round ?? 1}.json`); process.exit(2); }
     let verdict; try { verdict = JSON.parse(result).verdict; } catch { console.error("plan trace: the result is not JSON"); process.exit(2); }
     const traced = traceVerdict(parsePlan(md), verdict);
-    console.log(JSON.stringify({ ok: !traced.ungraded.length, overall: verdict?.overall ?? null, ...traced }, null, 2));
-    process.exit(traced.ungraded.length ? 1 : 0);
+    const unopened = unopenedPictures(cwd, args.slug, verdict);
+    const ok = !traced.ungraded.length && !unopened.length;
+    console.log(JSON.stringify({ ok, overall: verdict?.overall ?? null, ...traced, unopened }, null, 2));
+    process.exit(ok ? 0 : 1);
   }
   // A breadboard named and unreadable is a usage error; one that merely is not there is a pitch without one.
   if (args.breadboard && read(resolve(cwd, args.breadboard)) === null) { console.error(`plan check: cannot read ${args.breadboard}`); process.exit(2); }
