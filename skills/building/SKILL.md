@@ -44,8 +44,8 @@ on leaves a row in `<run>/course.jsonl`; when you leave the course, say why in t
    `run next` gave. Orders drafted together are built at once.
 4. **Read** `<run>/results/<stem>.json`, checked with `K verify envelope "<it>" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
    Absent or invalid, or a hunt that reached the app and ran no charter, it goes back once with the reason. A second time: `K order abandon --slug <slug>`, and the run cannot go on.
-5. **Record**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md`, one line each (`- <stem>: …`), and the judge's
-   verdict-ledger lines to `<run>/evaluation/.verdicts-<target>.jsonl`. Nobody else writes these, and the next worker reads them.
+5. **Record**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md`, one line each (`- <stem>: …`; a discovery keeps its marker, `+` or `~`), and the judge's
+   verdict-ledger lines to `<run>/evaluation/.verdicts-<slug>.jsonl`. Nobody else writes these, and the next worker reads them.
 
 **A built slice** is then listed under `check`. Ask `K plan proofs --slug <slug> --slice S --round R`: cases, a call site or pictures it
 lists go back to the builder once. Then, once, `K verify slice "<spec>plan.md" --slice S --round R --attempt A`. Go by what
@@ -69,7 +69,7 @@ the answer to its `note` path.
 `plan` — the loop until the plan is reviewed, then stop; `stop` — the census over the run in hand (`resources/ship/census.md`), then its gate;
 `status` — `K run status --slug <slug>`: the head of the decision log, the gates crossed and by whom, and `<run>/override.md` if a person left one (the run never waits for it);
 `retro` — gather the candidate rules (`/retro <feedback>` — `resources/retro/from-feedback.md`; `--scan` — `resources/retro/from-scan.md`; `--research <stack>` — `resources/retro/from-research.md`), then file them, `resources/retro/file-rules.md`; `/retro --fix [rule id]` — `resources/retro/fix.md`; `/retro --score` — `resources/retro/score.md`;
-`intake <path>…` (`--check` writes nothing) — the language gate alone, `resources/intake/language.md`.
+`intake <path>…` (`--check` writes nothing) — the language step alone, `resources/intake/language.md`.
 
 ## More
 

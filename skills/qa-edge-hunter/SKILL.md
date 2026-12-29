@@ -24,7 +24,7 @@ Invoked as `--order <path>`. Anything absent is unknown, never invented.
 
 | Field | What it is |
 |---|---|
-| `payload.feature`, `payload.spec_folder` | The slug, and the folder of `plan.md`: what was promised. Read its requirements, cases, flows and risks first |
+| `payload.feature`, `payload.round`, `payload.spec_folder` | The slug, the round (for the report heading), and the folder of `plan.md`: what was promised. Read its requirements, cases, flows and risks first |
 | `payload.eval_report` | What was graded: the covered territory. Absent, the build was not evaluated: say so in the report and take only the plan as covered |
 | `payload.app_url` | Where the app is served. **Null when it is not served over HTTP** (a CLI, a library, a batch job, a mobile app). That is a normal order: drive the built entry point instead, as the plan's checks do. Do not refuse the hunt, and do not invent a URL |
 | `payload.launch_cmd` | How the app is brought up. Run it; exit 0 is the deliverable reached |
@@ -54,7 +54,7 @@ path, and a bare-name lookup (`which`, a bare call) proves nothing. Then stop, a
   entry point (not a ping, not a guess that a tool is missing). When the order carries `launch_cmd`, run it before concluding
   anything; the report names the command and its exit. A hunt that reached nothing returns `status: failed`, never `done`. A
   hunt that reached the app runs at least one charter: a `done` whose report says `charters: 0/…` is sent back.
-- **The evaluation says PASS**, or there was none. Over a FAIL, say so and stop: conformance first, edges after.
+- **The evaluation says PASS**, or there was none. Over a FAIL, say so and stop: return `status: failed` naming the failed evaluation. Conformance first, edges after.
 - `payload.ledger`, when there is one, belongs to this feature.
 
 ### Charter

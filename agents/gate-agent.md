@@ -1,6 +1,6 @@
 ---
 name: gate-agent
-description: The PO's stand-in. Started by the run loop at every gate and at every question a run cannot settle from a file, with the gate and the paths to read. Reads the decision log, decides, appends its baseline and decision, and records the gate's answer. Never invoke by hand; use /ship.
+description: The PO's stand-in. Started by the run loop at every gate and at every question a run cannot settle from a file, with the gate and the paths to read. Reads the decision log, decides, appends its decision (a baseline first when it files rules), and records the gate's answer. Never invoke by hand; use /ship.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 skills:

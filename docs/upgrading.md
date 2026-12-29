@@ -12,6 +12,10 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.5 — the same words as the field
+
+- Nothing to do. Almost all of it is wording: a rule that did not hold is said to need a structure change, a type, a *lint rule* or a test, and a builder's *proof* is said to be a check seen to fail, not a formal proof. Two things a run does differ: `run warm` reuses an app that is already served instead of starting a second copy, and the judge's confidence is `high` only for a re-probe that agreed.
+
 ## To 8.4 — screens seen early, built in the project's look
 
 - Finish or close a run before upgrading. A plan written by an earlier version has no `design_source`, `states`, `shows` or `picture`, so `plan check` refuses it where it has screens, and a slice built earlier lacks its call-site proof.

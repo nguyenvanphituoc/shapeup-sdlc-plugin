@@ -62,7 +62,7 @@ export function setupProbe(cwd, slug) {
   return { ok: r.status === 0, ran: true, cmd, ...(r.status === 0 ? {} : { stderr: String(r.stderr).slice(-400) }) };
 }
 
-/** Start the app once (`serve_cmd`) and wait for `ready_probe`; `stop` ends it. Both write `warm.json` in the run. */
+/** Start the app once (`serve_cmd`) and wait for `ready_probe`; `stop` ends it. Both write `warm.json` in the run. A second start while it is up reuses it. */
 export function warm(cwd, slug, action, { waitMs = 30000 } = {}) {
   const file = join(localRoot(cwd, slug), "warm.json");
   if (action === "stop") {
@@ -72,6 +72,12 @@ export function warm(cwd, slug, action, { waitMs = 30000 } = {}) {
   }
   const p = profile(cwd, slug);
   if (!p.serve_cmd) return { ok: true, ran: false };
+  // Already serving (a step that warms after another did): a second copy would fight the first for its ports.
+  try {
+    const w = JSON.parse(readFileSync(file, "utf8"));
+    process.kill(w.pid, 0);
+    if (w.cmd === p.serve_cmd && (!p.ready_probe || sh(String(p.ready_probe), cwd).status === 0)) return { ok: true, ran: false, already: true, pid: w.pid };
+  } catch { /* nothing live to reuse: serve it */ }
   const child = spawn(String(p.serve_cmd), { shell: true, cwd, detached: true, stdio: "ignore" });
   child.unref();
   writeFileSync(file, JSON.stringify({ pid: child.pid, cmd: p.serve_cmd, at: new Date().toISOString() }));

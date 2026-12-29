@@ -14,7 +14,7 @@ the candidates come from `resources/retro/from-feedback.md`, `resources/retro/fr
 - `/retro --research <stack>` — draft them from the platform's official documentation only, for a project with
   nothing on disk yet, or as a second opinion on a scan. The stack is required and never guessed.
 - `/retro --fix [rule id]` — for a rule whose failure came back although it was loaded (`needs-check`), or one you name:
-  propose a lint, a type or a test that refuses the mistake, build it once the PO agrees, and prove it catches the old one.
+  propose the highest of structure, types, lint rule or test that refuses the mistake, build it once the PO agrees, and prove it catches the old one.
 
 - `/retro --score` — say, from the runs' own records, whether the knowledge base is making later runs go better: per failure
   class, whether runs that had a rule for it had it less often, and which rules cannot be scored. It changes nothing.

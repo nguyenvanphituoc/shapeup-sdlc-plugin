@@ -18,7 +18,7 @@ never steps to follow. Research installs nothing and runs nothing.
   answer or a starter template is not a source — in this order of leverage, and only as far as the five need:
   1. **build** — the compile/assemble command and what a complete artifact contains → `run_cmd`, `build_probe`
   2. **launch** — how a built artifact is installed and smoke-launched on the target → `launch_probe`
-  3. **test** — the official test runner, its layout, the fixture and mock APIs it ships and the ones it lacks
+  3. **test** — the official test runner, its layout, the setup and mock APIs it ships and the ones it lacks
   4. **package** — the package manager, its lockfile, registry and offline behaviour, how a dependency is declared
   5. **lint** — the platform's own linter and convention; keep the formatter separate, since a whole-file format
      touches files outside a scope's substrate and is hook-denied

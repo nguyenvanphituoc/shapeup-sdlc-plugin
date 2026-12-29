@@ -1,6 +1,6 @@
 # Probing
 
-How to collect evidence by criterion `probe` type. Default to the
+How to collect evidence by kind of probe (`[cmd]`, `[ui]`, `[data]`, read off the case's `check`). Default to the
 running app over reading source.
 
 ## Browser mode: prefer CLI over MCP
@@ -8,7 +8,7 @@ For `[ui]` criteria, drive the browser via the Playwright **CLI**, not the MCP s
 default. The CLI saves accessibility snapshots as files on disk and the agent reads them
 on demand; MCP streams the full accessibility tree into context every step. The CLI path
 uses roughly 4x fewer tokens for the same work, and the Playwright team recommends it for
-coding agents specifically. Use `--browser mcp` only in a sandboxed environment where the
+coding agents specifically. Use `payload.browser: mcp` only in a sandboxed environment where the
 CLI's filesystem access isn't available.
 
 Both paths read the browser's **accessibility tree**, not screenshots — structured
@@ -30,7 +30,7 @@ actionable message that names the criterion that needed it and the fix:
 > `[ui]` criterion <case id> requires a browser to verify. Run `npx playwright install chromium`,
 > then re-run the eval. (For MCP mode, also `claude plugin install playwright@claude-plugins-official`.)
 
-Never auto-install a browser mid-eval, and never silently skip the criterion — a `[ui]` AC
+Never auto-install a browser mid-eval, and never silently skip the criterion — a `[ui]` case
 without a probe is a FAIL with reason "unverifiable: no browser", not a PASS.
 
 ```
@@ -44,7 +44,7 @@ The probe cycle per [ui] criterion:
 ```
 
 ## By probe type
-- `cmd` — run the command the AC implies (`pnpm --filter <pkg> test`, `pnpm typecheck`,
+- `cmd` — run the command the case's `check` names (`pnpm --filter <pkg> test`, `pnpm typecheck`,
   `curl` against a running endpoint, `migration up && migration down`). Capture stdout,
   stderr, exit code. Non-zero exit or failing assertion = evidence of FAIL. (Backs the `test`,
   `snapshot`, and `http` oracles.)
@@ -53,16 +53,16 @@ The probe cycle per [ui] criterion:
   and compare to what the criterion expects.
 - `static` — read the diff / changed files (for no-go and layering rows, secret scans,
   TDD companion-file checks, integration test setup inspection). Use sparingly; never
-  substitute a code read for exercising behavior an AC describes.
+  substitute a code read for exercising behavior a case describes.
 
 ## Test files (`tdd-surface`)
 
 Run the suite the cases name, and read each test file a case's check runs: it must assert what its case expects. A
 test that passes whatever the code does is a FAIL of the case it stands for.
 
-**Repeat a few of the builder's proofs.** For each slice take two or three from `payload.proofs`, the ones that would hurt
+**Repeat a few of the builder's proofs** (each a check the builder saw fail without the behaviour, not a formal proof). For each slice take two or three from `payload.proofs`, the ones that would hurt
 most if they were wrong (a `state`, `failure` or `boundary` case, one whose `red` line is vague), and any `none` whose
-reason you doubt. On a copy outside the project, take out what `removed` names and run the check: green is a FAIL of that
+reason you doubt. On a copy kept under `<run>/evaluation/` (the one place you may write; the edit tool is refused anywhere else), take out what `removed` names and run the check: green is a FAIL of that
 case, and then you repeat the slice's other proofs as well. Never do it in the project itself. When the copy takes minutes to
 build, repeat one. A proof marked `at: call-site` says the check needs the product's own hook-up: repeat one whenever a
 case's check builds its parts by hand, and take out the hook-up yourself where the builder gave `none`. List each you repeated in `proofs_repeated`, with `held: false` when the check stayed green. A proof you did not repeat is not evidence, and its case is graded as any other.

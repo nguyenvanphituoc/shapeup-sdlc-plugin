@@ -10,7 +10,7 @@ A run that shipped has closed and frozen its report: nothing is signed off again
 1. Print how it ended, from the report and the run's own record:
 
    ```
-   Feature   : <slug> — SHIPPED | BUILT & VERIFIED — deploy pending (PO)
+   Feature   : <slug> — <how the run ended: shipped | escalated | aborted>, as `close.json` records it
    Rounds    : <rounds_used>
    Verdict   : <verdict> (dims: <dims_evaluated>; not evaluated: <the dimensions left out>)
    QA        : <qa_findings> findings | skipped | not-hunted

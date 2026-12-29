@@ -8,7 +8,7 @@ answer. `omitted` names the fields they do not. A draft fences nothing until `K 
 | `decisions` | the gate agent's answer to a slice's question: `{"id": "ESC-01", "answer": "…"}` |
 | `bugs` | a green slice sent back over something the round's checks did not find |
 | `digested_errors` | files the last slice check named in `left_unreverted`: another slice worked on them since |
-| `dimensions` | on `evaluate`, when the pitch or the operator named a set |
+| `dimensions` | on `evaluate`, when the pitch named a set |
 | `app_url` | on `hunt`, when you have the app served |
 | `run_cmd` | on `evaluate`, when the profile names no build command and you know it |
 

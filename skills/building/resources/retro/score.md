@@ -12,8 +12,8 @@ which rules each run loaded, and how big the run was.
 
 1. **Run it.** `K kb score` (`--last N` keeps the latest N runs; `--window N` sets the runs in each health window, default 10).
    It needs no slug and no open run. The counters live on this machine: say so when the PO works from several.
-2. **Read `coverage` first.** `runs_with_rules_recorded` and `runs_sized` count the runs old enough to lack those facts; for
-   them the score falls back to the effect rows or leaves the run out of the size-normalised line, and says which. A rule in
+2. **Read `coverage` first.** `runs_with_rules_recorded` and `runs_sized` count the runs that carry those facts; the rest of `runs` are old
+   enough to lack them, and for those the score falls back to the effect rows or leaves the run out of the size-normalised line, and says which. A rule in
    `rules_unscorable` names no failure class, or names `round.ge2` / `attempt.ge2`, which only say a round or an attempt was
    spent: nothing can show it worked. That count is the first thing to fix, by giving the rule a class it targets, not by trusting it.
 3. **Read each class.** A class compares the runs that loaded a rule targeting it with the runs that did not, with the counts.

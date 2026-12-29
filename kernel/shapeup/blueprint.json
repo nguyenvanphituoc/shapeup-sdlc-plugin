@@ -6,7 +6,7 @@
       "steps": [
         { "id": "ended", "when": "run-closed", "runs": "none" },
         { "id": "open", "when": "run-not-open", "runs": "loop", "unit": "resources/intake/open-run.md", "output": "receipt.json",
-          "reads": ["<spec>/shaping/**"], "writes": ["<run>/run-args.json", "<run>/breadboard.md", "<run>/archive/**", "<spec>/project-profile.md"] }
+          "reads": ["<spec>/shaping/**"], "writes": ["<run>/run-args.json", "<run>/breadboard.md", "<run>/archive/**", "<spec>/project-profile.md", "<spec>/shaping/**", "<run>/translation-report.md"] }
       ]
     },
     {

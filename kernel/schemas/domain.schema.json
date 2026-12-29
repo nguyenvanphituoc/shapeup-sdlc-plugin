@@ -424,7 +424,7 @@
       }
     },
     "CriterionVerdict": {
-      "description": "One graded criterion. The loop appends these as VerdictLedgerLine rows to evaluation/.verdicts-<target>.jsonl (append-only — history is how a single-snapshot judge becomes measurable; a flip vs a prior run forces confidence low). A FAIL additionally REQUIRES an evidence locator (file:line) — findings must be actionable without re-investigation.",
+      "description": "One graded criterion. The loop appends these as VerdictLedgerLine rows to evaluation/.verdicts-<slug>.jsonl (append-only — history is how a single-snapshot judge becomes measurable; a flip vs a prior run forces confidence low). A FAIL additionally REQUIRES an evidence locator (file:line) — findings must be actionable without re-investigation.",
       "x-tier": "EMBEDDED",
       "anyOf": [
         {
@@ -828,7 +828,7 @@
 "VerdictLedgerLine": {
       "description": "One appended line of judge history (JSONL). Never rewritten — flips across runs are detected here and force confidence low. run auto-increments per append batch.",
       "x-tier": "LOCAL",
-      "x-location": ".shapeup/<slug>/evaluation/.verdicts-<target>.jsonl",
+      "x-location": ".shapeup/<slug>/evaluation/.verdicts-<slug>.jsonl",
       "x-writer": "the loop (from Verdict.criteria[])",
       "x-readers": "spec-evaluator (read-only flip detection)",
       "type": "object",
@@ -960,6 +960,10 @@
           "type": "string",
           "description": "Optional context on the archetype/entry-point choice."
         },
+        "run_cmd": {
+          "type": "string",
+          "description": "OPTIONAL — the command that builds the product, or starts it where nothing needs building. The judge's order carries it as `run_cmd`; when it is absent, `build_probe` stands in. Where it is only a build, `launch_probe` is how the app is brought up."
+        },
         "build_probe": {
           "type": "string",
           "description": "OPTIONAL — a command that asserts the BUILT ARTIFACT, not the build's exit code, and exits 0 only when it holds. Exists because a green build is not proof the feature compiled: some toolchains compile only the files reachable from an entry point, so a scope's new files can sit outside the compiled set while the build stays green (measured: an app package holding 3 compiled files, 58 errors once the rest became reachable). Archetype-specific by construction — e.g. 'the compiled source map lists every file under each scope's substrate'. Run by the loop (build and launch) after run_cmd, once per round before EVAL; absent = no such step, never a failure."
@@ -1025,7 +1029,7 @@
         },
         "bugs": {
           "type": "array",
-          "description": "The previous round's FAIL verdict, addressed to the scope whose substrate contains each cited file — touch nothing else. Written by `the loop` from results/evaluate-r<N-1>.json, never by a caller: a build order is addressed by scope/round/attempt and carries no caller payload, and the verdict must survive the relaunch that separates two rounds. Present on any r≥2 execute order whose predecessor failed; an entry matching no scope's substrate is marked `unowned` and sent to all of them rather than dropped."
+          "description": "The previous round's FAIL verdict, addressed to the slice each failed case traces to (case → requirement → slice) — touch nothing else. Written by `the loop` from results/evaluate-r<N-1>.json, never by a caller: a build order is addressed by scope/round/attempt and carries no caller payload, and the verdict must survive the relaunch that separates two rounds. Present on any r≥2 execute order whose predecessor failed; an entry that traces to no slice is marked `unowned` and sent to all of them rather than dropped."
         },
         "spec_folder": {
           "type": "string",

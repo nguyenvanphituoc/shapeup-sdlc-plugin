@@ -62,7 +62,7 @@ the loop proposes lessons from the kernel's own records (the guard's metrics, th
 the dispatch receipts). The gate agent answers `file` or `skip`, and the kernel narrows `file` to `skip` unless the
 lesson's citations match rows it wrote and its failure class recurred or cost an attempt or a round. A filed lesson is one rule
 file on **probation**: promoted only after later runs show its failure class staying away, expired if the class never
-had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough; `/retro --fix` then replaces it with a lint, a type or a test that was seen to catch the old mistake. When an order opens,
+had a base rate, and marked **needs-check** when a run that had it reports the same failure again, which says advice is not enough; `/retro --fix` then replaces it with a structure change, a type, a lint rule or a test that was seen to catch the old mistake. When an order opens,
 the kernel chooses which rules it loads, within a token budget, and records the set on the dispatch receipt. A rule
 steers craft; it never decides a gate.
 → *Prevents: a lesson that is the loop's own say-so, and a rule nobody can show ever helped.*
@@ -79,7 +79,7 @@ they are documented for [contributors](CONTRIBUTING.md), not for users.
 /shapeup-sdlc-plugin:ship "add dark mode to the settings screen"
 ```
 
-That last one walks the whole lifecycle unattended: a gate agent answers each gate for you, and you read its decision log afterwards. That's the whole
+That last one walks the whole lifecycle unattended: each gate is answered for you, by the kernel when the evidence on disk is enough and by a gate agent otherwise, and you read its decision log afterwards. That's the whole
 quickstart.
 
 > **The `shapeup-sdlc-plugin:` prefix is not optional.** A plugin's commands are namespaced by the
@@ -181,13 +181,13 @@ flowchart LR
 | Phase | Skill | What it does |
 |-------|-------|--------------|
 | Shaping | `shapeup` | Frame the problem, breadboard affordances, spike risks, write the pitch. Sub-commands: `full`, `shaping`, `spike`, `breadboarding`, `framing-doc`, `kickoff-doc`, `breadboard-reflection`. |
-| Intake & Config | `building` | The `intake` sub-command, done by the loop itself: a non-English intake (pitch/PRD/transcript) becomes a faithful English `<name>.en.md` plus a persisted glossary, verified (residual-language scan, structural diff) before the run opens on it. The harness is English-only downstream. |
+| Intake (ahead of Intake & Config) | `building` | The `intake` sub-command, done by the loop itself: a non-English intake (pitch/PRD/transcript) becomes a faithful English `<name>.en.md` plus a persisted glossary, verified (residual-language scan, structural diff) before the run opens on it. The harness is English-only downstream. |
 | Plan (Plan Review) | `building` | The loop that drives a run in your session, reading the run's files to decide what comes next. Planning is its `plan` activity, done in the loop's own context — no sub-agent — under a write fence: one `plan.md`, checked by `plan check`. |
-| Build | `task-executor` | Pure worker: work order in → code out. Assumption scan, minimum-code/surgical-change discipline, Layer 1/2/3 UI rules, substrate-sandboxed, zero-memory. Never writes boards/ledgers/run-state. |
+| Build | `task-executor` | Pure worker: work order in → code out. Assumption scan, minimum-code/surgical-change discipline, Layer 1/2/3 UI rules, substrate-sandboxed, zero-memory. Never writes ledgers or run state. |
 | Evaluate (Verdict) | `spec-evaluator` | The single judge (pure worker). Grades the plan's cases, the integration of each slice and the test files against the running app — skeptical, files `file:line` bugs, runs exactly once per build round. Requires a slice-check artifact citation, grades UI affordance-only; verdict + refuted boxes return as data. |
 | QA (post-PASS) | `qa-edge-hunter` | Exploratory edge hunt on the running app through six fixed lenses, charting edges *outside* what the evaluator probed. Findings go to the ledger; one that breaks a requirement may go back to the build once. Never blocks ship by itself. |
 | Every gate | `gate-agent` | The PO's stand-in during a run: reads the decision log, decides, records the answer under its own name. Not a pipeline worker. |
-| Stop (Cut-List Review) | `building` | The `stop` sub-command — the Cut-List Review gate, done by the loop itself: must-have census (every ownership, exhaustion and requirement claim names the file it came from) → baseline comparison (never vs. the ideal) → cut list + ship verdict, written as data that the Ship Sign-off gate reads. Handles the normal stop and both circuit-breaker triggers. |
+| Stop (Cut-List Review) | `building` | The `stop` sub-command — the census and cut list the Cut-List Review gate reads, done by the loop itself (the gate is answered by the kernel or the gate agent): must-have census (every ownership, exhaustion and requirement claim names the file it came from) → baseline comparison (never vs. the ideal) → cut list + ship verdict, written as data that the Ship Sign-off gate reads. Handles the normal stop and both circuit-breaker triggers. |
 | Reflect and retro (before every close; `/retro` by hand) | `building` | A run reflects on itself before it closes, at every ending: lessons proposed from the kernel's own records, the Retro Ownership gate answered by the gate agent (`file` or `skip`), each lesson filed as one rule file on probation under committed `shapeup/knowledge-base/rules/<reader>/` (readers: `task-executor`, `qa-edge-hunter`, the `plan` activity, and the loop itself — workflow guidance, never a gate answer). The kernel chooses which rules an order loads, within a token budget, and records the set on the dispatch receipt. The `retro` sub-command files what a person decided; `--scan` seeds rules from the project on disk and `--research <stack>` from the platform's official documentation, every rule confirmed by the PO. Mechanism defects go to the harness-defect register instead. |
 
 ### Commands
@@ -203,10 +203,10 @@ knowledge base. `/init` sets a project up for a plugin you already installed. Ev
 | `/ship status` | any | The head of the decision log, the gates crossed and by whom, and a person's `override.md` if one was left. |
 | `/ship plan` | Plan Review | Write the plan and stop once Plan Review is crossed. |
 | `/ship stop` | Cut-List Review | Must-have census, baseline comparison, cut list + ship verdict. |
-| `/ship intake` | Intake & Config | The language gate alone: a non-English pitch becomes a faithful English copy plus a glossary. |
+| `/ship intake` | before Intake & Config | The language step alone: a non-English pitch becomes a faithful English copy plus a glossary. |
 | `/retro` | outside a run | File feedback as knowledge-base rules, one rule per file; `--scan` and `--research <stack>` seed it; `--fix` turns a rule that did not hold into a check of your project; `--score` says from the runs' own records whether the rules are making later runs go better. A run reflects on itself before it closes. |
 | `/init` | before the first run | Set up a project for an already-installed plugin: the kernel grant, the harness block, the ignore rules. Does not register the plugin again; `--dry-run` and `--check` write nothing. Type it in full, `/shapeup-sdlc-plugin:init`: the bare `/init` is Claude Code's own command, which rewrites `CLAUDE.md`. |
-| `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → breadboard → spike → `shaping.md` + `breadboard.md`. |
+| `/shapeup` | Shaping | The skill. Shape a raw idea into a pitch: boundaries → spike (for unknowns) → breadboard → `shaping.md` + `breadboard.md`. |
 | `/task-executor` | Build | The skill. Build one slice of a plan. |
 | `/spec-evaluator` | Verdict | The skill. The single judge. By hand it grades the plan of the feature named. |
 | `/qa-edge-hunter` | post-PASS | The skill. Exploratory edge hunt; findings never block ship. |
@@ -237,7 +237,7 @@ the layer that carries it, and the three layers here fail differently:
   `shipped` ending refuses unless a Ship Sign-off row of the same run says `ship`, so the gate's
   refusals cannot be walked around by ending the run.
 - `PreToolUse` (`Edit|Write|MultiEdit`) — **the same hook also refuses a committed-tier write whose
-  content names a path into the local run trace or a board id.** It is refused at the write, while the writer
+  content names a path into the local run trace or a `TASK-` id.** It is refused at the write, while the writer
   still knows what it meant to say. The knowledge base is outside it — those files are instructions, not references a
   reader has to resolve.
 - `PreToolUse` (`Bash|Read|Write|Edit|MultiEdit|AskUserQuestion`) — **`hooks/safety-spine.mjs` denies destructive
@@ -281,8 +281,8 @@ These hold across the harness and are the reason it stays predictable:
 
 - **One judge only** — the verdict belongs to `spec-evaluator`. QA has no verdict and no score.
 - **EVAL exactly once per round** — QA is not a second evaluation pass; it runs once, after PASS. A finding that breaks a requirement can open one more round, once.
-- **Ledger is the single source of truth** — the builder and QA both report into `discovery/ledger.md`.
-- **QA is a level-up, not a gate** — `--no-qa` skips it; the circuit breaker outranks the hunter; findings default to `~`.
+- **Ledger is the single source of truth** — the builder and QA both report into `discovery/ledger.md`, by returning their discoveries as data that the loop appends.
+- **QA is a level-up, not a blocker** — `--no-qa` skips it; the circuit breaker outranks the hunter; findings default to `~`.
 - **Role separation** — evaluator grades, task-executor fixes, QA discovers; no one does another's job.
 - **Two circuit breakers** — an outer `round_budget` (build+eval cycles) nests an inner per-slice
   `attempt_budget` (build attempts); an exhausted slice queues a Cut-List Review proposal instead of
@@ -338,9 +338,9 @@ skills/<name>/SKILL.md # the 6 harness skills (+ references/ and resources/)
 agents/<name>.md      # the 3 workers (task-executor, spec-evaluator, qa-edge-hunter) and the gate agent as plugin subagents:
                       #   each preloads its skill; a dispatch names the agent
 kernel/harness.mjs    # ONE entry point for every deterministic step; the whole permission grant
-kernel/{verify,init}/ #   its subcommands (the slice check, the envelope check, the roster check, init run), each binding the core to Shape Up
-kernel/{gate,order}.mjs #   the gate resolver, and the verb that arms and retires the fence
-kernel/kb/            #   the rule table: lint, select (what an order loads), add, apply, evidence, review, migrate
+kernel/{verify,init}/ #   its subcommands (the slice check, the envelope check, the roster check, the fence canary, init run), each binding the core to Shape Up
+kernel/{gate,order,run,plan,attest}.mjs #   the gate resolver, the verb that arms and retires the fence, `run` (what comes next), `plan` (the plan check) and `attest`
+kernel/kb/            #   the rule table: lint, select (what an order loads), add, apply, evidence, review, migrate, enforce, score
 kernel/core/          # the mechanism, free of any workflow: run trace + run key, hook runtime, ledger, gate resolver,
                       #   the slice check + ratchet, contract parser, envelope check, roster, argv (the typed CLI boundary), model floor,
                       #   host seam (which harness's payload a hook is reading, and the deny it answers with)
@@ -364,7 +364,7 @@ tools/                # repo-only: demo/record-demo.mjs (regenerates docs/assets
                       #   verify-cross-dir.mjs and verify-learning-loop.mjs (release-candidate checks)
 tests/structural.mjs, tests/structural/*.mjs   # Tier 0 — structural modules, zero LLM calls
 tests/grant/          # the permission grant, executed rather than read
-docs/install.md, upgrading.md, glossary.md
+docs/install.md, upgrading.md, glossary.md, vocabulary.md
 docs/design/          # the design document (pipeline, gates, circuit breaker, ERD)
 .github/workflows/    # CI + release (release publishes to npm via OIDC)
 ```

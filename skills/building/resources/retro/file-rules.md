@@ -30,7 +30,7 @@ Reply with an assignment per rule, e.g. "R1→plan, R2→harness-defect, R3→sk
   written nowhere.
 - **The judge and the census take no rules.** Say a rule meant for one of them is not coachable (a coached judge is a second
   grader), and offer the nearest real reader, usually `plan`, or `skip`.
-- **A rule steers and never decides.** It may add a question, a check or a warning. It may never answer or skip a review,
+- **A rule steers and never decides.** It may add a question, a check or a warning. It may never answer, skip or reorder a review,
   widen a substrate, or alter a probe or a fixture. "Always insist on a launch probe for a mobile project" steers; "go on when
   the build is green even if a slice has no check" decides: say so, and offer `harness-defect` or `skip`.
 - **Recommend `harness-defect` when the mechanism is at fault**: the rule asks a reader to compensate for something the

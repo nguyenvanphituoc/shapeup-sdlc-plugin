@@ -1,7 +1,7 @@
 # Context Compaction — Reference
 
 > Loaded on demand by the shapeup skill for `/shapeup full` (and any multi-gate
-> run). Operationalizes the v2.1 context-compaction design: digest format,
+> run). Operationalizes the context-compaction design: digest format,
 > two-zone rules, writer ops, and the per-gate consumer view.
 
 ---
@@ -9,7 +9,7 @@
 ## Why this exists
 
 Over a long shaping run the artifacts (`shaping.md`, `spike-*.md`,
-`breadboard.md`, `pitch.md`) accumulate. Re-feeding raw prose into the LLM at
+`breadboard.md`) accumulate. Re-feeding raw prose into the LLM at
 every gate is token-expensive, signal-diluting, and eventually
 context-overflowing. The fix is **not** to stop accumulating — it is to stop
 using the **source of truth** as the **decision context**.
@@ -58,9 +58,7 @@ No-Go or out-of-bounds = a silent wrong decision), which is a deterministic need
 Affordance tables are **NOT** inlined — they are their own symbol table in
 `breadboard.md`; the digest links to them.
 
-`schema_version: 1` is carried in the frontmatter — v2.1 output must be readable
-by v2.2 (8-skill versioning is tightly coupled; forward-compat for one field is
-cheap).
+`schema_version: 1` is carried in the frontmatter, so a later digest format can be told from this one (forward-compat for one field is cheap).
 
 ### Two-zone structure
 
@@ -134,13 +132,15 @@ one of two operations — never an arbitrary edit:
 
 | Op | When | Effect |
 |---|---|---|
-| **overwrite-head** | On entry to a phase, and on any pre-confirm revision | Rebuild the *Working head* block from the live source artifact. The frozen zone is never touched. |
-| **promote-head** | On the phase's gate confirm | Collapse the working head into a one-line + wikilink entry appended to the *Confirmed* (frozen) zone; open a fresh working head for the next phase. |
+| **overwrite-head** | On entry to a phase, and on any pre-confirm revision | Rebuild the *Working head* block from the live source artifact, or, while the phase has written none (S1 and S2 keep their output internal), from the phase's own draft. The frozen zone is never touched. |
+| **promote-head** | On the phase's gate confirm | Collapse the working head into a one-line + wikilink entry appended to the *Confirmed* (frozen) zone; open a fresh working head for the next phase. A phase with no gate of its own (B1, B5) is promoted by the next gate that follows it, or by the readiness check when it is the last. A wikilink to a file not yet written resolves once that file is. |
 
 The frozen zone is **append-only and never rewritten**. A revision loop (GATE 1
 loops back, a spike forces a shape change) is just repeated `overwrite-head` on
 the *current* head — it can never mutate an already-frozen line, because the
-phase that wrote it has already passed its gate.
+phase that wrote it has already passed its gate. A change that comes after the gate (a fit check
+extending the shape, a spike forcing one) is appended as a new line that supersedes the old; the
+frozen line stays as it was.
 
 ---
 
@@ -154,7 +154,7 @@ mostly: *on confirm, demote the block from prose to a frozen one-liner + wikilin
 | Gate | Decision | Minimal slice to read | Accumulated state |
 |---|---|---|---|
 | **0** | Idea has clear user + problem? | raw input only | ~0 — nothing to compact |
-| **1** | R-list right? | problem frame + R-list + **appetite** | small |
+| **1** | R-list right? | problem frame + R-list + rabbit holes/no-goes + **appetite** | small |
 | **2** | Shape ok? | R-list (**frozen**) + shape + rationale + constraints | R demoted to checklist |
 | **3** | Fit check → breadboard? | R-list (frozen) + shape + **fit map** + spike results | S1 prose now useless |
 | **4** | Affordances/wiring right? | R-list (frozen) + places + **affordance table** (`U/N`) | symbol table, no prose |
@@ -172,7 +172,7 @@ Everything keys off the feature `<slug>`. Two roots, split by **who needs it**:
 
 | Root | Contents | Nature | Git |
 |---|---|---|---|
-| `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
+| `shapeup/[slug]/shaping/` | shaping · breadboard · spike · frame · kickoff | **durable source** | commit, shared |
 | `shapeup/[slug]/plan.md`, `REPORT.md` | the plan, then the ship report | **durable deliverable** | commit, shared |
 | `.shapeup/[slug]/` | gate ledger · **digest.md** · evaluation/ · qa/ · discovery/ledger.md | **ephemeral / derived** | **gitignore (hidden)** |
 

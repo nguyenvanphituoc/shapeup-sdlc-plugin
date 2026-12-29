@@ -9,7 +9,7 @@ A slice's checks can all be green while the feature does not compile or does not
 then, so you find it out first.
 
 1. Run the build command collected at intake, then the profile's `build_probe` and `launch_probe`, those it has. When it
-   has `serve_cmd`, `K run warm --slug <slug>` serves the app once for everybody; stop it with `--stop` after the evaluation.
+   has `serve_cmd`, `K run warm --slug <slug>` serves the app once for everybody (it reuses the one the round already started); stop it with `--stop` after the evaluation.
 2. Write the note: its first line is `green` or `red: <the step that failed>`; under it each step's command, exit code
    and output tail. With nothing to build or start the first line is `green: nothing to launch`.
 3. **Red**: the round is not judged, and the note is what the next one fixes. Start nothing else.

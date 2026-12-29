@@ -83,6 +83,6 @@ If it's just the "how" — skip it and wire directly to the destination or outco
 
 1. Read the full breadboard before making any changes
 2. List all smells found (don't fix yet)
-3. Prioritize: wiring smells > naming smells > scope smells
+3. Prioritize: wiring smells > causality smells > mechanism smells > naming smells > scope smells
 4. Fix in order, re-checking each fix doesn't introduce new smells
 5. Output: updated breadboard + summary of changes made

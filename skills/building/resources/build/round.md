@@ -36,7 +36,7 @@ failing output as `payload.bugs`. No mechanical gate passes over a red or stale 
 
 ## A round
 
-A round is plan, build, test: one build phase followed by exactly one evaluation. The feature is done when an evaluation
+A round is plan, build, test: one build phase followed by at most one evaluation (none when the round is red or `--no-eval`). The feature is done when an evaluation
 returns PASS. A failed round feeds the plan before it feeds the builder, so the next judge grades what went wrong as a
 case and does not rely on somebody remembering it.
 
@@ -62,19 +62,19 @@ time. The kernel refuses the answer when it was given before, when no round is l
 and a requirement; the finding is then a cut, and everything not sent back is a raw idea for the next cycle.
 
 **`--no-eval`** skips the evaluator: the round is answered `pass` with no judge dispatched and the kernel records the
-verdict as `not-evaluated`; a plain note says nothing was verified beyond each worker's own evidence checks. It is never upgraded to a pass,
+verdict as `not-evaluated`; a plain note says nothing was verified beyond the checks the build itself ran. It is never upgraded to a pass,
 and the ship report says so in its first line.
 
 ## The attempt loop, per scope
 
 Each attempt is scored against the last kept one, and the tree moves forward only when the score strictly
-improves. `verify slice` makes that decision and acts on the tree itself; its caller reads the decision.
+improves, or ties at full marks (the table below). `verify slice` makes that decision and acts on the tree itself; its caller reads the decision.
 
 | `status` | Meaning | Tree |
 |---|---|---|
-| `kept` | strictly better, **including red-but-improved** (2/5 fixtures → 4/5 — the whole point of the ratchet). A tie on a GREEN score keeps too: a spec-conformance fix cannot raise a score already at full marks, and reverting it would discard the work a fix round exists to do | snapshotted; green ends the scope's loop, red loops and the next attempt builds ON this one |
+| `kept` | strictly better, **including red-but-improved** (2/5 fixtures → 4/5 — the whole point of the ratchet). A tie on a GREEN score keeps too: a spec-conformance fix cannot raise a score already at full marks, and reverting it would discard the work a fix round exists to do | snapshotted; green ends the slice's loop, red loops and the next attempt builds ON this one |
 | `reverted` | not better (a tie on a RED score is not) | restored from the last kept snapshot this run took, except the files another slice has worked on since (`left_unreverted`) |
-| `rebased` | the baseline was reset; not a verdict, not a failure | kept |
+| `rebased` | the score to beat was reset; not a verdict, not a failure | kept |
 | `crash` | a fixture command failed to spawn or timed out — fix the fixture, not the code | restored |
 
 **The exit code is not the branch selector.** `verify slice` exits 0 on green and 1 on red, so a `kept`
@@ -85,19 +85,19 @@ attempt's order; no separate dispatch is needed.
 ## Why two breakers
 
 ```
-OUTER    maxRounds (launch record)    — the six-week-timebox analogue; one per round, however many scopes
-INNER    attemptBudget (per scope)    — one per build attempt; hitting the cap without a green trips THAT scope
+OUTER    maxRounds (launch record)    — the six-week-timebox analogue; one per round, however many slices
+INNER    attemptBudget (per slice)    — one per build attempt; hitting the cap without a green trips THAT slice
                                         only, left for the census, never a hard stop
 ```
 
-Both count *events*, not time. A run killed from *outside* ships nothing, not even the scopes already green; a breaker that
+Both count *events*, not time. A run killed from *outside* ships nothing, not even the slices already green; a breaker that
 trips from the inside routes to the census, which compares the shippable subset against the baseline and ships what
 works. Same budget, different ending.
 
-Nesting is deliberate: a struggling scope must not freeze the others, so only running out of *rounds* stops the
-whole run. A scope that trips its inner breaker is still judged in the census like any cut candidate — never silently dropped,
-never allowed to block scopes that are working. A dispatch is real only when its receipt attests it, and the receipt
-is in `<run>/receipts/dispatch.jsonl`: a compiled order and a slice-check verdict are both writable by the scope being judged.
+Nesting is deliberate: a struggling slice must not freeze the others, so only running out of *rounds* stops the
+whole run. A slice that trips its inner breaker is still judged in the census like any cut candidate — never silently dropped,
+never allowed to block slices that are working. A dispatch is real only when its receipt attests it, and the receipt
+is in `<run>/receipts/dispatch.jsonl`: a compiled order and a slice-check verdict are both writable by the slice being judged.
 
 ## What a worker cannot do
 
