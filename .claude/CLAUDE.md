@@ -61,6 +61,10 @@ saying "11 workers" over a 10-member enum reads perfectly. Two standing rules:
   comment should explain *why* the code is shaped that way without citing an artifact the reader
   cannot open.
 
+When a term from outside the harness comes up (shift left, fuzzing, input buffering …), `docs/vocabulary.md` holds it, checked
+against sources. Which terms apply to a step is read from the step's contract in `kernel/shapeup/blueprint.json` — the files it
+names — by the lookup that page describes, never from the product type.
+
 Run the **`harness-maintenance-audit`** skill (`.claude/skills/`) for both passes — before a
 release, after adding or removing a skill/operation/hook/command, and after any cleanup or rename
 commit, whose blast radius is routinely wider than its subject line claims. It fixes docs and

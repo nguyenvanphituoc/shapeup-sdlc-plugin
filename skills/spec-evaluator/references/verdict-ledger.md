@@ -28,7 +28,7 @@ single snapshot lies:
   must stabilize, not a clean pass.
 
 Re-probe only FAILs (and any PASS you have specific reason to doubt) — re-probing every PASS
-doubles cost for little signal. Deterministic oracles (`process`/`test`/`data`/`[cmd]`) rarely
+doubles cost for little signal. Deterministic probes (`[cmd]`, `[data]`) rarely
 flip; `[ui]` snapshots flip most, so weight re-probing toward them.
 
 ## 2. Per-criterion confidence
@@ -37,7 +37,7 @@ Every criterion verdict carries a confidence, assigned by this rule (do not free
 
 | confidence | when |
 |---|---|
-| `high` | deterministic oracle (`process`/`test`/`[cmd]`/`[data]`) **or** a re-probe that agreed |
+| `high` | a re-probe that agreed (a deterministic probe you ran twice counts) |
 | `medium` | a single deterministic probe you did not re-probe (most PASSes) |
 | `low` | re-probe disagreed (flaky), **or** a `[ui]`/`snapshot` read with any ambiguity, **or** the verdict flipped vs the prior run (§3 sets this for you) |
 
@@ -50,21 +50,22 @@ tells the PO and the generator *how much to trust this row* and where re-running
 object per criterion per run. Never rewrite prior lines; the history is the point.
 
 ```json
-{"run":1,"task":"REQ-1.3","dimension":"spec-conformance","criterion":"REQ-1.3","verdict":"FAIL","confidence":"high","reprobed":true,"flip":false,"evidence":"Pay click throws — Pay.tsx:84","at":"2026-06-27T10:00:00Z"}
+{"run":1,"dimension":"spec-conformance","criterion":"REQ-1.3","verdict":"FAIL","confidence":"high","reprobed":true,"evidence":"Pay click throws — Pay.tsx:84","at":"2026-06-27T10:00:00Z"}
 ```
 
-Required keys: `run` (1-based, increment per evaluator invocation on this task), `task`,
-`dimension`, `criterion`, `verdict` (`PASS|FAIL`), `confidence`, `reprobed` (bool), `flip` (bool),
-`evidence`, `at` (ISO-8601).
+Required keys: `run` (1-based, increment per evaluator invocation on this task),
+`dimension`, `criterion`, `verdict` (`PASS|FAIL`), `confidence`, `reprobed` (bool),
+`evidence`, `at` (ISO-8601). A flip is not a key: it shows as `confidence: low` and in the report (§4).
 
 **Procedure before writing the report:**
 1. Read the existing ledger if present. Determine this run's number = (max prior `run`) + 1, else 1.
 2. For each criterion you graded this run, find its **most recent prior line** (same `criterion` +
-   `dimension`). If one exists and `prior.verdict !== this.verdict`, set `flip: true` and force
-   `confidence: low` (a flip means the oracle is unstable for this row, whatever you thought).
-   Otherwise `flip: false`.
-3. Append one line per criterion.
-4. Surface every `flip: true` in the report (§4) — a flip is a calibration finding, not noise.
+   `dimension`). If one exists and `prior.verdict !== this.verdict`: when code in that area changed
+   since (a targeted fix explains a FAIL→PASS), it is not a flip — note the cause in `evidence`. When
+   nothing changed, it is a flip: force `confidence: low` (a flip means the oracle is unstable for this
+   row, whatever you thought).
+3. Return one line per criterion in `verdict.criteria[]`; whoever sent the order appends them.
+4. Surface every flip in the report (§4) — a flip is a calibration finding, not noise.
 
 A flip is **PASS→FAIL** or **FAIL→PASS** for the same criterion across runs with no intervening
 code change to that area. PASS→FAIL after the generator fixed an unrelated bug, or FAIL→PASS after

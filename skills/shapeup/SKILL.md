@@ -14,7 +14,7 @@ description: >
   Sub-commands: /shapeup full | /shapeup shaping | /shapeup spike | /shapeup breadboarding | /shapeup framing-doc | /shapeup kickoff-doc | /shapeup breadboard-reflection
 ---
 
-# ShapeUp Skill — v2.1
+# ShapeUp Skill
 
 Shape Up workflows for Claude Code — covering every stage from raw problem to
 wiring diagram to structured handoff documents. Run these **before** writing code.
@@ -31,7 +31,7 @@ This skill lazily loads detail from resource files. **Read the relevant resource
 | `/shapeup framing-doc` | `resources/framing-doc.md` |
 | `/shapeup kickoff-doc` | `resources/kickoff-doc.md` |
 | `/shapeup breadboard-reflection` | `resources/breadboard-reflection.md` |
-| `/shapeup full` | Read `resources/shaping.md` first, then `resources/breadboarding.md` before B-phases, and `resources/context-compaction.md` for the run digest |
+| `/shapeup full` | Read `resources/shaping.md` first, then `resources/breadboarding.md` before B-phases, , `resources/context-compaction.md` for the run digest, and `resources/spike.md` when a spike is needed |
 
 > Resource paths are relative to this skill's directory (`resources/` beside this SKILL.md, wherever the plugin is installed).
 > Multi-gate runs maintain a derived **decision digest** so each gate reads a compact slice instead of full prose — see `resources/context-compaction.md` and the "Run Workspace & Digest" section below.
@@ -41,11 +41,11 @@ This skill lazily loads detail from resource files. **Read the relevant resource
 ## Canonical Workflow Order
 
 ```
-/shaping                    /breadboarding
+/shapeup shaping            /shapeup breadboarding
 ─────────────────────────   ───────────────────────────────────
 1. Problem frame             5. [optional] Fat marker sketch
 2. Requirements (R)          6. Affordance tables + wiring
-3. Solution shape (A)        7. SLICING → vertical scopes
+3. Solution shape (A)        7. SLICING → demo slices
 4. Fit check (R ↔ A)
        ↓
    Spike docs
@@ -105,7 +105,7 @@ from here — a pitch that has not been bet on goes to the PO, not to a build.
 **Purpose:** End-to-end pipeline from raw idea to final `shaping.md` + `breadboard.md`.
 **This is the default mode** — if no sub-command is given, run this.
 
-**Load resources:** Read `resources/shaping.md`, then `resources/breadboarding.md` before B-phases.
+**Load resources:** Read `resources/shaping.md`, then `resources/breadboarding.md` before B-phases, `resources/context-compaction.md` for the digest, and `resources/spike.md` when a spike is needed.
 
 **Three standing rules that apply for the entire pipeline:**
 
@@ -144,7 +144,7 @@ maintain a derived decision digest at `.shapeup/[slug]/digest.md`:
   | Gate | Minimal slice to read |
   |---|---|
   | 0 | raw input only (nothing to compact) |
-  | 1 | problem frame + R-list + **appetite** |
+  | 1 | problem frame + R-list + rabbit holes/no-goes + **appetite** |
   | 2 | R-list (frozen) + shape + rationale + constraints |
   | 3 | R-list (frozen) + shape + **fit map** + spike results |
   | 4 | R-list (frozen) + places + **affordance table** (`U/N`) |
@@ -164,8 +164,8 @@ GATE 0 — Before starting (fires if input is vague OR appetite is missing)
   Skip Part A if: input already contains a clear user + problem statement.
   Skip Part B if: input already states an appetite / time budget.
 
-GATE 1 — After S2 (Requirements)
-  Show the R-list. Ask:
+GATE 1 — After S2.5 (Requirements + Rabbit Holes)
+  Show the R-list and the rabbit holes / no-goes. Ask:
   "Are these the right requirements? Anything missing or out of scope?"
   Wait for explicit confirmation before shaping.
 
@@ -236,11 +236,11 @@ INPUT: raw idea / brief / feature description
    │  → ≤9 slices; each slice = one demonstrable capability
    ▼
 [KICKOFF-READY] — assert before writing output files:
-   ✅ appetite is set  ✅ all spikes resolved (or SPIKE-UNRESOLVED documented)
-   ✅ rabbit holes listed  ✅ fit check clean  ✅ ≤9 slices
+   ✅ appetite is set (or recorded as uncapped)  ✅ all spikes resolved (or SPIKE-UNRESOLVED documented)
+   ✅ rabbit holes listed  ✅ fit check clean  ✅ slices sized (aim for ≤9)
    ▼
 OUTPUT: shaping.md + breadboard.md (+ spike-[part].md if applicable)
-        → kicked-off pitch, ready for `/ship` (the plan activity takes it from here)
+        → shaped pitch; once the PO bets on it, `/ship` takes it from here
 ```
 
 ### Progress Markers
@@ -259,7 +259,7 @@ OUTPUT: shaping.md + breadboard.md (+ spike-[part].md if applicable)
 ⏸ GATE 4 — Confirming affordance tables...
 ▶ B4 — Wiring Verification
 ▶ B5 — Slices
-✅ KICKOFF-READY — shaping.md + breadboard.md written (kicked-off pitch)
+✅ KICKOFF-READY — shaping.md + breadboard.md written (shaped pitch)
 ```
 
 ---
@@ -281,7 +281,7 @@ For full phase detail (S1→S4, output format, common mistakes) → read `resour
 
 **Load resource:** `resources/spike.md`
 
-**Purpose:** De-risk an unknown before breadboarding. Time-boxed investigation that
+**Purpose:** De-risk an unknown before breadboarding. Bounded investigation that
 answers a specific question so the breadboard can be grounded in fact.
 
 For full spike process, output format, and SPIKE-UNRESOLVED fallback → read `resources/spike.md`.
@@ -295,9 +295,9 @@ For full spike process, output format, and SPIKE-UNRESOLVED fallback → read `r
 **Purpose:** Take the shaped solution and map every UI affordance, code affordance,
 and wiring relationship. Then slice into vertical implementation scopes.
 
-**Input required:** A `shaping.md` with a completed fit check. All spikes resolved.
+**Input required:** A `shaping.md` with a completed fit check. Every spike resolved, or recorded as SPIKE-UNRESOLVED.
 
-For full phase detail (B0→B5), core concepts (Places, affordances, wiring), Mermaid conventions,
+For the procedures, core concepts (Places, affordances, wiring), Mermaid conventions,
 slicing rules, verification checks, and worked examples → read `resources/breadboarding.md`.
 
 **Key things in the resource:**
@@ -339,7 +339,7 @@ For full phases (K1→K3) and output template → read `resources/kickoff-doc.md
 **Purpose:** Review an existing breadboard for design smells and structural issues.
 Fix wiring, naming, and causality problems before handing off to implementation.
 
-For full smell catalog (naming / wiring / causality / scope) and review process → read `resources/breadboard-reflection.md`.
+For full smell catalog (naming / wiring / causality / scope / mechanism) and review process → read `resources/breadboard-reflection.md`.
 
 ---
 
@@ -369,7 +369,7 @@ Two roots, separated by artifact **nature** (full design →
 
 | Root | Contents | Nature | Git |
 |---|---|---|---|
-| `shapeup/[slug]/shaping/` | shaping · breadboard · spike · pitch · kickoff | **durable source** | commit, shared |
+| `shapeup/[slug]/shaping/` | shaping · breadboard · spike · frame · kickoff | **durable source** | commit, shared |
 | `shapeup/[slug]/plan.md`, `REPORT.md` | written by `/ship`: the plan, then the ship report | **durable deliverable** | commit, shared |
 | `.shapeup/[slug]/` | run trace · gate ledger · **digest.md** · evaluation/ · qa/ · ledger | **ephemeral / derived** | **gitignore (hidden)** |
 
@@ -394,8 +394,8 @@ Two roots, separated by artifact **nature** (full design →
          ↓
 /ship shapeup/[feature-slug]/shaping/shaping.md   (its plan step reads the pitch)
          ↓
-shapeup/[feature-slug]/plan.md  (requirements, cases, flows, slices, risks)
+shapeup/[feature-slug]/plan.md  (requirements, cases, flows, build slices, risks)
 ```
 
 Reference affordance IDs (U[N], N[N]) in the plan's Flows and in commit messages
-to maintain traceability: breadboard → slice → commit.
+to maintain traceability: breadboard → plan slice → commit.

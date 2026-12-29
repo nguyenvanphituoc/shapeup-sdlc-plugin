@@ -1,7 +1,7 @@
 # The knowledge base — one rule per file, chosen by the kernel
 
 `shapeup/knowledge-base/rules/<reader>/<id>.<slug>.md` holds the rules the team has filed, **one rule per file**. A rule steers
-craft: **it may add a question or a check to a gate block, never an answer, a skip, a reorder or a wider substrate.** A rule that
+craft: **it may add a question or a check to a gate block, never an answer, a skip, a reorder, a wider substrate or an altered probe.** A rule that
 disagrees with the spec, a contract, a gate or a kernel check loses, and the conflict is told to the PO.
 
 **The kernel chooses, not you.** When an order opens (`K order open`) the kernel reads the order, applies each rule's `when`,
@@ -30,5 +30,5 @@ planning names, `building.md`, `tech-lead.md`) is read as before — the kernel 
 splits those files into rules without touching them; run it once, then the kernel chooses.
 
 **Filing a rule.** Inside a run, a lesson reaches the table through `resources/retro/reflect.md` and `resources/retro/learn.md`, on evidence the kernel checks.
-Outside one, `/retro` files what a person decided (`resources/retro/file-rules.md`). Neither writes a rule by hand. A failure whose cause is the mechanism itself (a hook, a gate, two contracts that contradict
+Outside one, `/retro` files what a person decided (`resources/retro/file-rules.md`). Neither writes a rule's text by hand. A failure whose cause is the mechanism itself (a hook, a gate, two contracts that contradict
 each other) is no rule: it goes to `shapeup/knowledge-base/harness-defects.md`, which nobody loads. `shapeup` has no reader, so a rule for it would never be read.

@@ -29,7 +29,8 @@ Invoked as `--order <path>`. Absent means unknown, never inferred.
 | Field | What it is |
 |---|---|
 | `payload.feature` | The slug. The grading truth is `shapeup/<slug>/plan.md`. No plan → stop: there is nothing to grade against |
-| `payload.dimensions[]` | When present, grade exactly these of the three below, at least one criterion under each. Absent = all three |
+| `payload.round`, `payload.spec_folder` | The round `<R>` below, and the folder (`shapeup/<slug>/`) that holds `plan.md` |
+| `payload.dimensions[]` | When present (a run's own order does not carry it; only a hand-written one does), grade exactly these of the three below, at least one criterion under each. Absent = all three |
 | `payload.run_cmd`, `payload.launch_cmd` | How to start the deliverable; prefer `launch_cmd`. Neither, for something served → escalate, do not guess |
 | `payload.build_gate` | The round's build note: each step's command, exit code, output tail. A launch that succeeded means the app can be probed |
 | `payload.t0_artifacts[]` | Each slice's latest slice-check verdict. Listed but missing or red on disk → `status: failed`, naming the slice, as the first deviation |
@@ -67,7 +68,7 @@ REPORT    write the report and return the WorkResult
 ```
 
 **PROBE.** `[cmd]`: run it, capture output and exit code. `[ui]`: drive the app, asserting behaviour on affordances
-(`test_id`, `role`, `data-state`). `[data]`: query the storage. **When a criterion
+(`data-testid`, `role`, `data-state`). `[data]`: query the storage. **When a criterion
 names a command, run that command** — not an equivalent that works; if the named one fails, that is the finding.
 **A case with a `picture` is also judged by eye.** Open its file with Read and answer against the row's `shows` and the
 place's `first`: is anything **cut**, **covered**, **missing**, **unreadable**, or are two controls **named the same**? A yes

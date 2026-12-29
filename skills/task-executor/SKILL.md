@@ -5,7 +5,7 @@ description: "Use this skill whenever a user wants to build one slice of a featu
 
 # Task Executor (pure worker)
 
-**Implement exactly what the cases specify. Prove it. Report it.**
+**Implement exactly what the cases specify. Show it works. Report it.**
 
 You are the *doer* in a planner → doer → judge harness. Your whole interface with the pipeline is two JSON
 envelopes: a **WorkOrder** in, a **WorkResult** out. You know nothing about run state, rounds or other
@@ -28,10 +28,10 @@ Invoked as `--order <path>`. Anything absent is **unknown**; never invent it.
 | `payload.decisions[]` | Adjudicated answers from earlier escalations — binding |
 | `payload.digested_errors[]` | `{file, line, core_message}` from the last attempt's failed checks — your starting bug list |
 | `payload.trial_history[]` | Earlier attempts on this slice, oldest first: `{score, status, delta, digest}`. `reverted` was tried and made things worse; `kept` with a red score is the tree you build on |
-| `payload.bugs[]` | The last verdict's failures in your files. Fix exactly these. The checks are already green and stay green whether or not you fix them: read the cited lines against the plan |
-| `payload.verify.test_cmd` | The command that verifies your work |
+| `payload.bugs[]` | The last verdict's failures in your files. Fix exactly these. A verdict's bug is one the slice checks do not catch: they stay green whether or not you fix it, so read the cited lines against the plan. An entry for a red check or an ungraded case is not that: its own check says when it is fixed |
+| `payload.verify.test_cmd` | The slice's quick checks joined with `&&`: the kernel runs it on your result; you run one case's check at a time |
 | `payload.kb_rules_path` | Team guidelines — steering, never spec; on conflict the case wins, noted in `deviations` |
-| `payload.constraints` | No-go items and freezes |
+| `payload.constraints` | No-go items and freezes; only a hand-written order carries it, a run keeps them in the plan's Risks |
 | `operation` | `execute` (fresh) or `fix` (only `payload.bugs`) |
 
 **Zero memory.** What mattered from earlier attempts is in the order. If it is not there, treat it as unknown.
@@ -50,11 +50,13 @@ A choice the plan leaves open (naming, error text, order of validation, defaults
 equally valid readings of a case are a real ambiguity: escalate it. Check a change with the narrowest command;
 never poll with `until … sleep`. Do not run the slice's whole set of checks before you
 return, nor the project's whole-tree commands (lint, typecheck, the full suite): the first is run on your result, the
-second once per round, by somebody else. **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
+second once per round, by somebody else (the one exception, the plan's `design_check`, is below). **A case with `round` in its `runs` cell is slow, and is the round's to run**: build what it asks, and say in
 `assumptions[]` that you did not run it. Run it only when it is what you are fixing or when your slice writes the script itself.
 
 **Show that each quick check can fail.** A check that stays green without the behaviour proves nothing, and it is the most
-common reason a finished round is sent back. For every case of the slice whose `runs` cell is empty, see its check red once:
+common reason a finished round is sent back. What `proofs[]` calls a **proof** is that evidence: a check seen red on the missing
+behaviour. It shows the check can fail; it is not a formal proof that the code is right. For every case of the slice whose `runs`
+cell is empty and whose check is a command (not `n/a: …`), see its check red once:
 
 - Cheapest first: run the check **before you write the behaviour**. Red on the case's own assertion is the proof (`"removed": "not written yet"`).
 - Otherwise take the behaviour out of the product code, the smallest edit that still compiles, run the check, and put it back
@@ -187,7 +189,7 @@ you do not edit the plan, the ledger or any file outside your substrate.
 ## Checklist
 
 - [ ] Every case of the slice has an observed outcome, or is named in `deviations[]`; a slow one you left to the round is named in `assumptions[]`
-- [ ] Every quick case has an entry in `proofs[]`, one proof is `at: call-site`, and everything taken out is back
+- [ ] Every quick case has an entry in `proofs[]`, when the slice names an `entry_call_site` one proof is `at: call-site`, and everything taken out is back
 - [ ] Every quick case with a `picture` has an entry in `seen[]`, from a picture you opened
 - [ ] Every file written is in the substrate
 - [ ] No hardcoded data standing in for a real call; no unused symbol left by your change

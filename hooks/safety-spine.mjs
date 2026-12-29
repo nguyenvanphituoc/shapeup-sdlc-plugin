@@ -8,8 +8,8 @@
 //   • destructive-fs   — rm -rf on /, ~, $HOME, .., bare * / ., 1-segment absolute paths;
 //                        git clean -f with -d/-x and no pathspec
 //   • git-destructive  — push --force (--force-with-lease stays allowed), explicit push to
-//                        main/master, git reset --hard (the harness's own rule: stash, never
-//                        hard-discard — see task-executor round protocol)
+//                        main/master, git reset --hard (a hard discard would take other
+//                        slices' unsaved work with it; the slice check restores a failed attempt)
 //   • sql-destructive  — DROP TABLE/DATABASE/SCHEMA, TRUNCATE
 //   • secret-read      — reader commands (and the Read tool) on .env/*.pem/*.key/ssh keys/
 //                        cloud credentials
@@ -214,7 +214,7 @@ function classifySegment(segment, overrides) {
     }
     // git-destructive: hard reset
     if (ts[1] === "reset" && ts.includes("--hard")) {
-      return { category: "git-destructive", reason: "`git reset --hard` discards uncommitted work irrecoverably. The harness's own round protocol is `git stash push -u` — stash, never hard-discard (`git reset --soft` is allowed)." };
+      return { category: "git-destructive", reason: "`git reset --hard` discards uncommitted work irrecoverably, and other slices may be building in the same tree. Undo only what you changed, by hand with the edit tool: the slice check restores a failed attempt itself (`git reset --soft` is allowed)." };
     }
   }
 

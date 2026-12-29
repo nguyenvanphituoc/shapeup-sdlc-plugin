@@ -14,11 +14,11 @@ build, not on the evaluator to find a reason to fail it.
 ## Evidence rules
 1. **No evidence → FAIL.** If PROBE collected nothing for a criterion (forgot to probe,
    app wouldn't start, probe inconclusive), it is a FAIL labeled `NO EVIDENCE` — never a
-   pass-by-assumption. Re-probe if you want a different verdict.
+   pass-by-assumption. Collect the missing evidence before you finalize; once a FAIL is final, a re-probe that disagrees does not undo it.
 2. **Every PASS cites the confirming probe.** "PASS — pnpm --filter api test → 12 passed."
    A PASS with no citation is invalid.
-3. **Every FAIL cites concrete evidence** at a locator: file:line, endpoint, or
-   screen+element, plus the output/console/DB state observed. A FAIL with no evidence is
+3. **Every FAIL cites concrete evidence** at a `file:line` locator (the result check refuses a FAIL without one), plus the
+   endpoint or screen+element and the output/console/DB state observed. A FAIL with no evidence is
    not actionable → re-probe to localize it.
 4. **Probe behavior, not code presence.** A function named `fillRectangle` existing is not
    evidence the rectangle fill works. Exercise it. Code that looks correct but is wired

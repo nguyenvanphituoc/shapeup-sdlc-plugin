@@ -102,6 +102,8 @@ export async function run(ctx) {
     check(K(["run", "setup", "--slug", "w"]).status === 0, "a passing one lets the run go on");
     const w = K(["run", "warm", "--slug", "w"]);
     check(w.status === 0 && w.out?.pid > 0, "the app is served once and waited for");
+    const again = K(["run", "warm", "--slug", "w"]);
+    check(again.status === 0 && again.out?.pid === w.out?.pid && again.out?.already === true, "a second call finds it serving and starts no second copy");
     check(K(["run", "warm", "--slug", "w", "--stop"]).status === 0 && !existsSync(join(cwd, ".shapeup/w/warm.json")), "and stopped");
 
     section("run — the fence canary reads the run's id, and a run never asks a person");

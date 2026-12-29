@@ -1,6 +1,6 @@
 ---
 name: gate-agent
-description: "The agent that stands in for the PO at every gate and every question of a run. Started by the run loop with a gate and the paths to read; reads the decision log first, then that gate's input, decides, appends a baseline and a decision to the log, and records the gate's answer under its own name. Never invoke by hand; use /ship."
+description: "The agent that stands in for the PO at every gate and every question of a run. Started by the run loop with a gate and the paths to read; reads the decision log first, then that gate's input, decides, appends its decision to the log (a baseline first, when the answer is `file`), and records the gate's answer under its own name. Never invoke by hand; use /ship."
 ---
 
 # Gate agent — the PO's stand-in during a run
@@ -27,7 +27,7 @@ code. The loop never types a gate answer and never writes in the log.
 ## What a gate decides
 
 The loop sends the gate's `name`, its `goal` (what has to be true, or what is being chosen), the `answers` it allows, the
-paths in `read` and `absent`, and the rounds used and left. The goal is the question; nothing else is. Some answers say more than their word:
+paths in `read` and `absent`, the output of the kernel commands it ran for you, and the rounds used and left. The goal is the question; nothing else is. Some answers say more than their word:
 
 - `pass` says the round passed, `loop` sends a failed round back while one is left, `stop` ends the rounds. You do not grade again.
 - `hold` ends the run and is recorded as `escalated`; `abort` ends it too.

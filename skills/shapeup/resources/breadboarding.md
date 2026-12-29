@@ -113,7 +113,8 @@ Wire to the **Place itself**, not to an affordance inside:
 ### Affordances
 
 - **UI affordances (U)**: inputs, buttons, displayed elements, scroll regions
-- **Code affordances (N)**: methods, subscriptions, data stores, framework mechanisms
+- **Code affordances (N)**: methods, subscriptions, framework mechanisms
+- **Data stores (S)**: state the code writes and the UI reads; an N row writes to its S row, and the S row feeds the U rows that show it
 
 ### Wiring
 
@@ -154,15 +155,17 @@ looks. A Place nobody sees (a backend) leaves all three empty.
 | N1 | P1 | search-detail | `activeQuery.next()` | call | → N2 | — |
 | N2 | P1 | search-detail | `activeQuery` subscription | observe | → N3 | — |
 | N3 | P1 | search-detail | `performSearch()` | call | → N4, → N5, → N6 | — |
-| N5 | P1 | search-detail | `loading` | write | store | → U2 |
-| N6 | P1 | search-detail | `results` | write | store | → U3 |
+| N5 | P1 | search-detail | `loading` | write | → S2 | — |
+| N6 | P1 | search-detail | `results` | write | → S1 | — |
 
 ### Data Stores Table
 
-| # | Place | Store | Description |
-|---|---|---|---|
-| S1 | P1 | `results` | Array of search results |
-| S2 | P1 | `loading` | Boolean loading state |
+(Store ids `S1…` belong to the breadboard and are unrelated to the shaping phases S1–S4.)
+
+| # | Place | Store | Description | Feeds |
+|---|---|---|---|---|
+| S1 | P1 | `results` | Array of search results | → U3 |
+| S2 | P1 | `loading` | Boolean loading state | → U2 |
 
 ---
 
@@ -244,7 +247,7 @@ A **subplace** is a defined subset of a Place. Use when a Place contains multipl
 
 ## Chunking
 
-Collapse a subsystem with one wire in + one wire out into a single chunk node. Show internals separately in a chunk diagram. Use stadium shape in Mermaid: `dynamicForm[["CHUNK: dynamic-form"]]`
+Collapse a subsystem with one wire in + one wire out into a single chunk node. Show internals separately in a chunk diagram. Use the subroutine shape in Mermaid: `dynamicForm[["CHUNK: dynamic-form"]]`
 
 **Color**: `#b3e5fc` (light blue)
 
@@ -303,9 +306,9 @@ Slicing groups affordances into **vertical implementation slices** — each demo
 
 | # | Slice | Mechanism | Demo |
 |---|---|---|---|
-| V1 | Widget with real data | F1, F4, F6 | "Widget shows letters from API" |
-| V2 | Search works | F3 | "Type to filter results" |
-| V3 | Infinite scroll | F5 | "Scroll down, more load" |
+| V1 | Widget with real data | A1, A4, A6 | "Widget shows letters from API" |
+| V2 | Search works | A3 | "Type to filter results" |
+| V3 | Infinite scroll | A5 | "Scroll down, more load" |
 
 ### Visualizing Slices
 
@@ -346,12 +349,13 @@ status: breadboarded
 [the Places table: P1..PN, each with its description, states, what lies over it and what comes first]
 
 ## UI Affordances
-| ID | Place | Description | Wires Out | Returns To |
-|----|-------|--------------|-----------|------------|
+[the UI Affordances table above, same columns]
 
 ## Code Affordances
-| ID | Description | Wires Out | Returns To |
-|----|--------------|-----------|------------|
+[the Code Affordances table above, same columns]
+
+## Data Stores
+[the Data Stores table above]
 
 ## Wiring Diagram
 [optional Mermaid — see Mermaid Visualization above]
@@ -361,7 +365,7 @@ status: breadboarded
 |---|-------|-----------|------|
 ```
 
-**Note:** This file is the second half of the kicked-off pitch (with `shaping.md`). `/ship` (its plan step) consumes it as-is — affordance IDs (U[N], N[N]) are the traceability anchors downstream tasks and commits reference.
+**Note:** This file is the second half of the shaped pitch (with `shaping.md`). `/ship` (its plan step) consumes it as-is — affordance IDs (U[N], N[N]) are the traceability anchors downstream tasks and commits reference.
 
 ---
 

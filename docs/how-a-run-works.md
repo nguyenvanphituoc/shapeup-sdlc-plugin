@@ -11,7 +11,7 @@ A three-phase Shape Up loop driven by `/ship` — the `building` skill, in your 
 - **The receipt.** Opening a run writes a receipt (with the run's id, the intake's digest and the plugin copy that answered), the launch record, and the pointer every hook reads. A run that left no receipt did not happen.
 - **The gate resolver.** Every gate resolves from an answer the kernel gives on evidence or the gate agent records under its own name, and the decision's source is written to a ledger. An answer chooses among the answers a gate allows; it never supplies the evidence that makes one allowed: a Verdict `pass` needs an evaluation that says PASS, and a run with no evaluation records `not-evaluated`.
 - **The slice check.** A slice's quick checks are run by the kernel, scored against the last kept attempt, and the artifact is hashed. The tree moves forward only when the score improves, or holds on a green one.
-- **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a board id is refused at the write.
+- **The write fence.** While an order has no result, a write outside that order's substrate is refused. Writing a committed file whose text names a run-trace path or a `TASK-` id is refused at the write.
 - **The dispatch receipts.** Each dispatch leaves a row naming the agent the host says ran, with the tokens, duration and model the host measured beside the model the call asked for, so "the artifact exists" is never mistaken for "the shipped worker produced it", and "the record asked for this model" is never mistaken for "this model ran". The row also names the rules the kernel chose for that order (by revision), so which rules a worker had is a record and not a recollection.
 
 **There is one workflow.** Every pitch takes every step; a large one has a longer plan, not more steps. It is built as one slice unless some of the work shares no file with the rest and needs nothing from it, which then builds beside it. The plan is one committed file, `plan.md`: requirements, the cases each one answers at its edges, the flows a user touches, the slices that get built, and the risks. A gate whose evidence is on disk and that nothing contests is answered by the kernel, and the ledger records it with the source `mechanical`; every other gate is answered by the gate agent.
@@ -96,7 +96,7 @@ flowchart TD
 
 ### Gate names
 
-The kernel answers a gate below when the evidence on disk is enough and nothing contests it; otherwise the gate agent does, standing in for the PO: it reads the run's decision log first and writes a baseline and a decision. This document and the commands call a gate by its
+The kernel answers a gate below when the evidence on disk is enough and nothing contests it; otherwise the gate agent does, standing in for the PO: it reads the run's decision log first and writes its decision (a baseline first when it files rules). This document and the commands call a gate by its
 plain name; the last column is the machine id the same gate carries in `decisions.jsonl` and
 `gates.jsonl`, and is the only place an id appears here.
 
@@ -123,8 +123,8 @@ Three phrases recur below instead of symbols:
 
 ### Phase 1 — Shaping (`/shapeup`)
 1. Set Boundaries → `/shapeup shaping`
-2. Find the Elements → `/shapeup breadboarding`
-3. Risks & Rabbit Holes → `/shapeup spike`
+2. Risks & Rabbit Holes → `/shapeup spike` (where something is unknown)
+3. Find the Elements → `/shapeup breadboarding`
 (The completed pitch is formed by `shaping.md` + `breadboard.md`. The loop finds the breadboard beside the pitch or in `shaping/`, takes one named with `--breadboard`, or reads it inline in a single pitch file, and hands it to the plan. Every UI affordance of the breadboard has a row in the plan's Flows, or is cut on the record under Risks.)
 
 A plan with screens also says where their look comes from (`design_source`): the builder takes the project's tokens and components, or the nearest screen as the pattern, or for a first screen the platform's own look and one small file of named roles.
@@ -178,7 +178,7 @@ agent answers Retro Ownership, and the kernel narrows `file` to `skip` unless a 
 wrote and its failure class recurred or cost an attempt or a round. A filed lesson starts on **probation**: later runs promote
 it, expire it, or mark it `needs-check` when its failure came back although the rule was loaded: advice was not enough. Outside a run, `/retro` files what a person decided — from feedback,
 `--scan` (the project on disk) or `--research <stack>` (official documentation only) — and asks the PO which reader
-owns each rule. `/retro --fix` turns a `needs-check` rule into a lint, a type or a test of the project: the PO agrees to the change
+owns each rule. `/retro --fix` turns a `needs-check` rule into a structure change, a type, a lint rule or a test of the project: the PO agrees to the change
 first, and the rule becomes `enforced` only when the kernel has seen that check fail on the old mistake. `/retro --score` says, from the runs' own records and never from a reflector's word, whether the rules are working: per failure class, whether the runs that had a rule for it had that class less often than the runs that did not, with the counts, and which rules name no class and so cannot be scored. It refuses a verdict on too few runs. Readers: `task-executor`, `qa-edge-hunter`, **plan** and **building**; never
 `spec-evaluator` (single judge) and never the census. **Guidance never decides a gate**: a rule may add a question
 or a check to a gate block, never an answer, a skip or a wider substrate.

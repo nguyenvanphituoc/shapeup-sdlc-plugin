@@ -7,11 +7,11 @@
 
 Everything the run needs is pinned once, here, so nothing later has to guess. The intake is a
 **kicked-off pitch**: shaping, betting and kick-off are the PO's own and happen upstream. A raw idea is
-not an intake.
+not an intake. Nothing on disk says a pitch was bet on: a person naming it is the bet, so never infer one.
 
 ## 1. Resolve the pitch
 
-In order: `--pitch <path>` (a shaping or pitch file), `--spec <folder>`, requirement text passed to the
+In order: the pitch the run was started on (also `--pitch <path>`, `--spec <folder>`), requirement text passed to the
 skill. **None resolvable → stop.** Print "✋ NO INTAKE — name a kicked-off pitch (`--pitch <path>`)" and
 nothing else: do not print the block of §6 or describe the work that "will" follow.
 A run with no spec has nothing to drive, and narrating one reads exactly like a run that worked.
@@ -33,10 +33,10 @@ Never inferred from nothing: read what the pitch, the command line and the setti
 |---|---|
 | Appetite | the pitch frontmatter's `appetite`. Missing or uncapped is a risk: say so in the block of §6 and among the plan's risks. It sizes the round budget: 1 week → 2 rounds, 2 weeks → 3, 6 weeks → 4. |
 | Stack hint | aims the plan's reading of the code and the run commands (e.g. "pnpm, Next 16 web :3000") |
-| Eval dimensions | default: none named, and the judge takes its defaults. Name a set only on request; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported as not evaluated. |
+| Eval dimensions | default: none named, and the judge grades all three. A set counts only when the pitch names it, because a resumed run remembers nothing else; it must reach every `evaluate` order's `dimensions`, or it grades nothing. What is left out is reported as not evaluated. |
 | Rounds, attempts | default 3 rounds, 5 attempts per slice per round. `resources/build/round.md` says why there are two breakers |
 | Auto level | none: every run is unattended. The switches older versions had for it (`--auto-level`, `--auto`, `--unattended` among them) are accepted and ignored |
-| Models | resolve once: flags, then `.claude/settings.local.json`, then `.claude/settings.json`, then defaults, and pass the result as `--exec-model` / `--eval-model` / `--qa-model`. Exec and eval must be sonnet or above — `init run` refuses a cheaper tier. A model the member's plan does not offer degrades one tier down, and the degrade is said in the block of §6, never silent. |
+| Models | resolve once: flags, then `.claude/settings.local.json`, then `.claude/settings.json`, then defaults, and pass the result as `--exec-model` / `--eval-model` / `--qa-model`. Exec and eval must be sonnet or above — `init run` refuses a cheaper tier. A model the member's plan does not offer degrades one tier down, never below sonnet, and the degrade is said in the block of §6, never silent. |
 | Run commands | the build command (`run_cmd`), and the profile's `build_probe` and `launch_probe`. A `mobile` profile with no launch probe has nobody owning the install and launch risk: say so. |
 | Knowledge base | read the rules about running a feature: with a rule table, `K init run` has compiled them and the launch record's `kb.path` names the file (read its general section); with none, read `shapeup/knowledge-base/building.md` and then `tech-lead.md` (`resources/guidance.md`) if they exist. A rule may add a question or a check, and may propose a run value: do not apply that one, raise it as a question. With no file at all, go on. |
 
@@ -60,7 +60,7 @@ under `--no-eval`, `eval` are not checked): say which and stop: a failed preflig
 
 **Exit 3 means a run is already open, or the worker roster is missing.** For an open run the refusal prints the
 launch record it keeps — the switches typed to *this* call were not applied — and that run stands. `--force` reopens deliberately: it answers every order nobody answered as abandoned, moves the replaced run's
-orders, results and reports to `<run>/archive/`, retires the fence's pointer and writes a fresh record; only the PO asks for it.
+orders, results and reports to `<run>/archive/`, retires the fence's pointer and writes a fresh record; once a plan exists, only the PO asks for it.
 
 **On every host**, check the write fence answers before anything is planned (on Codex and the ChatGPT desktop app put `--host codex` on the command above first: its hooks run there only once the user has reviewed and trusted them, and a hook that
 does not run says nothing). The refusal must carry this run's id: a hook that fired outside the run, from another checkout, does not count:
@@ -84,6 +84,7 @@ evaluation: each needs its own database and ports for that.
 |---|---|
 | `archetype` | `client-only-game` · `web-service` · `mobile` · `library` · `data-pipeline` |
 | `entry_point` | the composition root each slice's `entry_call_site` is named against. Where some module composes the app, name that one rather than the file the platform happens to start |
+| `run_cmd` | the command that builds the product, or starts it where nothing needs building; the judge is handed it, with `build_probe` standing in when it is absent, and `launch_probe` brings the app up where this is only a build |
 | `build_probe` | asserts the BUILT ARTIFACT covers what the run wrote — a green exit code is not proof the feature compiled when the toolchain compiles only what an entry point reaches |
 | `launch_probe` | installs, starts and asserts the first screen. A `mobile` profile without one is worth saying in §6, because nothing else launches the app |
 | `round_checks` | the commands that judge the whole tree — lint, typecheck, the full suite — as a list. They run once per round, not once per slice, so a case never repeats one: it names its own narrower command. A slow check of one feature is not one of these: the plan marks it. Write it whenever such commands exist |

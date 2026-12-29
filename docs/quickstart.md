@@ -119,7 +119,7 @@ The run ends with `REPORT.md` and the decision log. Feedback is not lost: `/retr
 `shapeup/knowledge-base/rules/<reader>/`, and the kernel chooses the rules each reader gets on its next run. Before a
 first run on a new codebase, `/retro --scan` seeds rules from the project's own files, and on an empty project
 `/retro --research "<stack>"` from the platform's official documentation, each one confirmed by you.
-When a run marks a rule `needs-check`, `/retro --fix` proposes a lint, a type or a test that refuses the mistake.
+When a run marks a rule `needs-check`, `/retro --fix` proposes a structure change, a type, a lint rule or a test that refuses the mistake.
 
 Each run also leaves `.shapeup/_feedback/<run id>.json`: its minutes, rounds, what failed and which checks were sent back.
 Nothing sends it anywhere. Hand it over when you report how a run went.

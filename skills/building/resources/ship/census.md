@@ -20,7 +20,7 @@ I imagined" is not a reason to keep building. You propose; you decide nothing.
 ```
 
 What the run knows is in its files: the QA report under `.shapeup/<slug>/qa/`, the slices with a green latest
-trial, and which breaker, if any, ended the run. Case 1 has no unresolved slices; cases 2 and 3 do,
+trial, and which breaker, if any, ended the run. The first has no unresolved slices; the second and third do,
 and each becomes an explicit CUT or CARRY candidate below.
 
 ## Census
@@ -33,7 +33,7 @@ Gather every open item into one list before judging any of them. A partial view 
 |---|---|---|
 | "no slice owns X" / "X is slice Y's" | the `files` column of `<spec>plan.md`'s Slices | Ownership is what the plan says. A path no slice lists is an unowned seam; a listed file that is not on disk is owned but never written. |
 | a requirement the run never showed working | `<spec>plan.md`'s Requirements and Cases, and the verdict's criteria | A requirement with no passing case is a census item carrying its source clause. One cut under Risks is an answer already given, not an item. |
-| "slice S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the slice's attempts that have a dispatch receipt AND a result. A compiled order and a slice-check verdict are both writable by the slice being judged, so neither counts alone. |
+| "slice S exhausted its attempts" | `<run>/t0/trials.jsonl` and `<run>/receipts/dispatch.jsonl` | Count the slice's attempts in its last round that have a dispatch receipt AND a result. A compiled order and a slice-check verdict are both writable by the slice being judged, so neither counts alone. |
 
 Then collect, from the run's own records:
 
@@ -75,7 +75,7 @@ Baseline      : [shapeup/<slug>/shaping/baseline.md | approximate — pitch prob
 Ship-blocking : [none | MUST-HAVE items that fail the comparison — NOT cuttable]
 Proposed cuts : [N nice-to-have + N cuttable must-have, each: item — source — one-line why safe]
 Carry-forward : [slices/items proposed for the next cycle's raw-idea list, debt-free]
-Verdict       : [SHIP now | SHIP after fixing ship-blocking items | CANNOT SHIP — escalate to PO]
+Verdict       : [SHIP now | SHIP after fixes — nothing blocks shipping as it stands, but findings should be fixed first | CANNOT SHIP — escalate to PO]
 ```
 
 Every cut is confirmed by somebody else, one by one if need be, so each line has to stand on its own: the item, its
@@ -91,7 +91,10 @@ human-readable report, to `.shapeup/<slug>/reports/hammer-census.json`:
   "cut_list": ["…"], "ship_blocking": ["…"], "breaker": "outer | inner | null", "baseline": "<path or null>" }
 ```
 
-`ship_blocking` is non-empty exactly when the verdict is `cannot-ship`. **The kernel reads this file,
+`ship_blocking` is non-empty exactly when the verdict is `cannot-ship`: an item that blocks shipping as it stands makes the
+verdict `cannot-ship`, and the kernel reads any census that names one that way whatever its verdict field says. `ship-after-fixes`
+is for a census with nothing blocking, where findings are worth fixing first; the cut list is then put to a decision that may
+send them back to the build once. **The kernel reads this file,
 and nothing else, before it lets anything ship:** a census that lives only in your printed blocks
 does not exist. Still a proposal: the file grants nothing.
 

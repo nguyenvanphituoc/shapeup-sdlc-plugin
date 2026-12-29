@@ -6,7 +6,7 @@
 
 ## What a Spike Is
 
-A spike is a **time-boxed investigation** — not a prototype, not a full implementation. It answers a specific question so the breadboard can be grounded in fact.
+A spike is a **bounded investigation** (one question; stop when it is answered) — not a prototype, not a full implementation. It answers a specific question so the breadboard can be grounded in fact.
 
 **When to use:** After fit check, when any shape part depends on an assumption that hasn't been verified (library capability, API behavior, performance characteristic).
 
@@ -46,7 +46,7 @@ shaping: true
 feature: "[[feature-slug]]"
 doc_type: spike
 part: A[N]
-status: resolved | open
+status: resolved | open   # open = SPIKE-UNRESOLVED
 ---
 
 # Spike: [Question]
@@ -72,7 +72,7 @@ No: [what changes to the shape]
 
 ## SPIKE-UNRESOLVED Fallback
 
-If a spike cannot be resolved (external dependency, blocked, time-boxed):
+If a spike cannot be resolved (external dependency, blocked, no answer within the appetite):
 
 ```
 SPIKE-UNRESOLVED: [part name]

@@ -28,7 +28,7 @@ Shaping separates **what you need** (requirements) from **how you might build it
    - Situation: what triggers the need
    - Complication: what's wrong or missing right now
    - Desired outcome: what success looks like for the user
-   - Anti-goals: what we're explicitly NOT solving
+   - No-goes: what we're explicitly NOT solving (listed again in S2.5)
 3. Collect appetite (time budget):
    Ask: "How long is the right amount of time to spend on this? (e.g. ~1 week, ~2 weeks)"
    Appetite is the scope anchor — it decides what's in vs. out when tradeoffs arise.
@@ -87,6 +87,7 @@ Skip if: input has already listed no-goes and confirmed no known traps.
 ```
 1. Generate 2–3 possible shapes — named sets of parts/mechanisms.
    Format: A[N]: [part name] — [one sentence: what it does for the user]
+   (Number parts within each candidate; only the selected shape's parts are cited in the fit check.)
    Rule: parts are higher-level than affordances.
          "a settings page with webhook URL" not "a <CopyButton> component"
 2. For each shape, note:
@@ -110,7 +111,7 @@ For each requirement R[N]:
 
 If any R is ❌ not covered:
   - Either extend shape with a new part (preferred)
-  - Or reclassify as non-goal (with user agreement)
+  - Or reclassify as a no-go (with user agreement)
   → Do NOT proceed to breadboarding with uncovered requirements.
 
 If any R is ⚠️ partially:
@@ -175,10 +176,10 @@ A2: ...
 |----|-------------|------------|--------|
 
 ## Unknowns → Spike Needed?
-- [ ] [unknown 1] → spike-[slug].md
+- [ ] [unknown 1] → spike-[part].md
 ```
 
-**Note:** This file is a kicked-off pitch. `/ship` (its plan step) consumes it as-is — the appetite, rabbit holes, and no-goes inform scope decisions downstream.
+**Note:** This file is half of the shaped pitch. `/ship` (its plan step) consumes it as-is — the appetite, rabbit holes, and no-goes inform scope decisions downstream.
 
 ---
 
