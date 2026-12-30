@@ -5,6 +5,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.6.0] — 2026-12-30 · Gemini CLI target and interactive installer
+
+- **Experimental / not measured.** Gemini CLI hook payloads are mapped from the public Gemini CLI specification and have not yet been recorded from a live session.
+
+- **Added.** Experimental **Gemini CLI** target (`npx shapeup-sdlc init --target gemini`). Extends the host seam (`kernel/core/host.mjs`) and model floor (`gemini-2.5` / `gemini-3.x` `pro`/`flash`, excluding `flash-lite`), adds `hooks/gemini-hooks.json` and `hooks/gemini-session-start.mjs`, updates `safety-spine`, `sandbox-guard`, `verify envelope` and `dispatch-receipt` to emit top-level JSON decisions (`decision: "allow" | "deny"`) for `--host gemini`, and adds `installer/lib/targets/gemini/` plus `skills/building/resources/gemini.md`. Installs a versioned runtime to `~/.shapeup-sdlc/<version>/`, merges hooks into `~/.gemini/settings.json`, renders workers to `~/.gemini/agents/*.md`, skills to `~/.gemini/skills/`, TOML slash commands to `~/.gemini/commands/`, and writes `GEMINI.md` (`@AGENTS.md`) plus `.gemini/policies/shapeup-sdlc.toml` in the project so unattended runs use `--approval-mode=auto_edit`.
+- **Added.** Zero-dependency interactive CLI wizard (`installer/lib/prompt.mjs`, built on `node:readline/promises`) in `npx shapeup-sdlc init`: when run in a terminal without `-y`, it prompts for the target directory and CLI (`claude`, `codex`, `gemini`, `both`), previews every planned change, and lets the user confirm (`y`), customize individual steps (`c`), or cancel (`n`). Non-interactive flags (`-y`, `--dry-run`, `--check`) behave identically to before.
+- **Added.** Structural tests for the Gemini adapter (`39-gemini-adapter.mjs`), Gemini install target (`40-gemini-install.mjs`), and interactive installer (`41-interactive-init.mjs`).
+- **Docs.** Aligned `README.md`, `SECURITY.md`, `docs/install.md`, `docs/how-a-run-works.md`, and `docs/design/03-system-design.md` with Gemini CLI support and the interactive installer.
+
 ## [8.5.0] — 2026-12-29 · The same words as the field
 
 - **Not measured.** Mostly wording, with one kernel fix (`run warm`). No run has used this version.
