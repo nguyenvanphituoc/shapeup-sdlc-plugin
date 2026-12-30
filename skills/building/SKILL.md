@@ -11,7 +11,7 @@ run's files and says what comes next; you do that one thing and ask again.
 `K` is `node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs"`, `<run>` is `.shapeup/<slug>/`, `<spec>` is `shapeup/<slug>/`.
 Type each kernel command on ONE line with the path spelled out, never through a shell variable. One that comes back "requires approval" needs the one-time grant
 (`/shapeup-sdlc-plugin:init`, or `npx shapeup-sdlc init`): stop and say so, never route around it.
-On Codex and the ChatGPT desktop app read `resources/codex.md` first.
+On Codex and the ChatGPT desktop app read `resources/codex.md` first. On Gemini CLI read `resources/gemini.md` first.
 
 ## The loop
 

@@ -38,7 +38,7 @@ import { isMain } from "../kernel/core/argv.mjs";
 import { LOCAL, safetyOverrides, metricsShard } from "../kernel/lib/paths.mjs";
 
 import { runHook, readStdin, settle, projectRoot, isProject } from "./lib/decision.mjs";
-import { hostFrom, effectiveHost, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
+import { hostFrom, effectiveHost, denyPayload, allowPayload, normalizePayload } from "../kernel/core/host.mjs";
 
 // --- overrides ---------------------------------------------------------------
 
@@ -305,12 +305,13 @@ async function main() {
   let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
+  const allowOut = () => (host === "gemini" ? { emit: true, payload: allowPayload(host) } : {});
   const defer = (reason, rule, subject = null) => settle({
     verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule,
-    ...(subject ? { subject } : {}),
+    ...(subject ? { subject } : {}), ...allowOut(),
   });
   try { p = JSON.parse(raw || "{}"); }
-  catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
+  catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}`, ...allowOut() }); }
 
   host = effectiveHost(p, host);
   p = normalizePayload(p, host);

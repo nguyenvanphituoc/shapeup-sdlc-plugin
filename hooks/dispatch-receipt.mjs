@@ -75,7 +75,8 @@ import { resolve, dirname, join } from "node:path";
 import { isMain } from "../kernel/core/argv.mjs";
 import { dispatchReceipts, LOCAL } from "../kernel/lib/paths.mjs";
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
-import { hostFrom, hostMismatch, effectiveHost, normalizePayload, isCodexSpawn } from "../kernel/core/host.mjs";
+import { hostFrom, hostMismatch, effectiveHost, normalizePayload, isCodexSpawn, allowPayload } from "../kernel/core/host.mjs";
+import { roster } from "../kernel/verify/skills.mjs";
 
 /**
  * The `--order` matcher, character-for-character the one the PreToolUse order gate uses
@@ -344,16 +345,18 @@ export async function main() {
      * @param {string} [rule] - Which defer condition matched.
      * @returns {never} Does not return — settles the hook.
      */
+    let host = hostFrom(process.argv.slice(2));
+    const allowOut = () => (host === "gemini" ? { emit: true, payload: allowPayload(host) } : {});
     const defer = (reason, rule) => settle({
       verdict: "allow", event: "PostToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule,
-      subject: p?.tool_input?.skill ?? null,
+      subject: p?.tool_input?.skill ?? null, ...allowOut(),
     });
     const raw = await readStdin();
     let p;
     try { p = JSON.parse(raw || "{}"); }
-    catch (e) { settle({ verdict: "error", event: "PostToolUse", reason: `unparseable payload: ${e.message}` }); }
+    catch (e) { settle({ verdict: "error", event: "PostToolUse", reason: `unparseable payload: ${e.message}`, ...allowOut() }); }
 
-    const host = effectiveHost(p, hostFrom(process.argv.slice(2)));
+    host = effectiveHost(p, host);
 
     // Codex: an agent this run started has stopped; the host says which model it ran on.
     if (p.hook_event_name === "SubagentStop") {
@@ -383,6 +386,52 @@ export async function main() {
     }
 
     p = normalizePayload(p, host);
+    if (host === "gemini" && p.tool_name !== "Agent" && p.tool_name !== "Skill") {
+      let workers = [];
+      try { workers = roster(); } catch { workers = []; }
+      if ([...workers, "gate-agent"].includes(p.tool_name)) {
+        const ti = p.tool_input && typeof p.tool_input === "object" ? p.tool_input : {};
+        const prompt = typeof ti.prompt === "string" ? ti.prompt
+          : typeof ti.query === "string" ? ti.query
+          : typeof ti.message === "string" ? ti.message : "";
+        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.model } };
+      }
+    }
+    if (host === "gemini" && p.tool_name === "Agent") {
+      const cited = orderPathFrom(p.tool_input);
+      if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");
+      const cwd = p.cwd || process.cwd();
+      const root = projectRoot(cwd);
+      let order;
+      try { order = JSON.parse(readFileSync(resolve(cwd, cited), "utf8")); }
+      catch (e) { defer(`order not readable (${e.message}) — cannot attest a dispatch it cannot identify`, "order-unreadable"); }
+      if (!order?.order_id) defer("order carries no order_id — nothing to key a receipt by", "order-unkeyed");
+      const r = p.tool_response && typeof p.tool_response === "object" ? p.tool_response : {};
+      const row = {
+        at: new Date().toISOString(),
+        order_id: order.order_id ?? null,
+        run_id: order.run_id ?? null,
+        worker_declared: order.worker ?? null,
+        kb_load_set: Array.isArray(order.payload?.kb_load_set) ? order.payload.kb_load_set : null,
+        skill_invoked: null,
+        attestation: "host-dispatch",
+        dispatch_ok: !r.error,
+        tool: p.host_tool ?? p.tool_name,
+        agent_id: typeof r.agent_id === "string" ? r.agent_id : null,
+        agent_type: p.tool_input?.subagent_type ?? null,
+        usage: usageFrom(r),
+        model_requested: typeof p.tool_input?.model === "string" && p.tool_input.model ? p.tool_input.model : null,
+      };
+      const written = writeReceipt(row, root);
+      return {
+        verdict: "allow", event: "PostToolUse", tool: row.tool, cwd: root, subject: row.order_id,
+        rule: written ? "receipt-written" : "receipt-write-failed",
+        reason: written
+          ? `dispatch receipt: ${row.order_id} ran ${row.agent_type ?? "(unnamed)"} (declared ${row.worker_declared}, ok=${row.dispatch_ok})`
+          : `dispatch receipt could not be written for ${row.order_id}`,
+        ...allowOut(),
+      };
+    }
     if (isCodexSpawn(p.host_tool)) {
       const cited = orderPathFrom(p.tool_input);
       if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");
@@ -454,6 +503,7 @@ export async function main() {
       reason: written
         ? `dispatch receipt: ${row.order_id} ran ${skillInvoked} (declared ${row.worker_declared}, ok=${row.dispatch_ok})`
         : `dispatch receipt could not be written for ${row.order_id} — this attempt cannot be counted as attested`,
+      ...allowOut(),
     };
   });
 }

@@ -29,18 +29,19 @@ Everything else in the workflow below — sequencing the phases, applying a work
 ### Enforcement by host
 
 The five things above are described for Claude Code, where every one is wired. On Codex and the ChatGPT desktop
-app (installed as a plugin, or with `npx shapeup-sdlc init --target codex`; experimental) the table is what holds:
+app (installed as a plugin, or with `npx shapeup-sdlc init --target codex`; experimental) and on Gemini CLI
+(`npx shapeup-sdlc init --target gemini`; experimental) the table is what holds:
 
-| Held by the runtime | Claude Code | Codex / ChatGPT desktop |
-|---|---|---|
-| The receipt, the gate resolver, the slice check | yes | yes — they are commands, not hooks |
-| The write fence and the tier-direction rule | yes | yes, from the patch text — once the plugin's hooks are trusted; a run checks this when it opens and stops if the fence does not answer |
-| The safety spine on shell commands, secret reads included | yes | yes |
-| A dispatch without a valid WorkOrder is refused | yes | yes — the order is read from the dispatch message |
-| The dispatch receipts | yes | partly — the host records that the agent started and the model it ran on; which skill it loaded is the worker's own word, labelled so |
-| A lesson cited from a dispatch receipt | yes | **no** — no receipt there names a skill the host attested |
-| The rule selector (the kernel chooses the rules an order loads) | yes | yes — it is a command run when the order opens |
-| A worker limited to a short tool list | yes | **no** — the write fence and the safety spine bound it |
+| Held by the runtime | Claude Code | Codex / ChatGPT desktop | Gemini CLI |
+|---|---|---|---|
+| The receipt, the gate resolver, the slice check | yes | yes — they are commands, not hooks | yes — they are commands, not hooks |
+| The write fence and the tier-direction rule | yes | yes, from the patch text — once the plugin's hooks are trusted; a run checks this when it opens and stops if the fence does not answer | yes, on `write_file` and `replace` (`BeforeTool`) — once hooks are merged into `~/.gemini/settings.json`; not yet recorded live |
+| The safety spine on shell commands, secret reads included | yes | yes | yes, on `run_shell_command`, `read_file`, `write_file`, `replace` and `ask_user` |
+| A dispatch without a valid WorkOrder is refused | yes | yes — the order is read from the dispatch message | yes, on `activate_skill`, `delegate_to_agent` and bare worker agent tools |
+| The dispatch receipts | yes | partly — the host records that the agent started and the model it ran on; which skill it loaded is the worker's own word, labelled so | partly — `AfterTool` records `host-dispatch` and `model` if reported; which skill it loaded is the worker's own word (`attest`), labelled so |
+| A lesson cited from a dispatch receipt | yes | **no** — no receipt there names a skill the host attested | **no** — no receipt there names a skill the host attested |
+| The rule selector (the kernel chooses the rules an order loads) | yes | yes — it is a command run when the order opens | yes — it is a command run when the order opens |
+| A worker limited to a short tool list | yes | **no** — the write fence and the safety spine bound it | yes — rendered `~/.gemini/agents/*.md` carry a YAML `tools:` allowlist |
 
 ChatGPT on the web runs no hooks and no local kernel, and is not a supported host. A model outside the Claude family
 must be ranked by the model floor or named at launch with `--accept-unranked-models`.

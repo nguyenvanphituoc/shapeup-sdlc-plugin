@@ -23,7 +23,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import { runArgs } from "./argv.mjs";
-import { hostFrom, withoutHost, effectiveHost, normalizePayload, denyPayload } from "./host.mjs";
+import { hostFrom, withoutHost, effectiveHost, normalizePayload, denyPayload, allowPayload } from "./host.mjs";
 
 /**
  * Validate a value against the JSON-Schema subset the envelope schemas use (type, required,
@@ -240,6 +240,8 @@ export async function cli(rawArgvIn, profile) {
     // receipt: `allow` carries evidence, so "validated the order and permitted it" is no longer
     // byte-identical to "this hook never ran" (the hook runtime).
     await runHook("validate-envelope", async () => {
+      let effHost = host;
+      const allowOut = () => (effHost === "gemini" ? { emit: true, payload: allowPayload(effHost) } : {});
       /**
        * Fail-open with the reason on the record: the tool call proceeds, gating nothing.
        * @param {string} reason - Why this dispatch was not gated.
@@ -247,14 +249,22 @@ export async function cli(rawArgvIn, profile) {
        * @returns {never} Does not return — settles the hook.
        */
       const defer = (reason, rule) => settle({
-        verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule,
+        verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule, ...allowOut(),
       });
       const raw = await readStdin();
       let p;
       try { p = JSON.parse(raw || "{}"); }
-      catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
-      // A Codex `spawn_agent` is read as an `Agent` dispatch, its `message` as the prompt.
-      p = normalizePayload(p, effectiveHost(p, host));
+      catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}`, ...allowOut() }); }
+      effHost = effectiveHost(p, host);
+      // A Codex `spawn_agent` or Gemini `delegate_to_agent` is read as an `Agent` dispatch.
+      p = normalizePayload(p, effHost);
+      if (effHost === "gemini" && Array.isArray(profile.agents) && profile.agents.includes(p.tool_name)) {
+        const ti = p.tool_input && typeof p.tool_input === "object" ? p.tool_input : {};
+        const prompt = typeof ti.prompt === "string" ? ti.prompt
+          : typeof ti.query === "string" ? ti.query
+          : typeof ti.message === "string" ? ti.message : "";
+        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.model } };
+      }
       if (p.tool_name !== "Skill" && p.tool_name !== "Agent") {
         defer(`${p.tool_name ?? "no tool_name"} is not a dispatch tool — out of scope`);
       }
@@ -266,7 +276,7 @@ export async function cli(rawArgvIn, profile) {
         const reason = profile.orderRequired?.(p);
         if (reason) settle({
           verdict: "deny", event: "PreToolUse", tool: p.tool_name, cwd: p.cwd, subject: p.tool_input?.subagent_type ?? null,
-          rule: "order-required", reason, payload: denyPayload("PreToolUse", reason, host),
+          rule: "order-required", reason, payload: denyPayload("PreToolUse", reason, effHost),
         });
         defer("no --order threaded — not an orchestrated dispatch", "no-order");
       }
@@ -279,7 +289,7 @@ export async function cli(rawArgvIn, profile) {
        */
       const deny = (reason, rule) => settle({
         verdict: "deny", event: "PreToolUse", tool: p.tool_name, cwd: p.cwd, subject: orderPath, rule, reason,
-        payload: denyPayload("PreToolUse", reason, host),
+        payload: denyPayload("PreToolUse", reason, effHost),
       });
       if (!existsSync(orderPath)) {
         deny(messages.missing(orderPath), "order-missing");

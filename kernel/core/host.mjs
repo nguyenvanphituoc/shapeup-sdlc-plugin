@@ -6,7 +6,7 @@
 // A hook with no `--host` is a Claude Code hook, which is what every command written before this
 // seam existed is.
 
-export const HOSTS = Object.freeze(["claude", "codex"]);
+export const HOSTS = Object.freeze(["claude", "codex", "gemini"]);
 export const DEFAULT_HOST = "claude";
 
 // Tool names only one harness sends. `Bash`, `Edit`, `Write` and `Agent` are not here: Codex reports its
@@ -16,6 +16,7 @@ export const DEFAULT_HOST = "claude";
 const OWNED_TOOLS = Object.freeze({
   claude: ["MultiEdit", "Read", "Skill"],
   codex: ["apply_patch", "shell", "local_shell", "exec_command", "container.exec", "spawn_agent"],
+  gemini: ["run_shell_command", "write_file", "replace", "read_file", "activate_skill", "delegate_to_agent", "ask_user"],
 });
 
 /**
@@ -97,13 +98,42 @@ export function effectiveHost(payload, host) {
  * @returns {object} The JSON object the hook prints.
  */
 export function denyPayload(event, reason, host = DEFAULT_HOST) {
-  void host; // both hosts read this shape (documented for Codex, not yet measured)
+  if (host === "gemini") {
+    return { decision: "deny", reason, systemMessage: reason };
+  }
   return {
     hookSpecificOutput: {
       hookEventName: event,
       permissionDecision: "deny",
       permissionDecisionReason: reason,
     },
+  };
+}
+
+/**
+ * The allow answer for hosts that require JSON on stdout for every hook exit.
+ * @param {string} [host] - The declared host.
+ * @returns {object|null} A JSON object for Gemini CLI, or null for hosts that expect empty stdout on allow.
+ */
+export function allowPayload(host = DEFAULT_HOST) {
+  return host === "gemini" ? { decision: "allow" } : null;
+}
+
+/**
+ * The SessionStart / context-injection output shape for a host.
+ * @param {string} text - Context text shown to the session.
+ * @param {string} [host] - The declared host.
+ * @returns {object} The JSON object the hook prints.
+ */
+export function sessionStartPayload(text, host = DEFAULT_HOST) {
+  if (host === "gemini") {
+    return {
+      decision: "allow",
+      hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text },
+    };
+  }
+  return {
+    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text },
   };
 }
 
@@ -144,13 +174,49 @@ const CODEX_SHELL = new Set(["shell", "local_shell", "exec_command", "container.
 
 /**
  * Put a payload into the shape the hook logic reads. A Claude payload comes back untouched; a Codex
- * `apply_patch` becomes a multi-file edit and a Codex shell call becomes a `Bash` call.
+ * `apply_patch` becomes a multi-file edit and a Codex shell call becomes a `Bash` call; Gemini CLI tool
+ * names map to the same canonical shapes.
  * @param {object} payload - The parsed hook payload.
  * @param {string} host - The declared host.
  * @returns {object} The payload to judge.
  */
 export function normalizePayload(payload, host) {
-  if (host !== "codex" || !payload || typeof payload !== "object") return payload;
+  if (!payload || typeof payload !== "object") return payload;
+  if (host === "gemini") {
+    const tool = payload.tool_name;
+    const ti = payload.tool_input && typeof payload.tool_input === "object" ? payload.tool_input : {};
+    const cwd = payload.cwd || process.env.GEMINI_CWD || process.env.GEMINI_PROJECT_DIR || undefined;
+    const base = { ...payload, ...(cwd ? { cwd } : {}) };
+    if (tool === "run_shell_command") {
+      return { ...base, tool_name: "Bash", host_tool: tool, tool_input: { ...ti, command: ti.command } };
+    }
+    if (tool === "write_file") {
+      return { ...base, tool_name: "Write", host_tool: tool, tool_input: { ...ti, file_path: ti.file_path ?? ti.path, content: ti.content } };
+    }
+    if (tool === "replace") {
+      return { ...base, tool_name: "Edit", host_tool: tool, tool_input: { ...ti, file_path: ti.file_path ?? ti.path, old_string: ti.old_string, new_string: ti.new_string } };
+    }
+    if (tool === "read_file") {
+      return { ...base, tool_name: "Read", host_tool: tool, tool_input: { ...ti, file_path: ti.file_path ?? ti.path } };
+    }
+    if (tool === "ask_user") {
+      return { ...base, tool_name: "AskUserQuestion", host_tool: tool };
+    }
+    if (tool === "activate_skill") {
+      return { ...base, tool_name: "Skill", host_tool: tool, tool_input: { skill: ti.name ?? ti.skill, args: ti.args ?? ti.skill_args ?? "" } };
+    }
+    if (tool === "delegate_to_agent") {
+      const prompt = typeof ti.prompt === "string" ? ti.prompt
+        : typeof ti.query === "string" ? ti.query
+        : typeof ti.message === "string" ? ti.message : "";
+      return {
+        ...base, tool_name: "Agent", host_tool: tool,
+        tool_input: { prompt, subagent_type: ti.agent_name ?? ti.name ?? ti.subagent_type ?? "default", model: ti.model },
+      };
+    }
+    return base;
+  }
+  if (host !== "codex") return payload;
   const tool = payload.tool_name;
   if (tool === "apply_patch") {
     const edits = parsePatch(payload.tool_input?.command ?? payload.tool_input?.input ?? payload.tool_input?.patch)

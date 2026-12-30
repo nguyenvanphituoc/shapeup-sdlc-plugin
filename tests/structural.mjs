@@ -55,6 +55,9 @@ const MODULES = [
   "36-order-drafts.mjs",
   "37-units.mjs",
   "38-one-source.mjs",
+  "39-gemini-adapter.mjs",
+  "40-gemini-install.mjs",
+  "41-interactive-init.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.
