@@ -131,6 +131,15 @@ order check before a dispatch and the dispatch receipt are wired; on Codex the r
 agent and the model it ran on, while which skill the worker loaded stays the worker's own word. Codex runs a
 plugin's hooks only once they are reviewed and trusted, so a run there first checks that the write fence answers
 and refuses to go on if it does not. The table in [how a run works](docs/how-a-run-works.md#enforcement-by-host) and [SECURITY.md](SECURITY.md) say what differs.
+**Antigravity CLI (`agy`, experimental) installs natively** (`npx shapeup-sdlc init --target antigravity`, or
+`agy plugin install <path>`, or run `npx shapeup-sdlc init` interactively to pick the directory, target, preview
+changes, and confirm or customize each step). Its hook payloads are mapped from the public Antigravity hooks
+specification (`toolCall.name` / `toolCall.args` and top-level `decision: "allow" | "deny"`) and have not yet been
+recorded from a live session. Root `hooks.json` wires `SessionStart` (`hooks/antigravity-session-start.mjs`),
+`PreToolUse` (safety spine, write fence, envelope gate) and `PostToolUse` (dispatch receipt); `skills/` and `agents/`
+load natively from the plugin root. See [docs/install.md](docs/install.md#antigravity-cli-experimental) and
+[SECURITY.md](SECURITY.md#antigravity-cli).
+
 ChatGPT on the web runs no hooks and no local kernel, and is not supported. A model other
 than Claude (for example DeepSeek through Claude Code's Anthropic-compatible endpoint) must be ranked in the model
 floor or named with `--accept-unranked-models` at launch; no such run has been measured yet.
@@ -349,15 +358,19 @@ kernel/shapeup/       # the data this plugin hands the core: root names, gate ta
 kernel/lib/paths.mjs  # the path resolver every hook and `installer/init.mjs` import (a facade over kernel/shapeup/paths.mjs)
 kernel/schemas/       # the envelope port: WorkOrder, WorkResult, domain registry
 skills/{ship,retro,init}/  # the 3 slash commands (/ship, /retro and /init), skills that take an argument list; on Codex, $ship …
-hooks/                # hooks.json (Claude Code) and codex-hooks.json (Codex, with a session-start hook) + the three walls: safety-spine, sandbox-guard (the substrate fence and the
-                      #   committed-tier write check) — PreToolUse, beside the kernel's `verify envelope`
-                      #   + dispatch-receipt (PostToolUse, denies nothing, attests which worker ran and what the host measured)
+hooks.json           # Antigravity native plugin hooks (root)
+hooks/                # hooks.json (Claude Code), codex-hooks.json (Codex), antigravity-session-start.mjs,
+                      #   each with its host session-start hook where needed + the three walls: safety-spine,
+                      #   sandbox-guard (the substrate fence and the committed-tier write check) — PreToolUse/BeforeTool,
+                      #   beside the kernel's `verify envelope`
+                      #   + dispatch-receipt (PostToolUse/AfterTool, denies nothing, attests which worker ran and what the host measured)
                       #   + lib/decision.mjs (the hook runtime: every hook records allow / deny / error)
 oracles/              # the evaluation-contract oracle registry (test · snapshot · http · process)
-installer/init.mjs    # `npx shapeup-sdlc init` — a list of steps that plan before they write: the AGENTS.md harness block, the ignore rules,
-                      #   and per target (`--target claude|codex|both`) the grant and plugin wiring, or the Codex runtime, hooks, agents and skills
+installer/init.mjs    # `npx shapeup-sdlc init` — interactive plan/preview/confirm wizard (or `-y` unattended):
+                      #   the AGENTS.md harness block, the ignore rules, and per target (`--target claude|codex|antigravity|both`)
+                      #   the grant and plugin wiring, the Codex runtime/hooks/agents/skills, or native `agy plugin install`
 installer/init-plugin.mjs # what `/init` runs from the installed plugin: the same steps, without registering the plugin at project scope
-installer/lib/run-init.mjs #   the installer both entry points share
+installer/lib/run-init.mjs #   the installer both entry points share (with zero-dependency prompts in installer/lib/prompt.mjs)
 scripts/install-harness.sh, migrate.sh   # stable public entrypoints (fresh install / update)
 scripts/shapeup-sdlc/lib/                # shell libs both entrypoints source
 tools/                # repo-only: demo/record-demo.mjs (regenerates docs/assets/demo-gate.svg),

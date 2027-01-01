@@ -15,7 +15,11 @@ export const FLOOR = {
 // The family the denylist above was written for: its unknown ids still pass. Any id outside it must be
 // ranked in KNOWN or accepted by name at launch, since the denylist cannot judge a family it has not seen.
 export const CLAUDE_FAMILY = /^(?:claude[\w.\-\[\]]*|sonnet|opus|haiku|fable|inherit)$/i;
-export const KNOWN = [/^deepseek-v4-pro/i, /^gpt-(?:[5-9]|[1-9]\d)(?:[.\-]|$)(?!.*mini)/i];
+export const KNOWN = [
+  /^deepseek-v4-pro/i,
+  /^gpt-(?:[5-9]|[1-9]\d)(?:[.\-]|$)(?!.*mini)/i,
+  /^gemini-(?:4-(?:neon|carbon|hydrogen)|helium|pro-orchestrator)(?:[\-]|$)/i,
+];
 
 /** Whether a model id names a tier below the floor. */
 export const belowFloor = (m) => below(m, FLOOR.patterns);

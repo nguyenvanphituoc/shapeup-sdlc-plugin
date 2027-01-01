@@ -118,11 +118,15 @@ graph TD
     SRC["Single source of truth\nskills/ · agents/ · kernel/ · hooks/ · oracles/"]
     SRC --> CC["Claude Code plugin\n(.claude-plugin/plugin.json)"]
     SRC --> CX["Codex plugin or install — experimental\n(plugin.json, hooks/codex-hooks.json)"]
+    SRC --> AG["Antigravity native plugin — experimental\n(plugin.json, hooks.json)"]
     CC -.->|"npx shapeup-sdlc init"| PROJ1["Target repo\n.claude/settings.json, AGENTS.md, .gitignore"]
     CX -.->|"npx shapeup-sdlc init --target codex"| PROJ1
+    AG -.->|"npx shapeup-sdlc init --target antigravity"| PROJ1
 ```
 
-`npx shapeup-sdlc init` (`installer/init.mjs`) is pure Node and works on Windows; `scripts/install-harness.sh` is the
-published `curl` URL. Both wire the plugin and write the **permission grant** the pipeline needs: the kernel ships with
+`npx shapeup-sdlc init` (`installer/init.mjs`) is pure Node, works on Windows, and runs an interactive
+plan/preview/confirm wizard (`installer/lib/prompt.mjs`) when invoked in a terminal without `-y`; `scripts/install-harness.sh` is the
+published `curl` URL. Both wire the plugin and write the **permission grant** the pipeline needs (two Bash rules on
+Claude Code; Antigravity uses `--mode accept-edits` / `--sandbox`): the kernel ships with
 the plugin, outside the user's project, so a headless session has nobody to approve it. `migrate.sh` upgrades an install
 by re-running the plugin install. The shell paths are a frozen URL contract (`scripts/FROZEN.md`).

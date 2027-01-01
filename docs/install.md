@@ -4,8 +4,11 @@ Three ways in, depending on whether you want the harness for yourself, for a rep
 a whole team. If you just want to try it, use **Plugin install** and stop there.
 
 > **One-command scaffolding:** `npx shapeup-sdlc init` — pure Node, no bash, no jq, works on
-> Windows (same layout as the shell installer below). The package is published, so this runs
-> without a clone; from a clone the equivalent is `node installer/init.mjs -d <target> -y`.
+> Windows (same layout as the shell installer below). Without `-y`, it runs an interactive
+> wizard: choose the target directory and CLI (`claude`, `codex`, `antigravity`, `both`), preview
+> every planned change, and confirm (`y`), customize individual steps (`c`), or cancel (`n`).
+> The package is published, so this runs without a clone; from a clone the equivalent is
+> `node installer/init.mjs -d <target> -y`.
 
 - [Plugin install (Claude Code)](#plugin-install-claude-code)
 - [A browser, for UI work](#a-browser-for-ui-work)
@@ -156,10 +159,37 @@ Two documented routes, neither run end to end yet:
 On Codex the order check runs on `spawn_agent`, reading the order path from the message. The host does not name the
 skill a worker loaded, so the worker reports it with `attest`.
 
+## Antigravity CLI (experimental)
+
+```bash
+npx shapeup-sdlc init --target antigravity -y
+npx shapeup-sdlc init --target antigravity --check   # reports whether the plugin & scaffold are present
+npx shapeup-sdlc init --target antigravity --dry-run # writes nothing
+```
+
+Omit `-y` in a terminal to use the interactive wizard (directory, target, full change preview,
+and `[y]es / [c]ustomize / [n]o` confirmation).
+
+What gets installed:
+
+- **Native Antigravity plugin**: runs `agy plugin install <pkgRoot>`, which loads `plugin.json`,
+  root `hooks.json`, `skills/`, and `agents/` directly (no copied runtime or TOML commands).
+- **Project (`<dir>/`)**: the harness block in `AGENTS.md`, the ignore rules, and the scaffold.
+
+### Unattended runs on Antigravity CLI
+
+```bash
+agy --mode accept-edits --sandbox -p '/ship "<pitch>"'
+```
+
+Hook payloads are mapped from the public Antigravity hooks specification (`toolCall.name` /
+`toolCall.args`) and have not yet been recorded from a live session. Legacy Gemini CLI support
+was removed in `8.7.0`; stay on `shapeup-sdlc@8.6.0` if you still need `--target gemini`.
+
 ## Other model providers (not measured)
 
 A run's roles take `--exec-model`, `--eval-model` and `--qa-model`. A model outside the Claude family must be ranked
-by the floor (`deepseek-v4-pro`, the `gpt-5` family and later, such as `gpt-6.2-sol`) or named with `--accept-unranked-models` at launch; a cheap tier
+by the floor (`deepseek-v4-pro`, the `gpt-5` family and later such as `gpt-6.2-sol`, or Antigravity models such as `gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, `gemini-helium-*`, `gemini-pro-orchestrator*`) or named with `--accept-unranked-models` at launch; a cheap tier
 (`mini`, `nano`, `lite`, `small`, `flash`-style names you rank yourself) is refused whatever the family.
 
 DeepSeek publishes an Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`) and an OpenAI Responses

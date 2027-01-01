@@ -12,6 +12,17 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.7 — Native Antigravity target (replaces Gemini CLI)
+
+- Existing Claude Code and Codex installs need no action.
+- Gemini CLI (`--target gemini` / `--host gemini`) was removed in `8.7.0`. Stay on `shapeup-sdlc@8.6.0` if you still need Gemini CLI.
+- To install natively into Antigravity CLI (`agy`), run `npx shapeup-sdlc init --target antigravity` (or `agy plugin install <path>`).
+
+## To 8.6 — Gemini CLI target and interactive installer
+
+- Existing Claude Code and Codex installs need no action.
+- To add Gemini CLI support, run `npx shapeup-sdlc init --target gemini` (or run `npx shapeup-sdlc init` in a terminal without `-y` to use the new interactive wizard with plan preview and step customization).
+
 ## To 8.5 — the same words as the field
 
 - Nothing to do. Almost all of it is wording: a rule that did not hold is said to need a structure change, a type, a *lint rule* or a test, and a builder's *proof* is said to be a check seen to fail, not a formal proof. Two things a run does differ: `run warm` reuses an app that is already served instead of starting a second copy, and the judge's confidence is `high` only for a re-probe that agreed.

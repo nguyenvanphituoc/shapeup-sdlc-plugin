@@ -49,7 +49,7 @@ export const DEFAULT_MODEL = "sonnet";
 /** The default model per host: a Claude alias means nothing to a harness that does not serve Claude. */
 // On Codex `inherit` means "pass no model": a worker then runs on the session's own model, which the user chose
 // from the models their account offers. The model that ran is recorded from the host when the worker stops.
-export const DEFAULT_MODEL_BY_HOST = { claude: "sonnet", codex: "inherit" };
+export const DEFAULT_MODEL_BY_HOST = { claude: "sonnet", codex: "inherit", antigravity: "inherit" };
 
 export const HOST_NAMES = Object.keys(DEFAULT_MODEL_BY_HOST);
 
@@ -180,7 +180,7 @@ export const ARGV_SPEC = {
          "[--slug <slug>] " +
          "[--max-rounds N] [--attempts N] " +
          "[--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] " +
-         "[--host claude|codex] [--accept-unranked-models] [--parallel-scopes N] [--cwd <dir>] [--plugin-root <dir>] [--force]",
+         "[--host claude|codex|antigravity] [--accept-unranked-models] [--parallel-scopes N] [--cwd <dir>] [--plugin-root <dir>] [--force]",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   cwd: { type: "path" },
   "intake-text": { type: "str" },

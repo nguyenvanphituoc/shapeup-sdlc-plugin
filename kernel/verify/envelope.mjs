@@ -25,18 +25,26 @@ function precondition(orderPath, order) {
   };
 }
 
+function workerList() {
+  return JSON.parse(readFileSync(join(SCHEMAS_DIR, "domain.schema.json"), "utf8")).$defs.WorkerName.enum;
+}
+
 /** The plugin's worker agents exist only as dispatched forms; by hand, the skill of the same name is the way. */
 function orderRequired(p) {
   if (p.tool_name !== "Agent") return null;
-  const m = String(p.tool_input?.subagent_type ?? "").match(/^shapeup-sdlc-plugin:(.+)$/);
-  const workers = JSON.parse(readFileSync(join(SCHEMAS_DIR, "domain.schema.json"), "utf8")).$defs.WorkerName.enum;
-  if (!m || !workers.includes(m[1])) return null;
-  return `WorkOrder gate — ${m[0]} is dispatched with \`--order "<path>"\` and nothing else. Write and open the order first, or use the ${m[1]} skill by hand.`;
+  const raw = String(p.tool_input?.subagent_type ?? "");
+  const name = raw.replace(/^shapeup-sdlc-plugin:/, "");
+  const workers = workerList();
+  const isNamespaced = raw.startsWith("shapeup-sdlc-plugin:");
+  const isBareAntigravity = p.host_tool === "invoke_subagent" || workers.includes(p.host_tool);
+  if (!workers.includes(name) || (!isNamespaced && !isBareAntigravity)) return null;
+  return `WorkOrder gate — ${raw} is dispatched with \`--order "<path>"\` and nothing else. Write and open the order first, or use the ${name} skill by hand.`;
 }
 
 const PROFILE = {
   precondition,
   orderRequired,
+  agents: workerList(),
   schemasDir: SCHEMAS_DIR,
   orderSchema: "work-order.schema.json",
   hook,

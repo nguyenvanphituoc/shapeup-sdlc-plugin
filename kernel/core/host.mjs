@@ -6,7 +6,7 @@
 // A hook with no `--host` is a Claude Code hook, which is what every command written before this
 // seam existed is.
 
-export const HOSTS = Object.freeze(["claude", "codex"]);
+export const HOSTS = Object.freeze(["claude", "codex", "antigravity"]);
 export const DEFAULT_HOST = "claude";
 
 // Tool names only one harness sends. `Bash`, `Edit`, `Write` and `Agent` are not here: Codex reports its
@@ -16,7 +16,16 @@ export const DEFAULT_HOST = "claude";
 const OWNED_TOOLS = Object.freeze({
   claude: ["MultiEdit", "Read", "Skill"],
   codex: ["apply_patch", "shell", "local_shell", "exec_command", "container.exec", "spawn_agent"],
+  antigravity: ["run_command", "write_file", "edit_file", "read_file", "invoke_subagent", "ask_question"],
 });
+
+/** Read the tool name from either the flat hook payload or Antigravity's `toolCall.name`. */
+const toolNameOf = (payload) =>
+  typeof payload?.tool_name === "string"
+    ? payload.tool_name
+    : typeof payload?.toolCall?.name === "string"
+      ? payload.toolCall.name
+      : null;
 
 /**
  * Read `--host <name>` / `--host=<name>` from an argv.
@@ -54,7 +63,7 @@ export function withoutHost(argv = []) {
  * @returns {string|null} A reason when the payload names another host's tool, else null.
  */
 export function hostMismatch(payload, host) {
-  const tool = payload?.tool_name;
+  const tool = toolNameOf(payload);
   if (typeof tool !== "string") return null;
   for (const [other, names] of Object.entries(OWNED_TOOLS)) {
     if (other !== host && names.includes(tool)) {
@@ -82,7 +91,7 @@ export const isCodexSpawn = (tool) => typeof tool === "string" && /spawn_agent$/
  * @returns {string} The host whose reader applies.
  */
 export function effectiveHost(payload, host) {
-  const tool = payload?.tool_name;
+  const tool = toolNameOf(payload);
   if (typeof tool !== "string") return host;
   if (isCodexSpawn(tool)) return "codex";
   for (const [other, names] of Object.entries(OWNED_TOOLS)) if (names.includes(tool)) return other;
@@ -97,13 +106,42 @@ export function effectiveHost(payload, host) {
  * @returns {object} The JSON object the hook prints.
  */
 export function denyPayload(event, reason, host = DEFAULT_HOST) {
-  void host; // both hosts read this shape (documented for Codex, not yet measured)
+  if (host === "antigravity") {
+    return { decision: "deny", reason, systemMessage: reason };
+  }
   return {
     hookSpecificOutput: {
       hookEventName: event,
       permissionDecision: "deny",
       permissionDecisionReason: reason,
     },
+  };
+}
+
+/**
+ * The allow answer for hosts that require JSON on stdout for every hook exit.
+ * @param {string} [host] - The declared host.
+ * @returns {object|null} A JSON object for Antigravity, or null for hosts that expect empty stdout on allow.
+ */
+export function allowPayload(host = DEFAULT_HOST) {
+  return host === "antigravity" ? { decision: "allow" } : null;
+}
+
+/**
+ * The SessionStart / context-injection output shape for a host.
+ * @param {string} text - Context text shown to the session.
+ * @param {string} [host] - The declared host.
+ * @returns {object} The JSON object the hook prints.
+ */
+export function sessionStartPayload(text, host = DEFAULT_HOST) {
+  if (host === "antigravity") {
+    return {
+      decision: "allow",
+      hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text },
+    };
+  }
+  return {
+    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text },
   };
 }
 
@@ -144,13 +182,62 @@ const CODEX_SHELL = new Set(["shell", "local_shell", "exec_command", "container.
 
 /**
  * Put a payload into the shape the hook logic reads. A Claude payload comes back untouched; a Codex
- * `apply_patch` becomes a multi-file edit and a Codex shell call becomes a `Bash` call.
+ * `apply_patch` becomes a multi-file edit and a Codex shell call becomes a `Bash` call; Antigravity
+ * (`agy`) `toolCall` / flat payloads map to the same canonical shapes.
  * @param {object} payload - The parsed hook payload.
  * @param {string} host - The declared host.
  * @returns {object} The payload to judge.
  */
 export function normalizePayload(payload, host) {
-  if (host !== "codex" || !payload || typeof payload !== "object") return payload;
+  if (!payload || typeof payload !== "object") return payload;
+  if (host === "antigravity") {
+    const tool = toolNameOf(payload);
+    const rawArgs = payload.toolCall?.args ?? payload.tool_input;
+    const ti = rawArgs && typeof rawArgs === "object" ? rawArgs : {};
+    const cwd = payload.cwd || payload.workspace || process.env.ANTIGRAVITY_CWD || undefined;
+    const base = { ...payload, ...(cwd ? { cwd } : {}) };
+    if (tool === "run_command") {
+      return { ...base, tool_name: "Bash", host_tool: tool, tool_input: { ...ti, command: ti.CommandLine ?? ti.command } };
+    }
+    if (tool === "write_file") {
+      return {
+        ...base, tool_name: "Write", host_tool: tool,
+        tool_input: { ...ti, file_path: ti.Path ?? ti.file_path ?? ti.path, content: ti.Content ?? ti.content },
+      };
+    }
+    if (tool === "edit_file") {
+      const fp = ti.Path ?? ti.file_path ?? ti.path;
+      if (Array.isArray(ti.Edits)) {
+        const edits = ti.Edits.map((e) => ({ file_path: fp, old_string: e?.Target ?? e?.old_string, new_string: e?.Replacement ?? e?.new_string }));
+        return { ...base, tool_name: "MultiEdit", host_tool: tool, tool_input: { ...ti, file_path: fp, edits } };
+      }
+      return {
+        ...base, tool_name: "Edit", host_tool: tool,
+        tool_input: { ...ti, file_path: fp, old_string: ti.Target ?? ti.old_string, new_string: ti.Replacement ?? ti.new_string },
+      };
+    }
+    if (tool === "read_file") {
+      return { ...base, tool_name: "Read", host_tool: tool, tool_input: { ...ti, file_path: ti.Path ?? ti.file_path ?? ti.path } };
+    }
+    if (tool === "ask_question") {
+      return { ...base, tool_name: "AskUserQuestion", host_tool: tool };
+    }
+    if (tool === "invoke_subagent") {
+      const prompt = typeof ti.Prompt === "string" ? ti.Prompt
+        : typeof ti.prompt === "string" ? ti.prompt
+        : typeof ti.message === "string" ? ti.message : "";
+      return {
+        ...base, tool_name: "Agent", host_tool: tool,
+        tool_input: {
+          prompt,
+          subagent_type: ti.TypeName ?? ti.subagent_type ?? ti.agent_name ?? ti.name ?? "default",
+          model: ti.Model ?? ti.model,
+        },
+      };
+    }
+    return base;
+  }
+  if (host !== "codex") return payload;
   const tool = payload.tool_name;
   if (tool === "apply_patch") {
     const edits = parsePatch(payload.tool_input?.command ?? payload.tool_input?.input ?? payload.tool_input?.patch)

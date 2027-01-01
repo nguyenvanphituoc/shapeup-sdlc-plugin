@@ -1,0 +1,56 @@
+{
+  "shapeup-sdlc": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/antigravity-session-start.mjs --host antigravity",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file|write_file|edit_file|ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/safety-spine.mjs --host antigravity",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/sandbox-guard.mjs --host antigravity",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "invoke_subagent|task-executor|spec-evaluator|qa-edge-hunter",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./kernel/harness.mjs verify envelope --host antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "invoke_subagent|task-executor|spec-evaluator|qa-edge-hunter|gate-agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/dispatch-receipt.mjs --host antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

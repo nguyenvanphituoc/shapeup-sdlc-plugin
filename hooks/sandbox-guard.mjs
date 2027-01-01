@@ -80,7 +80,7 @@ import { LOCAL, SHARED, activeOrder, ordersDir, resultsDir, metricsShard, dispat
 import { runHook, readStdin, settle, projectRoot } from "./lib/decision.mjs";
 import { SCANNED, tierLeaks } from "./lib/tier.mjs";
 import { pathologyId } from "../kernel/shapeup/signal-names.mjs";
-import { hostFrom, effectiveHost, denyPayload, normalizePayload } from "../kernel/core/host.mjs";
+import { hostFrom, effectiveHost, denyPayload, allowPayload, normalizePayload } from "../kernel/core/host.mjs";
 
 function readJSON(p) {
   try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; }
@@ -292,11 +292,12 @@ async function main() {
   let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
+  const allowOut = () => (host === "antigravity" ? { emit: true, payload: allowPayload(host) } : {});
   const defer = (reason, rule, who = {}) => settle({
-    verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule, ...who,
+    verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule, ...who, ...allowOut(),
   });
   try { p = JSON.parse(raw || "{}"); }
-  catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}` }); }
+  catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}`, ...allowOut() }); }
 
   host = effectiveHost(p, host);
   p = normalizePayload(p, host);

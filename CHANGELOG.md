@@ -5,6 +5,22 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.7.0] — 2027-01-01 · Native Antigravity target (replaces Gemini CLI)
+
+- **Experimental / not measured.** Antigravity (`agy`) hook payloads are mapped from the public Antigravity hooks specification (`toolCall.name` / `toolCall.args` and top-level `decision: "allow" | "deny"`) and have not yet been recorded from a live session.
+- **Added.** Native **Antigravity (`agy`)** plugin support (`npx shapeup-sdlc init --target antigravity` or `agy plugin install <path>`). Adds root `hooks.json` (`SessionStart`, `PreToolUse`, `PostToolUse`), `hooks/antigravity-session-start.mjs`, `installer/lib/targets/antigravity/`, and `skills/building/resources/antigravity.md`. Converts `agents/*.md` `tools:` frontmatter to a YAML list so both `agy plugin validate .` and `claude plugin validate . --strict` load all 4 agents. Extends `kernel/shapeup/floor.mjs` for Antigravity model IDs (`gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, `gemini-helium-*`, `gemini-pro-orchestrator*`).
+- **Removed.** Legacy **Gemini CLI** target (`--target gemini`, `--host gemini`, `hooks/gemini-hooks.json`, `hooks/gemini-session-start.mjs`, `installer/lib/targets/gemini/`, `skills/building/resources/gemini.md`). Users who still need Gemini CLI can stay on `shapeup-sdlc@8.6.0`.
+- **Tests.** Replaced `39-gemini-adapter.mjs` / `40-gemini-install.mjs` with `39-antigravity-adapter.mjs` / `40-antigravity-install.mjs` and updated `41-interactive-init.mjs`, `08-shipped-set.mjs`, and `tests/structural.mjs`.
+
+## [8.6.0] — 2026-12-30 · Gemini CLI target and interactive installer
+
+- **Experimental / not measured.** Gemini CLI hook payloads are mapped from the public Gemini CLI specification and have not yet been recorded from a live session.
+
+- **Added.** Experimental **Gemini CLI** target (`npx shapeup-sdlc init --target gemini`). Extends the host seam (`kernel/core/host.mjs`) and model floor (`gemini-2.5` / `gemini-3.x` `pro`/`flash`, excluding `flash-lite`), adds `hooks/gemini-hooks.json` and `hooks/gemini-session-start.mjs`, updates `safety-spine`, `sandbox-guard`, `verify envelope` and `dispatch-receipt` to emit top-level JSON decisions (`decision: "allow" | "deny"`) for `--host gemini`, and adds `installer/lib/targets/gemini/` plus `skills/building/resources/gemini.md`. Installs a versioned runtime to `~/.shapeup-sdlc/<version>/`, merges hooks into `~/.gemini/settings.json`, renders workers to `~/.gemini/agents/*.md`, skills to `~/.gemini/skills/`, TOML slash commands to `~/.gemini/commands/`, and writes `GEMINI.md` (`@AGENTS.md`) plus `.gemini/policies/shapeup-sdlc.toml` in the project so unattended runs use `--approval-mode=auto_edit`.
+- **Added.** Zero-dependency interactive CLI wizard (`installer/lib/prompt.mjs`, built on `node:readline/promises`) in `npx shapeup-sdlc init`: when run in a terminal without `-y`, it prompts for the target directory and CLI (`claude`, `codex`, `gemini`, `both`), previews every planned change, and lets the user confirm (`y`), customize individual steps (`c`), or cancel (`n`). Non-interactive flags (`-y`, `--dry-run`, `--check`) behave identically to before.
+- **Added.** Structural tests for the Gemini adapter (`39-gemini-adapter.mjs`), Gemini install target (`40-gemini-install.mjs`), and interactive installer (`41-interactive-init.mjs`).
+- **Docs.** Aligned `README.md`, `SECURITY.md`, `docs/install.md`, `docs/how-a-run-works.md`, and `docs/design/03-system-design.md` with Gemini CLI support and the interactive installer.
+
 ## [8.5.0] — 2026-12-29 · The same words as the field
 
 - **Not measured.** Mostly wording, with one kernel fix (`run warm`). No run has used this version.

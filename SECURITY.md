@@ -100,6 +100,22 @@ plugin is. They answer with the same deny decision, which carries no key Codex w
 - **No tool list per worker.** Codex cannot restrict a worker's tools; the write fence and the safety spine are what
   bound it.
 
+## Antigravity CLI
+
+Installed natively with `npx shapeup-sdlc init --target antigravity` (which runs `agy plugin install`), the same
+hooks run under Antigravity (`agy`) from root `hooks.json`: the safety spine and write fence on `PreToolUse`
+(`run_command`, `read_file`, `write_file`, `edit_file`, `ask_question`), the order check on `PreToolUse`
+(`invoke_subagent` and the worker subagent tools), the dispatch receipt on `PostToolUse`, and
+`hooks/antigravity-session-start.mjs` on `SessionStart`. They answer with Antigravity's top-level `decision` JSON
+(`"deny"` with `reason`/`systemMessage`, or `"allow"`).
+
+- **Documented shapes, not yet recorded.** Antigravity payloads (`toolCall.name` / `toolCall.args`) are mapped from
+  the public Antigravity hooks specification and have not yet been recorded from a live session.
+- **Native plugin loading.** `agy plugin validate .` loads `skills/`, `agents/` (YAML `tools:` list), and root
+  `hooks.json` directly with no copied runtime.
+- **Fail-open caveat.** Antigravity `PreToolUse` hooks fail open on non-zero exit, timeout, or unparseable JSON;
+  verify `.shapeup/decisions.jsonl` records rows on the first tool call.
+
 ## Data handling
 
 - **Nothing leaves the machine.** Run state lives in the gitignored `.shapeup/`; telemetry
