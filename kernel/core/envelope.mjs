@@ -241,7 +241,7 @@ export async function cli(rawArgvIn, profile) {
     // byte-identical to "this hook never ran" (the hook runtime).
     await runHook("validate-envelope", async () => {
       let effHost = host;
-      const allowOut = () => (effHost === "gemini" ? { emit: true, payload: allowPayload(effHost) } : {});
+      const allowOut = () => (effHost === "antigravity" ? { emit: true, payload: allowPayload(effHost) } : {});
       /**
        * Fail-open with the reason on the record: the tool call proceeds, gating nothing.
        * @param {string} reason - Why this dispatch was not gated.
@@ -256,14 +256,14 @@ export async function cli(rawArgvIn, profile) {
       try { p = JSON.parse(raw || "{}"); }
       catch (e) { settle({ verdict: "error", event: "PreToolUse", reason: `unparseable payload: ${e.message}`, ...allowOut() }); }
       effHost = effectiveHost(p, host);
-      // A Codex `spawn_agent` or Gemini `delegate_to_agent` is read as an `Agent` dispatch.
+      // A Codex `spawn_agent` or Antigravity `invoke_subagent` is read as an `Agent` dispatch.
       p = normalizePayload(p, effHost);
-      if (effHost === "gemini" && Array.isArray(profile.agents) && profile.agents.includes(p.tool_name)) {
+      if (effHost === "antigravity" && Array.isArray(profile.agents) && profile.agents.includes(p.tool_name)) {
         const ti = p.tool_input && typeof p.tool_input === "object" ? p.tool_input : {};
-        const prompt = typeof ti.prompt === "string" ? ti.prompt
-          : typeof ti.query === "string" ? ti.query
+        const prompt = typeof ti.Prompt === "string" ? ti.Prompt
+          : typeof ti.prompt === "string" ? ti.prompt
           : typeof ti.message === "string" ? ti.message : "";
-        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.model } };
+        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.Model ?? ti.model } };
       }
       if (p.tool_name !== "Skill" && p.tool_name !== "Agent") {
         defer(`${p.tool_name ?? "no tool_name"} is not a dispatch tool — out of scope`);

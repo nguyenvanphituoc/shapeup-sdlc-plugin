@@ -1,13 +1,14 @@
 {
   "name": "shapeup-sdlc",
-  "version": "8.6.0",
-  "description": "Shape Up for coding agents \u2014 with gates the agent can't talk its way past. Harness for Claude Code.",
+  "version": "8.7.0",
+  "description": "Shape Up for coding agents \u2014 with gates the agent can't talk its way past. Harness for Claude Code, Codex, and Antigravity.",
   "bin": {
     "shapeup-sdlc": "installer/init.mjs"
   },
   "files": [
     ".claude-plugin/",
     "plugin.json",
+    "hooks.json",
     ".claude/settings.local.example.json",
     ".env.shapeup.example",
     "AGENTS.md",
@@ -44,7 +45,9 @@
   "keywords": [
     "shapeup",
     "sdlc",
-    "claude-code"
+    "claude-code",
+    "codex",
+    "antigravity"
   ],
   "author": "Liberty Nguyen",
   "license": "MIT"

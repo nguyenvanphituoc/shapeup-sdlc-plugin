@@ -100,23 +100,21 @@ plugin is. They answer with the same deny decision, which carries no key Codex w
 - **No tool list per worker.** Codex cannot restrict a worker's tools; the write fence and the safety spine are what
   bound it.
 
-## Gemini CLI
+## Antigravity CLI
 
-Installed with `npx shapeup-sdlc init --target gemini`, the same hooks run under Gemini CLI from
-`hooks/gemini-hooks.json` merged into `~/.gemini/settings.json`: the safety spine and write fence on
-`BeforeTool` (`run_shell_command`, `read_file`, `write_file`, `replace`, `ask_user`), the order check on
-`BeforeTool` (`activate_skill`, `delegate_to_agent`, and the worker subagent tools), the dispatch receipt on
-`AfterTool`, and `hooks/gemini-session-start.mjs` on `SessionStart`. They answer with Gemini CLI's top-level
-`decision` JSON (`"deny"` with `reason`/`systemMessage`, or `"allow"`).
+Installed natively with `npx shapeup-sdlc init --target antigravity` (which runs `agy plugin install`), the same
+hooks run under Antigravity (`agy`) from root `hooks.json`: the safety spine and write fence on `PreToolUse`
+(`run_command`, `read_file`, `write_file`, `edit_file`, `ask_question`), the order check on `PreToolUse`
+(`invoke_subagent` and the worker subagent tools), the dispatch receipt on `PostToolUse`, and
+`hooks/antigravity-session-start.mjs` on `SessionStart`. They answer with Antigravity's top-level `decision` JSON
+(`"deny"` with `reason`/`systemMessage`, or `"allow"`).
 
-- **Documented shapes, not yet recorded.** Gemini CLI payloads are mapped from the public Gemini CLI hook
-  specification and have not yet been recorded from a live session.
-- **No skill preload in frontmatter.** Rendered subagents under `~/.gemini/agents/` instruct each worker to call
-  `activate_skill` and run `harness.mjs attest skill` before other work; the receipt row is labelled
-  `host-dispatch` and does not attest which skill loaded.
-- **Policy-scoped kernel grant.** The installer writes `.gemini/policies/shapeup-sdlc.toml` allowing only
-  `kernel/harness.mjs` under `default` and `auto_edit` modes, so unattended runs use `--approval-mode=auto_edit`
-  instead of `--yolo`.
+- **Documented shapes, not yet recorded.** Antigravity payloads (`toolCall.name` / `toolCall.args`) are mapped from
+  the public Antigravity hooks specification and have not yet been recorded from a live session.
+- **Native plugin loading.** `agy plugin validate .` loads `skills/`, `agents/` (YAML `tools:` list), and root
+  `hooks.json` directly with no copied runtime.
+- **Fail-open caveat.** Antigravity `PreToolUse` hooks fail open on non-zero exit, timeout, or unparseable JSON;
+  verify `.shapeup/decisions.jsonl` records rows on the first tool call.
 
 ## Data handling
 

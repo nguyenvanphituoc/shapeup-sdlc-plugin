@@ -346,7 +346,7 @@ export async function main() {
      * @returns {never} Does not return — settles the hook.
      */
     let host = hostFrom(process.argv.slice(2));
-    const allowOut = () => (host === "gemini" ? { emit: true, payload: allowPayload(host) } : {});
+    const allowOut = () => (host === "antigravity" ? { emit: true, payload: allowPayload(host) } : {});
     const defer = (reason, rule) => settle({
       verdict: "allow", event: "PostToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule,
       subject: p?.tool_input?.skill ?? null, ...allowOut(),
@@ -386,18 +386,18 @@ export async function main() {
     }
 
     p = normalizePayload(p, host);
-    if (host === "gemini" && p.tool_name !== "Agent" && p.tool_name !== "Skill") {
+    if (host === "antigravity" && p.tool_name !== "Agent" && p.tool_name !== "Skill") {
       let workers = [];
       try { workers = roster(); } catch { workers = []; }
       if ([...workers, "gate-agent"].includes(p.tool_name)) {
         const ti = p.tool_input && typeof p.tool_input === "object" ? p.tool_input : {};
-        const prompt = typeof ti.prompt === "string" ? ti.prompt
-          : typeof ti.query === "string" ? ti.query
+        const prompt = typeof ti.Prompt === "string" ? ti.Prompt
+          : typeof ti.prompt === "string" ? ti.prompt
           : typeof ti.message === "string" ? ti.message : "";
-        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.model } };
+        p = { ...p, tool_name: "Agent", host_tool: p.tool_name, tool_input: { prompt, subagent_type: p.tool_name, model: ti.Model ?? ti.model } };
       }
     }
-    if (host === "gemini" && p.tool_name === "Agent") {
+    if (host === "antigravity" && p.tool_name === "Agent") {
       const cited = orderPathFrom(p.tool_input);
       if (!cited) defer("no --order threaded — not an orchestrated dispatch", "no-order");
       const cwd = p.cwd || process.cwd();

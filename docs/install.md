@@ -5,7 +5,7 @@ a whole team. If you just want to try it, use **Plugin install** and stop there.
 
 > **One-command scaffolding:** `npx shapeup-sdlc init` — pure Node, no bash, no jq, works on
 > Windows (same layout as the shell installer below). Without `-y`, it runs an interactive
-> wizard: choose the target directory and CLI (`claude`, `codex`, `gemini`, `both`), preview
+> wizard: choose the target directory and CLI (`claude`, `codex`, `antigravity`, `both`), preview
 > every planned change, and confirm (`y`), customize individual steps (`c`), or cancel (`n`).
 > The package is published, so this runs without a clone; from a clone the equivalent is
 > `node installer/init.mjs -d <target> -y`.
@@ -159,46 +159,37 @@ Two documented routes, neither run end to end yet:
 On Codex the order check runs on `spawn_agent`, reading the order path from the message. The host does not name the
 skill a worker loaded, so the worker reports it with `attest`.
 
-## Gemini CLI (experimental)
+## Antigravity CLI (experimental)
 
 ```bash
-npx shapeup-sdlc init --target gemini -y
-npx shapeup-sdlc init --target gemini --check   # reports what is missing or stale
-npx shapeup-sdlc init --target gemini --dry-run # writes nothing
+npx shapeup-sdlc init --target antigravity -y
+npx shapeup-sdlc init --target antigravity --check   # reports whether the plugin & scaffold are present
+npx shapeup-sdlc init --target antigravity --dry-run # writes nothing
 ```
 
 Omit `-y` in a terminal to use the interactive wizard (directory, target, full change preview,
-and `[y]es / [c]ustomize / [n]o` confirmation). Pass `--home <dir>` to install per-user files
-somewhere else.
+and `[y]es / [c]ustomize / [n]o` confirmation).
 
 What gets installed:
 
-- **User home (`~/`)**: runtime copied to `~/.shapeup-sdlc/<version>/` (shared versioned layout
-  with the Codex non-plugin target), hooks from `hooks/gemini-hooks.json` merged into
-  `~/.gemini/settings.json` (existing settings and hooks preserved), rendered workers under
-  `~/.gemini/agents/*.md`, rendered skills under `~/.gemini/skills/`, and TOML slash commands
-  under `~/.gemini/commands/{ship,retro,init}.toml`.
-- **Project (`<dir>/`)**: the harness block in `AGENTS.md`, `GEMINI.md` importing `@AGENTS.md`,
-  the ignore rules, and `.gemini/policies/shapeup-sdlc.toml`.
+- **Native Antigravity plugin**: runs `agy plugin install <pkgRoot>`, which loads `plugin.json`,
+  root `hooks.json`, `skills/`, and `agents/` directly (no copied runtime or TOML commands).
+- **Project (`<dir>/`)**: the harness block in `AGENTS.md`, the ignore rules, and the scaffold.
 
-### Unattended runs on Gemini CLI
-
-The policy TOML grants `run_shell_command` only for `kernel/harness.mjs` under `default` and
-`auto_edit` modes, so unattended runs do not need `--yolo`:
+### Unattended runs on Antigravity CLI
 
 ```bash
-gemini --approval-mode=auto_edit -p '/ship "<pitch>"'
+agy --mode accept-edits --sandbox -p '/ship "<pitch>"'
 ```
 
-Hook payloads are mapped from the public Gemini CLI specification and have not yet been
-recorded from a live session. Because Gemini CLI does not preload `skills:` from agent
-frontmatter, each rendered worker calls `activate_skill` and `harness.mjs attest skill` before
-other work; the receipt row is labelled `host-dispatch`.
+Hook payloads are mapped from the public Antigravity hooks specification (`toolCall.name` /
+`toolCall.args`) and have not yet been recorded from a live session. Legacy Gemini CLI support
+was removed in `8.7.0`; stay on `shapeup-sdlc@8.6.0` if you still need `--target gemini`.
 
 ## Other model providers (not measured)
 
 A run's roles take `--exec-model`, `--eval-model` and `--qa-model`. A model outside the Claude family must be ranked
-by the floor (`deepseek-v4-pro`, the `gpt-5` family and later such as `gpt-6.2-sol`, or `gemini-2.5` / `gemini-3.x` `pro`/`flash` excluding `flash-lite`) or named with `--accept-unranked-models` at launch; a cheap tier
+by the floor (`deepseek-v4-pro`, the `gpt-5` family and later such as `gpt-6.2-sol`, or Antigravity models such as `gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, `gemini-helium-*`, `gemini-pro-orchestrator*`) or named with `--accept-unranked-models` at launch; a cheap tier
 (`mini`, `nano`, `lite`, `small`, `flash`-style names you rank yourself) is refused whatever the family.
 
 DeepSeek publishes an Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`) and an OpenAI Responses

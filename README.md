@@ -131,15 +131,14 @@ order check before a dispatch and the dispatch receipt are wired; on Codex the r
 agent and the model it ran on, while which skill the worker loaded stays the worker's own word. Codex runs a
 plugin's hooks only once they are reviewed and trusted, so a run there first checks that the write fence answers
 and refuses to go on if it does not. The table in [how a run works](docs/how-a-run-works.md#enforcement-by-host) and [SECURITY.md](SECURITY.md) say what differs.
-**Gemini CLI (experimental) installs through the scaffolding wizard** (`npx shapeup-sdlc init --target gemini`, or
-run `npx shapeup-sdlc init` interactively to pick the directory, target, preview changes, and confirm or customize
-each step). Its hook payloads are mapped from the public Gemini CLI specification and have not yet been recorded from
-a live session. `hooks/gemini-hooks.json` wires `SessionStart`, `BeforeTool` (safety spine, write fence, envelope
-gate) and `AfterTool` (dispatch receipt) into `~/.gemini/settings.json`; rendered workers land under
-`~/.gemini/agents/`, skills under `~/.gemini/skills/`, TOML slash commands under `~/.gemini/commands/`, and the
-project receives `GEMINI.md` (`@AGENTS.md`) plus `.gemini/policies/shapeup-sdlc.toml` so unattended runs use
-`--approval-mode=auto_edit` instead of `--yolo`. See [docs/install.md](docs/install.md#gemini-cli-experimental) and
-[SECURITY.md](SECURITY.md#gemini-cli).
+**Antigravity CLI (`agy`, experimental) installs natively** (`npx shapeup-sdlc init --target antigravity`, or
+`agy plugin install <path>`, or run `npx shapeup-sdlc init` interactively to pick the directory, target, preview
+changes, and confirm or customize each step). Its hook payloads are mapped from the public Antigravity hooks
+specification (`toolCall.name` / `toolCall.args` and top-level `decision: "allow" | "deny"`) and have not yet been
+recorded from a live session. Root `hooks.json` wires `SessionStart` (`hooks/antigravity-session-start.mjs`),
+`PreToolUse` (safety spine, write fence, envelope gate) and `PostToolUse` (dispatch receipt); `skills/` and `agents/`
+load natively from the plugin root. See [docs/install.md](docs/install.md#antigravity-cli-experimental) and
+[SECURITY.md](SECURITY.md#antigravity-cli).
 
 ChatGPT on the web runs no hooks and no local kernel, and is not supported. A model other
 than Claude (for example DeepSeek through Claude Code's Anthropic-compatible endpoint) must be ranked in the model
@@ -359,7 +358,8 @@ kernel/shapeup/       # the data this plugin hands the core: root names, gate ta
 kernel/lib/paths.mjs  # the path resolver every hook and `installer/init.mjs` import (a facade over kernel/shapeup/paths.mjs)
 kernel/schemas/       # the envelope port: WorkOrder, WorkResult, domain registry
 skills/{ship,retro,init}/  # the 3 slash commands (/ship, /retro and /init), skills that take an argument list; on Codex, $ship …
-hooks/                # hooks.json (Claude Code), codex-hooks.json (Codex) and gemini-hooks.json (Gemini CLI),
+hooks.json           # Antigravity native plugin hooks (root)
+hooks/                # hooks.json (Claude Code), codex-hooks.json (Codex), antigravity-session-start.mjs,
                       #   each with its host session-start hook where needed + the three walls: safety-spine,
                       #   sandbox-guard (the substrate fence and the committed-tier write check) — PreToolUse/BeforeTool,
                       #   beside the kernel's `verify envelope`
@@ -367,8 +367,8 @@ hooks/                # hooks.json (Claude Code), codex-hooks.json (Codex) and g
                       #   + lib/decision.mjs (the hook runtime: every hook records allow / deny / error)
 oracles/              # the evaluation-contract oracle registry (test · snapshot · http · process)
 installer/init.mjs    # `npx shapeup-sdlc init` — interactive plan/preview/confirm wizard (or `-y` unattended):
-                      #   the AGENTS.md harness block, the ignore rules, and per target (`--target claude|codex|gemini|both`)
-                      #   the grant and plugin wiring, or the Codex/Gemini runtime, hooks, agents, commands and skills
+                      #   the AGENTS.md harness block, the ignore rules, and per target (`--target claude|codex|antigravity|both`)
+                      #   the grant and plugin wiring, the Codex runtime/hooks/agents/skills, or native `agy plugin install`
 installer/init-plugin.mjs # what `/init` runs from the installed plugin: the same steps, without registering the plugin at project scope
 installer/lib/run-init.mjs #   the installer both entry points share (with zero-dependency prompts in installer/lib/prompt.mjs)
 scripts/install-harness.sh, migrate.sh   # stable public entrypoints (fresh install / update)

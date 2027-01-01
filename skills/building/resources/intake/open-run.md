@@ -42,14 +42,14 @@ Never inferred from nothing: read what the pitch, the command line and the setti
 
 ## 4. Open the run
 
-On Codex, the ChatGPT desktop app, and Gemini CLI no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
+On Codex, the ChatGPT desktop app, and Antigravity (`agy`) no variable is expanded in a skill: there `${CLAUDE_PLUGIN_ROOT}` is the path the session was given when it started ("shapeup-sdlc-plugin is installed at …"), and without that line it is the folder that holds this plugin's `skills/` folder.
 
 Write the requirement to a file first and pass the path; a multi-line requirement inlined into a shell
 argument is where this step goes wrong. **Every switch the operator typed goes on this one command**: `init
 run` writes the launch record (§7) in the same act as the receipt, so a switch left off it does nothing.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" init run --slug <slug> --intake-file <path> [--host claude|codex|gemini] [--max-rounds 3] [--attempts 5] [--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] [--parallel-scopes <N>]
+node "${CLAUDE_PLUGIN_ROOT}/kernel/harness.mjs" init run --slug <slug> --intake-file <path> [--host claude|codex|antigravity] [--max-rounds 3] [--attempts 5] [--exec-model <m>] [--eval-model <m>] [--qa-model <m>] [--no-eval] [--no-qa] [--parallel-scopes <N>]
 ```
 
 Collect every value in §3 *before* this command, so the record is right the first time; a change asked

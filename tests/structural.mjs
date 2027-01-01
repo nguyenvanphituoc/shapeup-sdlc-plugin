@@ -55,8 +55,8 @@ const MODULES = [
   "36-order-drafts.mjs",
   "37-units.mjs",
   "38-one-source.mjs",
-  "39-gemini-adapter.mjs",
-  "40-gemini-install.mjs",
+  "39-antigravity-adapter.mjs",
+  "40-antigravity-install.mjs",
   "41-interactive-init.mjs",
 ];
 

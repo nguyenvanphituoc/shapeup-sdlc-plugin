@@ -36,8 +36,8 @@ function orderRequired(p) {
   const name = raw.replace(/^shapeup-sdlc-plugin:/, "");
   const workers = workerList();
   const isNamespaced = raw.startsWith("shapeup-sdlc-plugin:");
-  const isBareGemini = p.host_tool === "delegate_to_agent" || workers.includes(p.host_tool);
-  if (!workers.includes(name) || (!isNamespaced && !isBareGemini)) return null;
+  const isBareAntigravity = p.host_tool === "invoke_subagent" || workers.includes(p.host_tool);
+  if (!workers.includes(name) || (!isNamespaced && !isBareAntigravity)) return null;
   return `WorkOrder gate — ${raw} is dispatched with \`--order "<path>"\` and nothing else. Write and open the order first, or use the ${name} skill by hand.`;
 }
 

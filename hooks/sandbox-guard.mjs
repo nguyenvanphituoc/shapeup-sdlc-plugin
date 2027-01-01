@@ -292,7 +292,7 @@ async function main() {
   let host = hostFrom(process.argv.slice(2));
   let p;
   /** Fail-open, with the reason on the record (hooks/lib/decision.mjs). */
-  const allowOut = () => (host === "gemini" ? { emit: true, payload: allowPayload(host) } : {});
+  const allowOut = () => (host === "antigravity" ? { emit: true, payload: allowPayload(host) } : {});
   const defer = (reason, rule, who = {}) => settle({
     verdict: "allow", event: "PreToolUse", tool: p?.tool_name ?? null, cwd: p?.cwd, reason, rule, ...who, ...allowOut(),
   });

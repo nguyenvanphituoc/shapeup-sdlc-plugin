@@ -1,7 +1,7 @@
 ---
 name: task-executor
 description: The builder. Dispatched by the run loop with a WorkOrder path to build one slice of the plan inside its write substrate. This agent is the dispatched form only, not one to start by hand. One slice by hand is the `task-executor` skill itself, standalone; a whole feature is /ship.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: [Read, Write, Edit, Bash, Grep, Glob]
 model: inherit
 skills:
   - task-executor

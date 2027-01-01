@@ -59,8 +59,13 @@ export async function run(ctx) {
     }
   }
   const codexHooks = JSON.parse(readFileSync(join(ROOT, "hooks/codex-hooks.json"), "utf8")).hooks;
-  const geminiHooks = JSON.parse(readFileSync(join(ROOT, "hooks/gemini-hooks.json"), "utf8")).hooks;
-  const registered = new Set([...Object.values(manifest.hooks), ...Object.values(codexHooks), ...Object.values(geminiHooks)].flat().flatMap((g) => g.hooks.map((h) => h.command)).join("\n").match(/hooks\/[\w-]+\.mjs/g));
+  const agyGroup = JSON.parse(readFileSync(join(ROOT, "hooks.json"), "utf8"))["shapeup-sdlc"] ?? {};
+  const agyCommands = [
+    ...(agyGroup.SessionStart ?? []).map((h) => h.command),
+    ...(agyGroup.PreToolUse ?? []).flatMap((g) => (g.hooks ?? []).map((h) => h.command)),
+    ...(agyGroup.PostToolUse ?? []).flatMap((g) => (g.hooks ?? []).map((h) => h.command)),
+  ];
+  const registered = new Set([...[...Object.values(manifest.hooks), ...Object.values(codexHooks)].flat().flatMap((g) => g.hooks.map((h) => h.command)), ...agyCommands].join("\n").match(/hooks\/[\w-]+\.mjs/g));
   for (const f of readdirSync(join(ROOT, "hooks")).filter((f) => f.endsWith(".mjs"))) {
     check(registered.has(`hooks/${f}`), `hooks/${f} is registered, so it enforces something`);
   }

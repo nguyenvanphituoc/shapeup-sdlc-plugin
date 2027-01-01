@@ -18,7 +18,7 @@ export const CLAUDE_FAMILY = /^(?:claude[\w.\-\[\]]*|sonnet|opus|haiku|fable|inh
 export const KNOWN = [
   /^deepseek-v4-pro/i,
   /^gpt-(?:[5-9]|[1-9]\d)(?:[.\-]|$)(?!.*mini)/i,
-  /^gemini-(?:2\.5|3(?:\.\d+)?)-(?:pro|flash)(?!-lite)/i,
+  /^gemini-(?:4-(?:neon|carbon|hydrogen)|helium|pro-orchestrator)(?:[\-]|$)/i,
 ];
 
 /** Whether a model id names a tier below the floor. */

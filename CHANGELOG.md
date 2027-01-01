@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.7.0] — 2027-01-01 · Native Antigravity target (replaces Gemini CLI)
+
+- **Experimental / not measured.** Antigravity (`agy`) hook payloads are mapped from the public Antigravity hooks specification (`toolCall.name` / `toolCall.args` and top-level `decision: "allow" | "deny"`) and have not yet been recorded from a live session.
+- **Added.** Native **Antigravity (`agy`)** plugin support (`npx shapeup-sdlc init --target antigravity` or `agy plugin install <path>`). Adds root `hooks.json` (`SessionStart`, `PreToolUse`, `PostToolUse`), `hooks/antigravity-session-start.mjs`, `installer/lib/targets/antigravity/`, and `skills/building/resources/antigravity.md`. Converts `agents/*.md` `tools:` frontmatter to a YAML list so both `agy plugin validate .` and `claude plugin validate . --strict` load all 4 agents. Extends `kernel/shapeup/floor.mjs` for Antigravity model IDs (`gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`, `gemini-helium-*`, `gemini-pro-orchestrator*`).
+- **Removed.** Legacy **Gemini CLI** target (`--target gemini`, `--host gemini`, `hooks/gemini-hooks.json`, `hooks/gemini-session-start.mjs`, `installer/lib/targets/gemini/`, `skills/building/resources/gemini.md`). Users who still need Gemini CLI can stay on `shapeup-sdlc@8.6.0`.
+- **Tests.** Replaced `39-gemini-adapter.mjs` / `40-gemini-install.mjs` with `39-antigravity-adapter.mjs` / `40-antigravity-install.mjs` and updated `41-interactive-init.mjs`, `08-shipped-set.mjs`, and `tests/structural.mjs`.
+
 ## [8.6.0] — 2026-12-30 · Gemini CLI target and interactive installer
 
 - **Experimental / not measured.** Gemini CLI hook payloads are mapped from the public Gemini CLI specification and have not yet been recorded from a live session.

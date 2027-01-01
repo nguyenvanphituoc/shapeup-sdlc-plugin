@@ -49,8 +49,8 @@ export async function run(ctx) {
       check((await p.ask("Dir", ".")) === "custom", "ask returns trimmed input");
       check((await p.confirm("Go?", { defaultYes: false })) === false, "confirm respects defaultYes=false");
       check((await p.confirm("Go?", { defaultYes: false })) === true, "confirm accepts y");
-      const picked = await p.choose("Target", [{ value: "claude", label: "Claude" }, { value: "gemini", label: "Gemini" }], 0);
-      check(picked === "gemini", "choose rejects out-of-range index and accepts valid selection");
+      const picked = await p.choose("Target", [{ value: "claude", label: "Claude" }, { value: "antigravity", label: "Antigravity" }], 0);
+      check(picked === "antigravity", "choose rejects out-of-range index and accepts valid selection");
       const act = await p.chooseAction("Proceed?");
       check(act === "customize", "chooseAction re-prompts on invalid text and accepts c");
       const act2 = await p.chooseAction("Proceed?");
@@ -78,45 +78,33 @@ export async function run(ctx) {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
 
-  section("interactive init — cancel, gemini selection, customize, and non-TTY");
+  section("interactive init — cancel, antigravity preview, customize, and non-TTY");
   {
     const proj = scratch("interactive-cancel");
-    const home = mkdtempSync(join(tmpdir(), "struct-int-home-"));
     try {
       const s = scriptedIO([proj.dir, "3", "n"]);
       let code = null;
-      await runInit(["--home", home], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
-      check(code === 1 && !existsSync(join(proj.dir, "AGENTS.md")) && !existsSync(join(proj.dir, "GEMINI.md")), "answering 'n' cancels without writing any file");
-      check(/Planned changes:/.test(s.text()) && /gemini-hooks/.test(s.text()), "preview lists planned Gemini changes before asking");
-    } finally { proj.done(); rmSync(home, { recursive: true, force: true }); }
+      await runInit([], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
+      check(code === 1 && !existsSync(join(proj.dir, "AGENTS.md")), "answering 'n' cancels without writing any file");
+      check(/Planned changes:/.test(s.text()) && /antigravity-plugin/.test(s.text()), "preview lists planned Antigravity plugin install before asking");
+    } finally { proj.done(); }
   }
   {
-    const proj = scratch("interactive-gemini");
-    const home = mkdtempSync(join(tmpdir(), "struct-int-home-"));
+    const proj = scratch("interactive-agy-custom");
     try {
-      const s = scriptedIO([proj.dir, "3", "y"]);
+      // Customize: keep agents-md, skip antigravity-plugin (so no global side effect), keep the rest + final confirm.
+      const s = scriptedIO(["c", "y", "n", "y", "y", "y", "y"]);
       let code = 0;
-      await runInit(["--home", home], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
-      check(code === 0 && existsSync(join(proj.dir, "AGENTS.md")) && existsSync(join(proj.dir, "GEMINI.md")) && existsSync(join(home, ".gemini/commands/ship.toml")), "selecting gemini and answering 'y' completes installation");
-    } finally { proj.done(); rmSync(home, { recursive: true, force: true }); }
-  }
-  {
-    const proj = scratch("interactive-custom");
-    const home = mkdtempSync(join(tmpdir(), "struct-int-home-"));
-    try {
-      // Customize: keep agents-md, gemini-runtime, gemini-hooks, gemini-agents; skip gemini-commands; keep the rest + final confirm.
-      const s = scriptedIO(["c", "y", "y", "y", "y", "n", "y", "y", "y", "y", "y"]);
-      let code = 0;
-      await runInit(["-d", proj.dir, "--target", "gemini", "--home", home], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
-      check(code === 0 && existsSync(join(home, ".gemini/agents/task-executor.md")) && !existsSync(join(home, ".gemini/commands/ship.toml")), "customize mode lets the user skip an individual step");
-    } finally { proj.done(); rmSync(home, { recursive: true, force: true }); }
+      await runInit(["-d", proj.dir, "--target", "antigravity"], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
+      check(code === 0 && existsSync(join(proj.dir, "AGENTS.md")) && !existsSync(join(proj.dir, "GEMINI.md")), "customize mode lets the user skip antigravity-plugin and writes AGENTS.md only");
+    } finally { proj.done(); }
   }
   {
     const proj = scratch("interactive-nontty");
     try {
       const s = scriptedIO([], { isTTY: false });
       let code = null;
-      await runInit(["-d", proj.dir, "--target", "gemini"], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
+      await runInit(["-d", proj.dir, "--target", "antigravity"], { prog: "test-init", registerPlugin: true, io: s.io, exit: (c) => { code = c; } });
       check(code === 1 && /Non-interactive environment/.test(s.errors.join("\n")) && !existsSync(join(proj.dir, "AGENTS.md")), "non-TTY without -y exits 1 and writes nothing");
     } finally { proj.done(); }
   }

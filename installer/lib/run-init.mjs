@@ -29,7 +29,7 @@ import { scaffoldStep } from "./steps/scaffold.mjs";
 import { TARGETS, TARGET_NAMES } from "./targets/index.mjs";
 import { claudeInstalled } from "./targets/claude/index.mjs";
 import { codexInstalled } from "./targets/codex/index.mjs";
-import { geminiInstalled } from "./targets/gemini/index.mjs";
+import { antigravityInstalled } from "./targets/antigravity/index.mjs";
 
 const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -42,7 +42,7 @@ const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * @returns {Promise<void>} Exits the process on any refusal, and with --check's verdict.
  */
 export async function runInit(argv, { prog, registerPlugin, io = null, exit = (code) => process.exit(code) }) {
-  const targets = registerPlugin ? TARGETS : { ...TARGETS, claude: claudeInstalled, codex: codexInstalled, gemini: geminiInstalled };
+  const targets = registerPlugin ? TARGETS : { ...TARGETS, claude: claudeInstalled, codex: codexInstalled, antigravity: antigravityInstalled };
   const log = io?.log ?? console.log;
   const errLog = io?.error ?? console.error;
   const usage = `Usage: ${prog} [options]
@@ -51,7 +51,7 @@ Options:
   -o, --override           Overwrite existing files in target
   -y, --yes                Run unattended (answer yes to all prompts)
       --target <name>      Where the plugin runs: ${TARGET_NAMES.join(" | ")} (default: claude; "both" runs the two)
-      --home <path>        Where per-user Codex or Gemini files go (default: your home directory)
+      --home <path>        Where per-user Codex files go (default: your home directory)
       --dry-run            Print what would change and write nothing
       --check              Report whether this directory is installed, write nothing
       --no-native-workflow Accepted and ignored (kept so existing scripts that pass it still run)
@@ -109,7 +109,7 @@ To register it for the whole team, run \`npx shapeup-sdlc init\` instead.`}`;
       const targetLabels = {
         claude: "claude — Claude Code plugin & project grant",
         codex: "codex  — Codex CLI / ChatGPT desktop (~/.codex + ~/.agents/skills)",
-        gemini: "gemini — Gemini CLI (~/.gemini + GEMINI.md + policy TOML)",
+        antigravity: "antigravity — Antigravity CLI (native `agy plugin install`)",
         both: "both   — claude + codex",
       };
       const choices = [...TARGET_NAMES, "both"].map((value) => ({ value, label: targetLabels[value] ?? value }));
