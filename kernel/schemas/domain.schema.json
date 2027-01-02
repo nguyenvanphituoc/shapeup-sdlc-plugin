@@ -397,6 +397,13 @@
             "pattern": "^REQ-[0-9]+$"
           },
           "description": "OPTIONAL  — REQ-ids this finding maps back to. The checkable back-link (LOCAL→SHARED) so an edge case maps to a business requirement by id instead of grepping ledger.md; `verify spec` only checks the id resolves in the registry."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HuntEvidence"
+          },
+          "description": "QA findings: mechanical evidence files written under `.shapeup/<slug>/qa/evidence/`, verified on disk by `verify hunt`."
         }
       }
     },
@@ -921,9 +928,48 @@
         }
       }
     },
-    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "design_source": {"description": "the files the look comes from, or `none: <what was looked for>`; asked for when the plan has Flows"}, "design_check": {"type": ["string", "null"], "description": "the project's command that refuses a raw colour, size or font; run with the round's checks"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}, "runs": {"type": "string", "enum": ["", "slice", "round"], "description": "`round` marks a slow check: `run checks` runs it once per round, and no slice attempt does. Empty is the slice's own check."}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
+    "HuntEvidence": {
+      "description": "One mechanical evidence artifact attached to a QA finding, written under `.shapeup/<slug>/qa/evidence/` and verified on disk by `verify hunt`.",
+      "x-tier": "EMBEDDED",
+      "type": "object",
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string", "description": "Path to the evidence file inside `.shapeup/<slug>/qa/evidence/`." },
+        "kind": { "type": "string", "enum": ["screenshot", "http-trace", "ui-tree", "db-diff", "cli-output", "device-log"] },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Integrity hash of the artifact on disk, recomputed by `verify hunt`." }
+      }
+    },
+    "SurfaceSpec": {
+      "description": "One execution surface row from `project-profile.md` (`## Surfaces`), pairing lifecycle commands, CLI driver, resource isolation and default evidence kind.",
+      "x-tier": "SHARED",
+      "type": "object",
+      "required": ["surface"],
+      "properties": {
+        "surface": { "type": "string", "enum": ["browser", "simulator", "emulator", "device", "container", "process"] },
+        "start": { "type": "string", "description": "Command to start or launch the deliverable on this surface." },
+        "ready": { "type": "string", "description": "Command that exits 0 once the started surface is ready." },
+        "stop": { "type": "string", "description": "Explicit teardown command (e.g. `docker compose down`) run on warm stop and run close." },
+        "driver": { "type": "string", "description": "CLI tool used to drive this surface (e.g. `npx playwright`, `maestro`, `curl`)." },
+        "isolation": { "type": "string", "enum": ["parallel", "shared", "exclusive"], "description": "`exclusive` marks single-session surfaces (simulator, emulator, physical device) that must never run concurrently." },
+        "evidence": { "type": "string", "enum": ["screenshot", "http-trace", "ui-tree", "db-diff", "cli-output", "device-log"] }
+      }
+    },
+    "SeedSpec": {
+      "description": "One data seed profile row from `project-profile.md` (`## Seeds`), supporting full initialization, fast reset and a baseline manifest.",
+      "x-tier": "SHARED",
+      "type": "object",
+      "required": ["profile", "command"],
+      "properties": {
+        "profile": { "type": "string", "description": "Seed profile name (e.g. `default`, `empty`, `cancelled-order`)." },
+        "command": { "type": "string", "description": "Idempotent command that initializes and seeds this state." },
+        "fast_command": { "type": "string", "description": "Optional fast reset/snapshot-restore command used when resetting dirty state between charters or checks." },
+        "manifest": { "type": "string", "description": "Optional path to a seed manifest file describing baseline accounts and records." },
+        "surfaces": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Plan": {"description": "The one planning artifact: five markdown tables under their headings. An absence is stated (`n/a: <reason>`), never left blank. `plan check` reads the cross-table rules a schema cannot express.", "x-tier": "SHARED", "x-location": "shapeup/<slug>/plan.md", "x-writer": "the loop's plan activity", "x-readers": "`plan check`", "type": "object", "required": ["requirements", "cases", "flows", "slices", "risks"], "properties": {"schema_version": {"type": "integer", "const": 1}, "feature": {"type": "string"}, "entry_point": {"type": "string"}, "design_source": {"description": "the files the look comes from, or `none: <what was looked for>`; asked for when the plan has Flows"}, "design_check": {"type": ["string", "null"], "description": "the project's command that refuses a raw colour, size or font; run with the round's checks"}, "requirements": {"type": "array", "items": {"type": "object", "required": ["req", "clause"], "properties": {"req": {"type": "string", "pattern": "^REQ-[\\w.-]+$"}, "clause": {"type": "string"}, "source": {"type": "string"}}}}, "cases": {"type": "array", "items": {"type": "object", "required": ["case", "req", "kind", "check"], "properties": {"case": {"type": "string"}, "req": {"type": "string"}, "kind": {"type": "string", "enum": ["happy", "boundary", "invalid", "state", "failure"]}, "given": {"type": "string"}, "expect": {"type": "string"}, "check": {"type": "string", "description": "a command that exits 0 when the case holds, or `n/a: <reason>`"}, "runs": {"type": "string", "enum": ["", "slice", "round"], "description": "`round` marks a slow check: `run checks` runs it once per round, and no slice attempt does. Empty is the slice's own check."}, "surface": {"type": "string", "description": "Optional execution surface name from `project-profile.md` (`## Surfaces`). Empty uses the default surface."}, "seed": {"type": "string", "description": "Optional seed profile name from `project-profile.md` (`## Seeds`), or `none`."}}}}, "flows": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "affordance": {"type": "string"}, "calls": {"type": "string"}, "slice": {"type": "string"}}}}, "slices": {"type": "array", "items": {"type": "object", "required": ["slice", "reqs", "files", "entry_call_site"], "properties": {"slice": {"type": "string"}, "reqs": {"type": "array", "items": {"type": "string"}}, "files": {"type": "array", "items": {"type": "string"}}, "depends_on": {"type": "array", "items": {"type": "string"}}, "entry_call_site": {"type": "string"}}}}, "risks": {"type": "array", "items": {"type": "object", "required": ["risk"], "properties": {"risk": {"type": "string"}, "answer": {"type": "string"}, "cut": {"type": "string"}}}}}},
     "ProjectProfile": {
-      "description": "The archetype + entry-point declaration the plan and the build probes depend on. The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, a markdown table carries the one array-of-objects field, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
+      "description": "The archetype + entry-point declaration the plan and the build probes depend on. The entry point is archetype-specific (main.js for a client-only game is not the seam for a web-service). SHARED — a declaration that must survive `rm -rf .shapeup/` + clone cannot live in the gitignored run-trace. ON-DISK FORMAT IS MARKDOWN: frontmatter carries the scalars and [a, b] lists, optional markdown tables (`## Surfaces`, `## Seeds`) carry the structured arrays, and prose carries the rationale a reviewer reads. THIS SCHEMA DESCRIBES THE PARSED OBJECT — the wire form embedded in the WorkOrder envelope — not the file. `kernel/core/contract.mjs` is the only reader/writer of the file form; everything downstream of that parse sees exactly this shape.",
       "x-tier": "SHARED",
       "x-location": "shapeup/<slug>/project-profile.md",
       "x-writer": "the loop, at the intake gate (not the loop, which stays pipeline-blind)",
@@ -972,6 +1018,10 @@
         "setup_probe": { "type": "string", "description": "A command that exits 0 when the machine can run the checks (a browser the tests drive is installed, a database answers). `run setup` runs it once when the run opens; a failure refuses the run, so no builder finds out by waiting." },
         "serve_cmd": { "type": "string", "description": "A command that serves the app and stays running. `run warm` starts it once per round so the builder, the witness and the judge share one process." },
         "ready_probe": { "type": "string", "description": "A command that exits 0 once what serve_cmd started answers." },
+        "app_url": { "type": "string", "description": "OPTIONAL — address where the running app is served over HTTP (e.g. `http://localhost:3000`). Omitted when the deliverable is not served over HTTP." },
+        "out_of_bounds": { "type": "array", "items": { "type": "string" }, "description": "OPTIONAL — areas no worker may touch during verification or exploratory hunting (e.g. live payments, real email, production data)." },
+        "surfaces": { "type": "array", "items": { "$ref": "#/$defs/SurfaceSpec" }, "description": "OPTIONAL — markdown table under `## Surfaces` declaring each execution surface, its lifecycle commands, CLI driver, isolation mode and evidence kind." },
+        "seeds": { "type": "array", "items": { "$ref": "#/$defs/SeedSpec" }, "description": "OPTIONAL — markdown table under `## Seeds` declaring idempotent seed profiles, optional fast reset commands and baseline manifests." },
         "launch_probe": {
           "type": "string",
           "description": "OPTIONAL for most archetypes, EXPECTED for `mobile` — a command that installs the built artifact, starts it, asserts the first screen (ids, text, a screenshot diff) and fails on fatal runtime log patterns. Exists because nothing else in the loop launches the app: a blank first screen survived three EVAL rounds on a run whose every slice-check fixture was green. Run by the loop (build and launch) after run_cmd and build_probe; a mobile profile without one should be called out at GATE L0, so the 'on-device install unverified' risk has a named owner. Absent = no such step."
@@ -1120,6 +1170,11 @@
           ],
           "description": "qa-edge-hunter: the running app to hunt (one real request at Q0, not a ping). NULL for a deliverable that is not served over HTTP — a CLI, a library, a batch job — where Q0 drives the binary instead. It was a bare string, so the first genuinely non-UI run could not compile a QA order at all: the payload carries null, the order fails its own schema, and the hunt is skipped for a reason that looks nothing like 'this deliverable has no URL'."
         },
+        "serve_cmd": { "type": "string", "description": "qa-edge-hunter: command that serves or starts the app when it is not already warm." },
+        "ready_probe": { "type": "string", "description": "qa-edge-hunter: command that exits 0 once the served app answers." },
+        "surfaces": { "type": "array", "items": { "$ref": "#/$defs/SurfaceSpec" }, "description": "spec-evaluator, qa-edge-hunter: declared execution surfaces from `project-profile.md` (`## Surfaces`)." },
+        "seeds": { "type": "array", "items": { "$ref": "#/$defs/SeedSpec" }, "description": "spec-evaluator, qa-edge-hunter: declared seed profiles from `project-profile.md` (`## Seeds`), run via `run seed`." },
+        "out_of_bounds": { "type": "array", "items": { "type": "string" }, "description": "qa-edge-hunter: explicit out-of-bounds boundaries from `project-profile.md`." },
         "ledger": {
           "type": "string",
           "description": "task-executor, qa-edge-hunter: discovery ledger path (READ-ONLY context). For a builder it carries what earlier builds left for later ones."

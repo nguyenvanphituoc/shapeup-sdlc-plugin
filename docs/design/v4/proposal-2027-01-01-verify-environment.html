@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đề xuất môi trường kiểm chứng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column (max 76ch) for prose; figures and tables break out to a wider measure. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --ink: #16242b;
+  --muted: #5a6b73;
+  --line: #d3dade;
+  --accent: #0b6e78;        /* what the proposal adds */
+  --accent-soft: #dcefef;
+  --gap: #b3402a;           /* what is missing today */
+  --gap-soft: #f7e3dd;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10181c; --surface: #18232a; --ink: #e4ecef; --muted: #94a6ae; --line: #2c3b43;
+    --accent: #4cc3cc; --accent-soft: #123a40; --gap: #f08a72; --gap-soft: #45221a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10181c; --surface: #18232a; --ink: #e4ecef; --muted: #94a6ae; --line: #2c3b43;
+  --accent: #4cc3cc; --accent-soft: #123a40; --gap: #f08a72; --gap-soft: #45221a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.65 var(--font-body); }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 96px; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.prose { max-width: 76ch; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: clamp(28px, 4.6vw, 40px); line-height: 1.15; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 23px; line-height: 1.25; font-weight: 700; margin: 0; text-wrap: balance; }
+h3 { font-size: 16.5px; font-weight: 600; margin: 0; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+code { font: 400 0.86em var(--font-mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { margin: 0; font: 400 13px/1.6 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.kicker { font: 600 12.5px var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+.lede { font-size: 18px; max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 14px; }
+.verdict { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; }
+.tag { display: inline-block; font: 600 11.5px var(--font-mono); padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.tag.new { background: var(--accent-soft); color: var(--accent); }
+.tag.gap { background: var(--gap-soft); color: var(--gap); }
+.tag.keep { border: 1px solid var(--line); color: var(--muted); }
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+figure .scroll { padding: 14px; }
+figure svg { display: block; width: 100%; min-width: 820px; height: auto; color: var(--ink); font-family: var(--font-body); }
+figcaption { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.s-line { stroke: currentColor; stroke-width: 1.4; fill: none; }
+.s-faint { stroke: var(--line); stroke-width: 1; fill: none; }
+.s-box { fill: var(--surface); stroke: currentColor; stroke-width: 1.2; }
+.s-new { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.s-gap { fill: var(--gap-soft); stroke: var(--gap); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.s-bar { fill: var(--muted); }
+.s-bar-new { fill: var(--accent); }
+.s-arrow-new { stroke: var(--accent); stroke-width: 1.8; fill: none; }
+.s-arrow-gap { stroke: var(--gap); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+.t { fill: currentColor; font-size: 12.5px; }
+.t-b { fill: currentColor; font-size: 12.5px; font-weight: 600; }
+.t-m { fill: var(--muted); font-size: 11.5px; }
+.t-new { fill: var(--accent); font-size: 12px; font-weight: 600; }
+.t-gap { fill: var(--gap); font-size: 12px; font-weight: 600; }
+.t-mono { font-family: var(--font-mono); font-size: 11.5px; fill: currentColor; }
+.t-mono-new { font-family: var(--font-mono); font-size: 11.5px; fill: var(--accent); font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.cols > * { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; grid-template-columns: 64px 1fr; gap: 6px 18px; }
+.stage .n { font: 600 26px var(--font-mono); color: var(--accent); line-height: 1.1; }
+.stage .body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stage dl { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; font-size: 14.5px; }
+.stage dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
+.stage dd { margin: 0; min-width: 0; }
+.stages { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 560px) {
+  .stage { grid-template-columns: 1fr; }
+  .stage dl { grid-template-columns: 1fr; }
+  main { padding: 28px 16px 72px; gap: 44px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:flex;flex-direction:column;gap:16px">
+  <span class="kicker">Proposal · shapeup-sdlc · chờ duyệt</span>
+  <h1>Ghim môi trường kiểm chứng: chạy ở đâu, seed thế nào, bằng chứng nằm đâu</h1>
+  <p class="lede">QA Edge Hunt và bước Plan hiện không nói use case chạy trên bề mặt nào, dữ liệu bắt đầu từ đâu, và một finding được chứng minh bằng gì. Đề xuất này vá ba lỗi kernel, thêm năm field vào <code>project-profile.md</code>, một cột vào <code>plan.md</code>, và bắt mỗi finding của hunt phải có file bằng chứng.</p>
+  <div class="meta">
+    <span>Repo: proj-harness-plugin, v8.7.0</span>
+    <span>Ngày: 2027-01-01</span>
+    <span>Nguồn: đọc code và skill; chưa chạy run thật</span>
+  </div>
+</header>
+
+<section>
+  <div class="verdict">
+    <h3>Khuyến nghị</h3>
+    <ul>
+      <li><strong>Không thêm file <code>verify-usecase</code> ở intake.</strong> Use case sinh ra ở bước Plan; một file viết trước đó sẽ trùng với bảng Cases và lệch dần.</li>
+      <li><strong>Intake ghim môi trường</strong> trong <code>project-profile.md</code>, file đã có schema, một người viết, và kernel đã đọc để điền order.</li>
+      <li><strong>Plan ghim bề mặt của từng case</strong> bằng một cột <code>on</code>.</li>
+      <li><strong>Hunt nhận môi trường qua order</strong>, app được giữ sống tới hết hunt, và kernel từ chối finding không có file bằng chứng.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <span class="kicker">1 · Hiện trạng</span>
+  <h2>Bốn câu hỏi, và chỗ harness đang bỏ trống</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Câu hỏi</th><th>Hôm nay được trả lời ở</th><th>Lỗ hổng</th></tr></thead>
+    <tbody>
+      <tr><td>Use case chạy thế nào</td><td>Mỗi dòng Cases có <code>given</code>, <code>expect</code>, <code>check</code> (lệnh exit 0) và <code>runs: round</code> cho check chậm</td><td>Đủ cho evaluator. Hunt không có use case, chỉ có charter tự nghĩ ra, và không biết phải lái app bằng gì</td></tr>
+      <tr><td>Seed dữ liệu</td><td><span class="tag gap">không có</span></td><td>Hunter bị yêu cầu diff với trạng thái seed của instance mới, nhưng không field nào cho lệnh seed hay reset</td></tr>
+      <tr><td>Máy ảo, máy thật, browser, docker</td><td><code>archetype</code> (5 giá trị) và những gì ẩn trong các lệnh probe</td><td>Không field nào nói bề mặt. Evaluator được chỉ Playwright CLI; hunter không được chỉ driver nào</td></tr>
+      <tr><td>Chốt evidence</td><td>Evaluator: file evidence, sha256 của slice check, kernel từ chối pass khi picture chưa mở</td><td>Finding của hunt chỉ có <code>repro</code> dạng chữ. Kernel chỉ kiểm dòng <code>charters: N</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Năm lỗi cụ thể</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Lỗi</th><th>Ở đâu</th><th>Hệ quả</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td><code>app_url</code> là field mồ côi</td><td><code>kernel/shapeup/draft.mjs:99</code> đọc từ profile; schema <code>ProjectProfile</code> và bảng field ở intake không nhắc tới</td><td>Trong run thật, hunt nhận <code>app_url: null</code> trừ khi tech lead thêm tay</td></tr>
+      <tr><td>D2</td><td>App bị tắt trước khi hunt</td><td><code>resources/build/launch.md:12</code> bảo <code>run warm --stop</code> sau evaluation; hunt chạy sau verdict</td><td>Order hunt không mang <code>serve_cmd</code>, chỉ mang <code>launch_cmd</code> lấy từ <code>launch_probe</code></td></tr>
+      <tr><td>D3</td><td>Hunt rỗng vẫn tính là đã trả</td><td><code>kernel/shapeup/gates.mjs:99</code>: không <code>launch_cmd</code> và không <code>app_url</code> thì trả <code>null</code></td><td>Web-service chỉ có <code>serve_cmd</code> có thể ship với hunt 0 charter</td></tr>
+      <tr><td>D4</td><td>Hunt làm bẩn dữ liệu dùng chung</td><td>Các lens concurrency, cross-journey, residue tạo và xóa dữ liệu; không có bước reset</td><td>Repro không có điểm xuất phát xác định; vùng cấm do hunter tự quyết</td></tr>
+      <tr><td>D5</td><td><code>usual: ["skip"]</code> ở gate QA Edge Hunt</td><td><code>kernel/shapeup/blueprint.json:45</code>, trong khi <code>auto.mjs</code> luôn trả <code>run</code></td><td>Cột "changed" của report đánh dấu sai khi gate agent trả <code>run</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="kicker">2 · Cơ chế</span>
+  <h2>Trong một run: app sống tới đâu, seed chạy lúc nào</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 340" role="img" aria-label="Dòng thời gian một run. Hôm nay app chỉ sống từ launch tới evaluate và không có seed. Theo đề xuất app sống tới hết hunt, seed chạy ở intake, round checks, launch và trước mỗi charter của hunt.">
+      <g>
+        <rect class="s-box" x="114" y="14" width="84" height="28" rx="5"/><text class="t-b" x="156" y="33" text-anchor="middle">Intake</text>
+        <rect class="s-box" x="206" y="14" width="84" height="28" rx="5"/><text class="t-b" x="248" y="33" text-anchor="middle">Plan</text>
+        <rect class="s-box" x="298" y="14" width="84" height="28" rx="5"/><text class="t-b" x="340" y="33" text-anchor="middle">Build</text>
+        <rect class="s-box" x="390" y="14" width="84" height="28" rx="5"/><text class="t-b" x="432" y="33" text-anchor="middle">Round checks</text>
+        <rect class="s-box" x="482" y="14" width="84" height="28" rx="5"/><text class="t-b" x="524" y="33" text-anchor="middle">Launch</text>
+        <rect class="s-box" x="574" y="14" width="84" height="28" rx="5"/><text class="t-b" x="616" y="33" text-anchor="middle">Evaluate</text>
+        <rect class="s-box" x="666" y="14" width="84" height="28" rx="5"/><text class="t-b" x="708" y="33" text-anchor="middle">Verdict</text>
+        <rect class="s-box" x="758" y="14" width="84" height="28" rx="5"/><text class="t-b" x="800" y="33" text-anchor="middle">Hunt</text>
+        <rect class="s-box" x="850" y="14" width="84" height="28" rx="5"/><text class="t-b" x="892" y="33" text-anchor="middle">Census</text>
+      </g>
+      <g>
+        <line class="s-faint" x1="156" y1="42" x2="156" y2="320"/><line class="s-faint" x1="248" y1="42" x2="248" y2="320"/>
+        <line class="s-faint" x1="340" y1="42" x2="340" y2="320"/><line class="s-faint" x1="432" y1="42" x2="432" y2="320"/>
+        <line class="s-faint" x1="524" y1="42" x2="524" y2="320"/><line class="s-faint" x1="616" y1="42" x2="616" y2="320"/>
+        <line class="s-faint" x1="708" y1="42" x2="708" y2="320"/><line class="s-faint" x1="800" y1="42" x2="800" y2="320"/>
+        <line class="s-faint" x1="892" y1="42" x2="892" y2="320"/>
+      </g>
+
+      <text class="t-gap" x="10" y="74">HÔM NAY</text>
+      <text class="t" x="10" y="100">App sống</text>
+      <rect class="s-bar" x="482" y="90" width="176" height="14" rx="3"/>
+      <text class="t-m" x="662" y="101">stop</text>
+      <rect class="s-gap" x="758" y="84" width="176" height="26" rx="5"/>
+      <text class="t-gap" x="846" y="101" text-anchor="middle">không app, không URL</text>
+      <text class="t" x="10" y="136">Seed</text>
+      <line class="s-arrow-gap" x1="114" y1="132" x2="934" y2="132"/>
+      <text class="t-gap" x="524" y="126" text-anchor="middle">không có lệnh nào</text>
+
+      <line class="s-line" x1="10" y1="162" x2="950" y2="162" stroke-opacity="0.35"/>
+
+      <text class="t-new" x="10" y="190">ĐỀ XUẤT</text>
+      <text class="t" x="10" y="218">App sống</text>
+      <rect class="s-bar-new" x="482" y="208" width="360" height="14" rx="3"/>
+      <text class="t-new" x="850" y="219">stop khi qua hunt</text>
+      <text class="t" x="10" y="256">Seed</text>
+      <circle class="s-bar-new" cx="156" cy="252" r="6"/><text class="t-m" x="156" y="276" text-anchor="middle">thử một lần</text>
+      <circle class="s-bar-new" cx="432" cy="252" r="6"/><text class="t-m" x="432" y="276" text-anchor="middle">trước check chậm</text>
+      <circle class="s-bar-new" cx="524" cy="252" r="6"/><text class="t-m" x="524" y="276" text-anchor="middle">trước khi chấm</text>
+      <circle class="s-bar-new" cx="788" cy="252" r="6"/><circle class="s-bar-new" cx="800" cy="252" r="6"/><circle class="s-bar-new" cx="812" cy="252" r="6"/>
+      <text class="t-m" x="800" y="276" text-anchor="middle">trước mỗi charter</text>
+      <text class="t" x="10" y="308">Evidence</text>
+      <text class="t-m" x="616" y="308" text-anchor="middle">picture + sha256</text>
+      <text class="t-new" x="800" y="308" text-anchor="middle">file cho mỗi finding</text>
+    </svg>
+    </div>
+    <figcaption>Hình 1. Hôm nay app bị tắt sau evaluation và không lệnh seed nào tồn tại, nên hunt tới nơi thì không còn gì để săn. Theo đề xuất app sống tới hết hunt và seed chạy ở bốn điểm. Khi verdict là loop, app vẫn bị tắt như hiện nay để vòng sau dựng lại code mới.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="kicker">3 · Phương án</span>
+  <h2>Ba cách đặt thông tin này, và vì sao chọn B</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Phương án</th><th>Viết lúc nào</th><th>Được gì</th><th>Mất gì</th></tr></thead>
+    <tbody>
+      <tr><td>A. File <code>verify-usecase</code> ở intake</td><td>Trước khi có plan</td><td>Một chỗ để người đọc mở</td><td>Chưa có use case để viết. Khi plan ra đời, hai file cùng mô tả một case. Thêm một artifact cần writer, schema, bước blueprint và luật <code>plan check</code></td></tr>
+      <tr><td>B. Mở rộng profile và plan <span class="tag new">chọn</span></td><td>Môi trường ở intake, bề mặt từng case ở plan</td><td>Mỗi sự thật một chỗ. Kernel đã đọc cả hai file nên order tự mang theo. Project cũ không khai gì vẫn chạy như trước</td><td>Profile dài thêm năm dòng; parser chỉ nhận scalar và list phẳng nên không lồng block được</td></tr>
+      <tr><td>C. File <code>verification.md</code> ở bước plan</td><td>Cùng lúc với plan</td><td>Tách được ma trận lớn khi một feature chạy trên nhiều bề mặt</td><td>Vẫn là nguồn thứ hai cạnh bảng Cases. Chỉ đáng khi cột <code>on</code> không chứa nổi</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">Điều sẽ đổi khuyến nghị sang C: một feature phải chạy cùng một case trên ba bề mặt trở lên, mỗi bề mặt một cách seed riêng. Khi đó một cột không đủ và ma trận cần chỗ riêng.</p>
+</section>
+
+<section>
+  <span class="kicker">4 · Thiết kế</span>
+  <h2>Intake: năm field trong project-profile</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Field</th><th>Nghĩa</th><th>Kernel làm gì với nó</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>app_url</code></td><td>Địa chỉ app được phục vụ. Bỏ trống khi không phục vụ qua HTTP</td><td>Đã đọc sẵn; chỉ cần khai trong schema và bảng intake</td><td><span class="tag keep">hợp thức hóa</span></td></tr>
+      <tr><td><code>surface</code></td><td>Danh sách bề mặt: <code>browser</code>, <code>simulator</code>, <code>emulator</code>, <code>device</code>, <code>container</code>, <code>process</code>. Cái đầu là mặc định</td><td>Enum; sai chính tả thì fail. Đưa vào order evaluate và hunt</td><td><span class="tag new">mới</span></td></tr>
+      <tr><td><code>driver</code></td><td>Công cụ dòng lệnh lái bề mặt đó</td><td>Đưa vào order. <code>setup_probe</code> chứng minh nó có trên máy</td><td><span class="tag new">mới</span></td></tr>
+      <tr><td><code>seed_cmd</code></td><td>Đưa dữ liệu về trạng thái xuất phát. Chạy lại là reset</td><td><code>run setup</code> chạy thử một lần, hỏng thì từ chối run. Chạy lại ở các điểm trong Hình 1</td><td><span class="tag new">mới</span></td></tr>
+      <tr><td><code>out_of_bounds</code></td><td>Những thứ không worker nào được đụng: thanh toán thật, mail thật, dữ liệu production</td><td>Đưa vào order hunt; hunter không tự quyết nữa</td><td><span class="tag new">mới</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">Mọi field đều tùy chọn và vắng mặt nghĩa là không hứa gì, giống <code>setup_probe</code> hiện nay. Field nào pitch, dòng lệnh và settings không cho thì intake nêu thành câu hỏi, theo luật sẵn có ở mục Collect.</p>
+
+  <div class="cols">
+    <div><h3>Web, chạy trong docker</h3>
+<pre><code>archetype: web-service
+serve_cmd: docker compose up
+ready_probe: curl -sf localhost:3000/health
+app_url: http://localhost:3000
+surface: [browser, container]
+driver: npx playwright
+seed_cmd: npm run db:reset
+out_of_bounds: [stripe live, smtp]</code></pre></div>
+    <div><h3>Mobile, máy ảo</h3>
+<pre><code>archetype: mobile
+launch_probe: ./scripts/launch.sh
+surface: [simulator]
+driver: maestro
+seed_cmd: ./scripts/reset-app.sh
+setup_probe: ./scripts/doctor.sh
+out_of_bounds: [push thật]</code></pre></div>
+    <div><h3>CLI hoặc thư viện</h3>
+<pre><code>archetype: library
+run_cmd: npm run build
+surface: [process]
+seed_cmd: rm -rf .tmp/fixtures
+  &amp;&amp; cp -r test/seed .tmp/fixtures</code></pre>
+    <p style="font-size:14px;color:var(--muted)">Ví dụ minh họa; lệnh thật là của từng project.</p></div>
+  </div>
+
+  <h3>Bề mặt nào, ai dựng, bằng chứng trông thế nào</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Bề mặt</th><th>Ai đưa nó lên</th><th>Lái bằng</th><th>Bằng chứng ghi ra đĩa</th></tr></thead>
+    <tbody>
+      <tr><td>browser</td><td><code>serve_cmd</code> và <code>ready_probe</code></td><td>CLI của trình duyệt tự động</td><td>snapshot cây accessibility, ảnh màn hình, log console và network</td></tr>
+      <tr><td>simulator, emulator</td><td><code>launch_probe</code></td><td>công cụ của nền tảng, đường dẫn đầy đủ</td><td>ảnh màn hình, dump cây UI, log thiết bị</td></tr>
+      <tr><td>device (máy thật)</td><td>Người cắm máy; <code>setup_probe</code> chứng minh nó có mặt</td><td>như simulator</td><td>như simulator</td></tr>
+      <tr><td>container</td><td><code>serve_cmd</code> là lệnh compose</td><td>request HTTP, lệnh chạy trong container</td><td>thân response, log container</td></tr>
+      <tr><td>process</td><td>Không cần dựng</td><td>gọi thẳng entry point</td><td>stdout, mã thoát, file đầu ra</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">Harness không dựng máy ảo. Một VM chỉ là nơi cả run ngồi. Máy thật là điểm yếu nhất của run không người trông: thiếu máy thì <code>setup_probe</code> từ chối run ngay ở intake, thay vì một worker phát hiện giữa chừng.</p>
+</section>
+
+<section>
+  <h2>Plan: một cột <code>on</code>, một luật về dữ liệu</h2>
+  <div class="prose">
+    <ul>
+      <li><strong>Cột <code>on</code> trong bảng Cases.</strong> Trống nghĩa là bề mặt mặc định của profile. <code>plan check</code> từ chối giá trị không có trong <code>surface</code>.</li>
+      <li><strong><code>given</code> nói dữ liệu xuất phát.</strong> Case cần dữ liệu thì ghi nó bắt đầu từ trạng thái seed, cộng những gì nó tự tạo. Check không được dựa vào dữ liệu case khác để lại.</li>
+      <li><strong>Cột <code>picture</code> giữ nguyên.</strong> Bằng chứng của evaluator đã có kernel giữ; chỗ yếu là hunt.</li>
+    </ul>
+  </div>
+<pre><code>| case    | req   | kind  | given                       | expect        | check             | runs  | on        |
+| REQ-2.1 | REQ-2 | happy | seed + giỏ có 1 món "SKU-7" | đơn được tạo  | npm run e2e:order | round | browser   |
+| REQ-2.4 | REQ-2 | state | seed + đơn đã hủy           | không tạo lại | npm run api:order |       | container |</code></pre>
+</section>
+
+<section>
+  <h2>Hunt: order mang môi trường, finding mang file</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 380" role="img" aria-label="Luồng dữ liệu: các field của profile và cột on của plan đi qua order draft của kernel vào order evaluate và order hunt. Hunter ghi file bằng chứng vào qa/evidence và kernel từ chối finding thiếu file.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        <marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker>
+      </defs>
+      <rect class="s-box" x="16" y="20" width="200" height="236" rx="6"/>
+      <text class="t-b" x="30" y="44">project-profile.md</text>
+      <text class="t-mono" x="30" y="70">run_cmd</text>
+      <text class="t-mono" x="30" y="90">launch_probe</text>
+      <text class="t-mono" x="30" y="110">serve_cmd · ready_probe</text>
+      <text class="t-mono" x="30" y="130">setup_probe</text>
+      <line class="s-faint" x1="30" y1="144" x2="202" y2="144"/>
+      <text class="t-mono-new" x="30" y="166">app_url</text>
+      <text class="t-mono-new" x="30" y="186">surface</text>
+      <text class="t-mono-new" x="30" y="206">driver</text>
+      <text class="t-mono-new" x="30" y="226">seed_cmd</text>
+      <text class="t-mono-new" x="30" y="246">out_of_bounds</text>
+
+      <rect class="s-box" x="16" y="286" width="200" height="50" rx="6"/>
+      <text class="t-b" x="30" y="308">plan.md</text>
+      <text class="t-mono-new" x="30" y="326">Cases · cột on</text>
+
+      <rect class="s-box" x="276" y="130" width="130" height="60" rx="6"/>
+      <text class="t-b" x="341" y="156" text-anchor="middle">Kernel</text>
+      <text class="t-m" x="341" y="174" text-anchor="middle">order draft</text>
+      <line class="s-line" x1="216" y1="150" x2="274" y2="158" marker-end="url(#ah)"/>
+      <line class="s-line" x1="216" y1="310" x2="300" y2="194" marker-end="url(#ah)"/>
+      <text class="t-m" x="222" y="140">đọc</text>
+
+      <rect class="s-box" x="466" y="30" width="180" height="84" rx="6"/>
+      <text class="t-b" x="480" y="54">Order evaluate</text>
+      <text class="t-mono" x="480" y="76">run_cmd · launch_cmd</text>
+      <text class="t-mono-new" x="480" y="96">surface · driver · seed_cmd</text>
+
+      <rect class="s-new" x="466" y="196" width="180" height="104" rx="6"/>
+      <text class="t-b" x="480" y="220">Order hunt</text>
+      <text class="t-mono" x="480" y="242">launch_cmd · eval_report</text>
+      <text class="t-mono-new" x="480" y="262">app_url · surface · driver</text>
+      <text class="t-mono-new" x="480" y="282">seed_cmd · out_of_bounds</text>
+
+      <line class="s-line" x1="406" y1="146" x2="464" y2="84" marker-end="url(#ah)"/>
+      <line class="s-arrow-new" x1="406" y1="174" x2="464" y2="236" marker-end="url(#ahn)"/>
+      <text class="t-m" x="414" y="104">điền</text>
+
+      <rect class="s-box" x="700" y="44" width="104" height="56" rx="6"/>
+      <text class="t-b" x="752" y="68" text-anchor="middle">Evaluator</text>
+      <text class="t-m" x="752" y="86" text-anchor="middle">chấm case</text>
+      <rect class="s-box" x="700" y="220" width="104" height="56" rx="6"/>
+      <text class="t-b" x="752" y="244" text-anchor="middle">Hunter</text>
+      <text class="t-m" x="752" y="262" text-anchor="middle">săn charter</text>
+      <line class="s-line" x1="646" y1="72" x2="698" y2="72" marker-end="url(#ah)"/>
+      <line class="s-arrow-new" x1="646" y1="248" x2="698" y2="248" marker-end="url(#ahn)"/>
+
+      <rect class="s-box" x="836" y="44" width="112" height="56" rx="6"/>
+      <text class="t-mono" x="892" y="68" text-anchor="middle">evaluation/</text>
+      <text class="t-m" x="892" y="86" text-anchor="middle">đã có</text>
+      <rect class="s-new" x="836" y="220" width="112" height="56" rx="6"/>
+      <text class="t-mono-new" x="892" y="244" text-anchor="middle">qa/evidence/</text>
+      <text class="t-m" x="892" y="262" text-anchor="middle">mỗi finding ≥ 1 file</text>
+      <line class="s-line" x1="804" y1="72" x2="834" y2="72" marker-end="url(#ah)"/>
+      <line class="s-arrow-new" x1="804" y1="248" x2="834" y2="248" marker-end="url(#ahn)"/>
+      <text class="t-new" x="820" y="212" text-anchor="middle">ghi</text>
+
+      <rect class="s-new" x="700" y="320" width="248" height="44" rx="6"/>
+      <text class="t-b" x="824" y="340" text-anchor="middle">Kernel nhận kết quả</text>
+      <text class="t-m" x="824" y="356" text-anchor="middle">finding thiếu file trên đĩa: trả lại</text>
+      <line class="s-arrow-new" x1="892" y1="276" x2="892" y2="318" marker-end="url(#ahn)"/>
+      <text class="t-new" x="900" y="302">kiểm</text>
+    </svg>
+    </div>
+    <figcaption>Hình 2. Phần tô màu là thứ đề xuất thêm. Order hunt hôm nay chỉ có <code>launch_cmd</code> và <code>eval_report</code>; sau thay đổi nó mang đủ nơi chạy, cách lái, cách seed và vùng cấm, còn kernel có một file để kiểm thay vì tin lời kể.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 250" role="img" aria-label="Luồng một cuộc hunt theo đề xuất: reach, seed, charter, repro từ trạng thái seed, chụp bằng chứng, ghi finding, rồi quay lại charter kế tiếp. Không reach được thì trả failed; không repro được thì chỉ là ghi chú.">
+      <defs>
+        <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        <marker id="ah3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--gap)"/></marker>
+      </defs>
+      <rect class="s-box" x="16" y="70" width="130" height="50" rx="6"/><text class="t-b" x="81" y="92" text-anchor="middle">Reach</text><text class="t-m" x="81" y="109" text-anchor="middle">một request thật</text>
+      <rect class="s-new" x="174" y="70" width="130" height="50" rx="6"/><text class="t-b" x="239" y="92" text-anchor="middle">Seed</text><text class="t-m" x="239" y="109" text-anchor="middle">seed_cmd exit 0</text>
+      <rect class="s-box" x="332" y="70" width="130" height="50" rx="6"/><text class="t-b" x="397" y="92" text-anchor="middle">Charter</text><text class="t-m" x="397" y="109" text-anchor="middle">lens × requirement</text>
+      <rect class="s-new" x="490" y="70" width="130" height="50" rx="6"/><text class="t-b" x="555" y="92" text-anchor="middle">Repro</text><text class="t-m" x="555" y="109" text-anchor="middle">lại từ trạng thái seed</text>
+      <rect class="s-new" x="648" y="70" width="130" height="50" rx="6"/><text class="t-b" x="713" y="92" text-anchor="middle">Chụp bằng chứng</text><text class="t-m" x="713" y="109" text-anchor="middle">file vào qa/evidence/</text>
+      <rect class="s-box" x="806" y="70" width="138" height="50" rx="6"/><text class="t-b" x="875" y="92" text-anchor="middle">Ghi finding</text><text class="t-m" x="875" y="109" text-anchor="middle">repro + evidence</text>
+
+      <line class="s-line" x1="146" y1="95" x2="172" y2="95" marker-end="url(#ah3)"/>
+      <line class="s-line" x1="304" y1="95" x2="330" y2="95" marker-end="url(#ah3)"/>
+      <line class="s-line" x1="462" y1="95" x2="488" y2="95" marker-end="url(#ah3)"/>
+      <line class="s-line" x1="620" y1="95" x2="646" y2="95" marker-end="url(#ah3)"/>
+      <line class="s-line" x1="778" y1="95" x2="804" y2="95" marker-end="url(#ah3)"/>
+
+      <path class="s-line" d="M875 70 V30 H239 V68" marker-end="url(#ah3)"/>
+      <text class="t-m" x="557" y="22" text-anchor="middle">charter kế tiếp: seed lại trước</text>
+
+      <rect class="s-gap" x="16" y="180" width="180" height="46" rx="6"/><text class="t-gap" x="106" y="200" text-anchor="middle">status: failed</text><text class="t-m" x="106" y="216" text-anchor="middle">không bao giờ là done</text>
+      <line class="s-arrow-gap" x1="81" y1="120" x2="81" y2="178" marker-end="url(#ah3g)"/>
+      <text class="t-m" x="90" y="152">không reach được</text>
+
+      <rect class="s-gap" x="465" y="180" width="180" height="46" rx="6"/><text class="t-gap" x="555" y="200" text-anchor="middle">ghi chú chưa xác nhận</text><text class="t-m" x="555" y="216" text-anchor="middle">không phải finding</text>
+      <line class="s-arrow-gap" x1="555" y1="120" x2="555" y2="178" marker-end="url(#ah3g)"/>
+      <text class="t-m" x="564" y="152">không lặp lại được</text>
+    </svg>
+    </div>
+    <figcaption>Hình 3. Ba ô tô màu là bước mới. Repro sạch nay có nghĩa xác định: lặp lại được từ trạng thái seed. Hunt không tới được app phải nói thẳng là failed.</figcaption>
+  </figure>
+
+  <h3>Kernel từ chối gì, khi nào</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Luật</th><th>Kiểm ở</th><th>Hôm nay</th></tr></thead>
+    <tbody>
+      <tr><td><code>seed_cmd</code> có khai mà exit khác 0</td><td><code>run setup</code>, lúc mở run</td><td><span class="tag gap">không có</span></td></tr>
+      <tr><td>Case có <code>on</code> ngoài <code>surface</code> của profile</td><td><code>plan check</code></td><td><span class="tag gap">không có</span></td></tr>
+      <tr><td>Hunt trả <code>done</code> với 0 charter, bất kể order mang gì</td><td>nhận kết quả, và Ship Sign-off</td><td>chỉ khi order có <code>launch_cmd</code> hoặc <code>app_url</code></td></tr>
+      <tr><td>Finding của hunt không có <code>evidence</code>, hoặc file không có trên đĩa</td><td>nhận kết quả</td><td><span class="tag gap">không có</span></td></tr>
+      <tr><td><code>fix-findings</code> trên finding thiếu file bằng chứng</td><td>Cut-List Review</td><td>chỉ cần <code>repro</code> và requirement</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">Mọi luật trên chỉ từ chối khi trạng thái xấu được chứng minh từ file. Project không khai field mới thì không bị luật về seed và bề mặt chạm tới.</p>
+</section>
+
+<section>
+  <span class="kicker">5 · Kế hoạch</span>
+  <h2>Năm giai đoạn, mỗi cái ship được riêng</h2>
+  <p class="prose">Trước khi sửa dòng nào: chạy <code>npm test</code> và <code>npm run demo</code> để có baseline thật. Mỗi giai đoạn kết thúc bằng <code>npm test</code> xanh và <code>claude plugin validate . --strict</code>.</p>
+  <div class="stages">
+    <div class="stage"><div class="n">01</div><div class="body">
+      <h3>Vá ba lỗi kernel, chưa thêm khái niệm nào</h3>
+      <dl>
+        <dt>Làm</dt><dd>Khai <code>app_url</code> trong schema và bảng intake (D1). Giữ app sống qua hunt, tắt sau hunt hoặc khi verdict là loop (D2). Hunt <code>done</code> với 0 charter luôn bị từ chối (D3). Sửa <code>usual</code> thành <code>run</code> (D5).</dd>
+        <dt>File</dt><dd><code>kernel/schemas/domain.schema.json</code>, <code>kernel/shapeup/gates.mjs</code>, <code>kernel/shapeup/blueprint.json</code> rồi <code>npm run docs:workflow</code>, <code>resources/intake/open-run.md</code>, <code>resources/build/launch.md</code>, <code>resources/build/round.md</code>, <code>skills/qa-edge-hunter/SKILL.md</code></dd>
+        <dt>Test</dt><dd><code>06-gate</code>, <code>36-order-drafts</code>, <code>35-blueprint</code></dd>
+        <dt>Xong khi</dt><dd>Run mẫu web-service chỉ có <code>serve_cmd</code> và <code>app_url</code>: order hunt mang URL, và hunt 0 charter bị trả lại</dd>
+      </dl></div></div>
+    <div class="stage"><div class="n">02</div><div class="body">
+      <h3>Profile mang môi trường, kernel biết seed</h3>
+      <dl>
+        <dt>Làm</dt><dd>Thêm <code>surface</code>, <code>driver</code>, <code>seed_cmd</code>, <code>out_of_bounds</code>. <code>run setup</code> chạy thử seed. Thêm động từ <code>run seed</code>. Payload evaluate và hunt mang các field mới. Khối Intake in thêm một dòng môi trường.</dd>
+        <dt>File</dt><dd><code>domain.schema.json</code>, <code>work-order.schema.json</code>, <code>kernel/run.mjs</code>, <code>kernel/shapeup/draft.mjs</code>, <code>blueprint.json</code>, <code>open-run.md</code>, <code>resources/retro/from-scan.md</code>, <code>from-research.md</code></dd>
+        <dt>Test</dt><dd><code>13-core-profile</code>, <code>36-order-drafts</code>, <code>30-round-once</code>, <code>07-envelope</code></dd>
+        <dt>Xong khi</dt><dd>Profile có <code>seed_cmd</code> hỏng thì run bị từ chối ở intake; profile không khai gì chạy như cũ</dd>
+      </dl></div></div>
+    <div class="stage"><div class="n">03</div><div class="body">
+      <h3>Plan nói case chạy trên bề mặt nào</h3>
+      <dl>
+        <dt>Làm</dt><dd>Cột <code>on</code>, luật <code>plan check</code>, luật về dữ liệu trong <code>given</code>. Evaluator đọc bề mặt và driver từ order thay vì mặc định Playwright.</dd>
+        <dt>File</dt><dd><code>resources/plan/plan.md</code>, <code>templates/plan.tmpl.md</code>, <code>kernel/shapeup/plan.mjs</code>, <code>skills/spec-evaluator/SKILL.md</code>, <code>references/probing.md</code></dd>
+        <dt>Test</dt><dd><code>26-plan</code></dd>
+        <dt>Xong khi</dt><dd>Plan có <code>on: device</code> trên profile chỉ khai <code>browser</code> bị <code>plan check</code> nêu tên</dd>
+      </dl></div></div>
+    <div class="stage"><div class="n">04</div><div class="body">
+      <h3>Hunt có bằng chứng</h3>
+      <dl>
+        <dt>Làm</dt><dd>Viết lại Reach theo bề mặt. Thêm seed trước mỗi charter. <code>Discovery</code> thêm <code>evidence[]</code>. Kernel kiểm file trên đĩa khi nhận kết quả và ở Cut-List Review. Tách kỹ thuật theo lens ra file tham chiếu chia theo bề mặt, vì danh sách hiện chỉ viết cho trình duyệt.</dd>
+        <dt>File</dt><dd><code>skills/qa-edge-hunter/SKILL.md</code>, file tham chiếu mới trong skill đó, <code>domain.schema.json</code>, <code>work-result.schema.json</code>, <code>kernel/shapeup/gates.mjs</code>, <code>resources/ship/census.md</code></dd>
+        <dt>Test</dt><dd><code>06-gate</code>, <code>07-envelope</code>, <code>27-gate-evidence</code>, <code>11-skill-anatomy</code></dd>
+        <dt>Xong khi</dt><dd>Kết quả hunt có finding trỏ tới file không tồn tại bị trả lại một lần, kèm lý do</dd>
+      </dl></div></div>
+    <div class="stage"><div class="n">05</div><div class="body">
+      <h3>Tài liệu, audit, phát hành</h3>
+      <dl>
+        <dt>Làm</dt><dd>Cập nhật <code>docs/how-a-run-works.md</code>, glossary, vocabulary, CHANGELOG. Chạy skill <code>harness-maintenance-audit</code>. Nâng version ở cả <code>package.json</code> và <code>.claude-plugin/plugin.json</code>. <code>AGENTS.md</code> không đổi.</dd>
+        <dt>Sau đó</dt><dd>Một soak trên consumer thật để tìm lỗi. Soak không phải cổng phát hành, và nó dừng ở BUILD nên sẽ không chạm tới hunt: hunt cần một run lồng thật đi tới cuối.</dd>
+      </dl></div></div>
+  </div>
+</section>
+
+<section>
+  <span class="kicker">6 · Rủi ro và điều cần bạn quyết</span>
+  <h2>Chỗ có thể sai</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Rủi ro</th><th>Xử lý</th></tr></thead>
+    <tbody>
+      <tr><td><code>seed_cmd</code> trỏ nhầm database thật</td><td>Lệnh nằm trong file đã commit mà PO đọc được; intake in nó ra trong khối cấu hình; hook an toàn sẵn có vẫn chặn lệnh phá hủy</td></tr>
+      <tr><td>Hunter chỉ có Bash, không có công cụ trình duyệt riêng</td><td><code>driver</code> phải là công cụ dòng lệnh. Bề mặt không có driver dòng lệnh thì hunt trả <code>failed</code>, không đoán</td></tr>
+      <tr><td>Seed làm chậm mỗi round</td><td>Chỉ chạy ở bốn điểm của Hình 1, không chạy ở từng attempt của slice</td></tr>
+      <tr><td>Luật evidence làm rớt những finding thật mà khó chụp (race condition)</td><td>Finding đó thành ghi chú chưa xác nhận trong hunt report, vẫn được đọc ở census</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Bốn quyết định</h3>
+  <ol class="prose">
+    <li><strong>Một lệnh seed hay hai?</strong> Tôi đề xuất một <code>seed_cmd</code> chạy lại được. Tách <code>reset_cmd</code> chỉ đáng khi reset rẻ hơn seed nhiều.</li>
+    <li><strong>Evidence là luật cứng hay cảnh báo?</strong> Tôi đề xuất cứng, vì finding không file hôm nay không khác gì lời kể.</li>
+    <li><strong>Thứ tự.</strong> Giai đoạn 01 đứng riêng được và có giá trị ngay. Có thể ship nó trước như bản vá.</li>
+    <li><strong>Probe <code>[data]</code> của evaluator</strong> vẫn không có thông tin kết nối. Tôi để ngoài phạm vi: check của case đã là một lệnh, và probe tay vào storage hiếm khi cần.</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>

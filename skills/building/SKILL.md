@@ -42,8 +42,8 @@ on leaves a row in `<run>/course.jsonl`; when you leave the course, say why in t
 2. **Open** each: `K order open --slug <slug> --order "<its path>"`.
 3. **Spawn** the agent `shapeup-sdlc-plugin:<its worker>` with the prompt `--order "<its path>"` and the `model` that
    `run next` gave. Orders drafted together are built at once.
-4. **Read** `<run>/results/<stem>.json`, checked with `K verify envelope "<it>" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"`.
-   Absent or invalid, or a hunt that reached the app and ran no charter, it goes back once with the reason. A second time: `K order abandon --slug <slug>`, and the run cannot go on.
+4. **Read** `<run>/results/<stem>.json`, checked with `K verify envelope "<it>" "${CLAUDE_PLUGIN_ROOT}/kernel/schemas/work-result.schema.json"` (and `K verify hunt --slug <slug>` for a hunt).
+   Absent or invalid, or failing `verify hunt`, it goes back once with the reason. A second time: `K order abandon --slug <slug>`, and the run cannot go on.
 5. **Record**: append each discovery, deviation and assumption to `<run>/discovery/ledger.md`, one line each (`- <stem>: …`; a discovery keeps its marker, `+` or `~`), and the judge's
    verdict-ledger lines to `<run>/evaluation/.verdicts-<slug>.jsonl`. Nobody else writes these, and the next worker reads them.
 
@@ -55,6 +55,11 @@ lists go back to the builder once. Then, once, `K verify slice "<spec>plan.md" -
 even with green checks. Put the question to the gate agent. Where the answer is more work, change the slice's row in the
 plan, `K plan check`, and draft it again with `--slice S` and the answer in `payload.decisions`; where it stays as it is, write
 the answer to its `note` path.
+
+**`held`** names a judge or a hunter that asked instead of answering: `question` is what it asked. Where the cause was
+the session (a tool it was denied, a service that was down) and that has changed, `K order retry --slug <slug> --stem
+<stem>` hands it out again. Where the cause still holds, say the question, leave the run open and stop: a permission
+prompt is not a question for a gate. A question about the work goes to the gate.
 
 ## Rules
 

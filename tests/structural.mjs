@@ -58,6 +58,8 @@ const MODULES = [
   "39-antigravity-adapter.mjs",
   "40-antigravity-install.mjs",
   "41-interactive-init.mjs",
+  "42-verify-environment.mjs",
+  "43-held-dispatch.mjs",
 ];
 
 // The floor: a refactor that silently deletes checks must fail loudly rather than read green.

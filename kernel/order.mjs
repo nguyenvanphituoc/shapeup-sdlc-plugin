@@ -28,10 +28,10 @@
 // Exit 0 done · 1 refused (nothing to draft, the order is unreadable, or a `shipped` close with no sign-off) · 2 malformed
 // input. `open` also stamps the order's `compiled_at` with the current time.
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { runArgs } from "./core/argv.mjs";
-import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot } from "./shapeup/paths.mjs";
+import { insideRunTrace, gates as gatesPath, readRunId, shapeupTrace, sharedRoot, activeOrder, ordersDir, resultsDir, localRoot } from "./shapeup/paths.mjs";
 import { parsePlan, planProblems, hasSlices, sliceIds, sliceContract, sliceDeps, sliceStates } from "./shapeup/plan.mjs";
 import { planInputs, runTrials } from "./shapeup/state.mjs";
 import { validate, SCHEMAS_DIR } from "./verify/envelope.mjs";
@@ -42,13 +42,15 @@ import { writeFeedback } from "./shapeup/feedback.mjs";
 import { draft } from "./shapeup/draft.mjs";
 import { noteCourse, stepOfOrder } from "./shapeup/course.mjs";
 import { recordEffect } from "./shapeup/probation.mjs";
+import { warm } from "./run.mjs";
+import { facts, heldDispatch, retryDir, RETRY_LIMIT } from "./shapeup/blueprint.mjs";
 
 /** The endings a run may record. */
 export const CLOSE_STATUSES = ["shipped", "escalated", "aborted"];
 
 /** The typed argv contract (see `core/argv.mjs`). */
 export const ARGV_SPEC = {
-  usage: "harness.mjs order draft --slug <slug> [--step <id>] [--slice <id>] | order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>] | order abandon --slug <slug> [--cause <text>]",
+  usage: "harness.mjs order draft --slug <slug> [--step <id>] [--slice <id>] | order open --slug <slug> --order <path> | order close --slug <slug> --status <shipped|escalated|aborted> [--cause <text>] | order abandon --slug <slug> [--cause <text>] | order retry --slug <slug> --stem <evaluate-rN|hunt>",
   _: { arity: 0, max: 0, name: "(no positional operands)" },
   slug: { type: "str", required: true },
   order: { type: "path" },
@@ -56,6 +58,7 @@ export const ARGV_SPEC = {
   slice: { type: "str" },
   status: { type: "enum", values: CLOSE_STATUSES },
   cause: { type: "str" },
+  stem: { type: "str" },
   cwd: { type: "path" },
 };
 
@@ -143,8 +146,38 @@ export function shipSignOff(cwd, slug) {
   return found?.status === "ok" && found.decision === "ship" ? found : null;
 }
 
-/** Retire both pointers and record the ending. */
+/**
+ * Hand a judge's or a hunter's order out again after it came back with no answer — the session lacked a tool, and
+ * now has it. The order and the result move to the run's archive, never deleted, and `run next` then asks for the
+ * dispatch afresh. Refused for anything that graded, once the gate that reads it is answered, and past the limit.
+ *
+ * @returns {{ok:boolean, reason?:string, archived?:string, retries_left?:number}}
+ */
+export function retryOrder(cwd, slug, stem) {
+  const no = (reason) => ({ ok: false, reason });
+  const round = /^evaluate-r(\d+)$/.exec(stem ?? "")?.[1];
+  if (!round && stem !== "hunt") return no("only the judge's order (evaluate-rN) or the hunter's (hunt) is handed out again this way");
+  const f = facts(cwd, slug);
+  if (f.closed) return no("the run is closed");
+  if (round && f.gates.some((r) => r.gate === "L3" && (r.round ?? 1) === Number(round))) return no(`the Verdict gate of round ${round} is already answered`);
+  if (!round && f.last("H")) return no("the cut list is already reviewed");
+  const held = heldDispatch(f, stem);
+  if (!held) return no(`${stem} has no result that asks instead of answering`);
+  if (!held.retries_left) return no(`${stem} was already handed out again ${RETRY_LIMIT} times`);
+  const dir = retryDir(cwd, slug, readRunId(cwd, slug) ?? "run", stem, RETRY_LIMIT - held.retries_left + 1);
+  mkdirSync(dir, { recursive: true });
+  const order = join(ordersDir(cwd, slug), `${stem}.json`);
+  if (existsSync(order)) renameSync(order, join(dir, "order.json"));
+  renameSync(join(resultsDir(cwd, slug), `${stem}.json`), join(dir, "result.json"));
+  // The fence's pointer still names the order that has just been moved.
+  try { if (JSON.parse(readFileSync(activeOrder(cwd), "utf8")).order_path === order) rmSync(activeOrder(cwd), { force: true }); } catch { /* no pointer */ }
+  return { ok: true, archived: relative(localRoot(cwd, slug), dir), retries_left: held.retries_left - 1 };
+}
+
+/** Retire both pointers, tear down any warmed surface, and record the ending. */
 export const closeRun = (cwd, slug, status, cause, extra = {}) => {
+  // Always clean up background servers / containers started by `run warm` on every ending.
+  try { warm(cwd, slug, "stop"); } catch { /* best-effort teardown */ }
   // The cross-run index row is the kernel's, written from the run's own ledgers at the ending, on every ending —
   // the loop and the reflector never write the counts a lesson must clear.
   noteCourse(cwd, slug, "close", { escalate: status !== "shipped" });
@@ -199,6 +232,12 @@ export function cli(rawArgv) {
     console.log(JSON.stringify({ ok: true, slug: args.slug, abandoned }));
     process.exit(0);
   }
-  console.error("usage: harness.mjs order draft|open|close|abandon …");
+  if (action === "retry") {
+    const r = retryOrder(cwd, args.slug, args.stem);
+    if (!r.ok) { console.error(`✋ order retry: ${r.reason}`); process.exit(1); }
+    console.log(JSON.stringify({ ...r, slug: args.slug, stem: args.stem }));
+    process.exit(0);
+  }
+  console.error("usage: harness.mjs order draft|open|close|abandon|retry …");
   process.exit(2);
 }

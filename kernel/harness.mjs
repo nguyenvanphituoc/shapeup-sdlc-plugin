@@ -33,7 +33,7 @@
 //                                      (a host that cannot preload a skill gives no stronger evidence).
 //   kb       lint · migrate · select · evidence · apply · add · review · enforce · score   The rule table: one file per rule, refused when malformed, chosen by
 //                                      the kernel per order. A rule steers craft and never decides a gate.
-//   order    draft · open · close      Writes the order a step needs, arms and retires the write fence's pointer, and records how a
+//   order    draft · open · close · retry   Writes the order a step needs, arms and retires the write fence's pointer, and records how a
 //                                      run ended.
 //
 // EXIT CODES are the subcommand's own and are part of its contract: 0 success · 1 ran, answer is
@@ -54,7 +54,7 @@ import { isMain } from "./core/argv.mjs";
  */
 export const ROUTES = {
   verify: {
-    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
+    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs", hunt: "./verify/hunt.mjs", hash: "./verify/hash.mjs",
   },
   gate: "./gate.mjs",
   run: "./run.mjs",

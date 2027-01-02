@@ -5,10 +5,8 @@ be answered from it.
 
 ## Cheap checks
 
-The check is the part with value, so it must be cheap. Before the first order, `K run setup --slug <slug>` runs the profile's `setup_probe`
-once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd`, run `K run warm --slug <slug>`
-once per round (it returns when `ready_probe` exits 0) and `K run warm --stop --slug <slug>` after the evaluation; the executor, the slice check and the evaluator
-share that one app. An executor checks what it is changing with the narrowest command and leaves the slice check to the loop, which runs it once per attempt;
+The check is the part with value, so it must be cheap. Before the first order, `K run setup --slug <slug>` validates the profile and runs `setup_probe` and the default seed
+once: a failure is a refusal of the run, not something an executor finds out by waiting. When the profile has `serve_cmd` or `## Surfaces`, `K run checks` runs static `round_checks` first (stopping immediately if red), then warms the surface (`K run warm`) and seeds once per distinct seed group (`K run seed`) before running slow checks; keep the surface warm through evaluation and the hunt, stopping with `K run warm --stop --slug <slug>` after the hunt or on a failed round (closing the run also stops it). An executor checks what it is changing with the narrowest command and leaves the slice check to the loop, which runs it once per attempt;
 it never polls with `until … sleep`. The slice check runs a red command a second time: green on the rerun is `flaky` (it passes, and the ship report names it).
 
 **Every check has one place where it counts.** Run by the builder, the loop and the judge in turn, a check that builds an app

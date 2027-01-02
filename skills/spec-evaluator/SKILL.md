@@ -37,6 +37,7 @@ Invoked as `--order <path>`. Absent means unknown, never inferred.
 | `payload.scopes_without_t0[]` | Slices with no green slice check while others have one. The round is gradeable: every case such a slice owns is FAIL, located at the slice's row in the plan |
 | `payload.proofs[]` | The builders' results. Their `proofs[]` say how each quick check was seen to fail: claims you repeat a few of |
 | `payload.pictures[]` | Each case's picture: `there` on disk, `written` by this run. One not written this run is a committed reference unless its check writes it: say which |
+| `payload.surfaces[]`, `payload.seeds[]` | Declared execution surfaces (`surface`, `driver`, `isolation`) and seed profiles from the project profile. Use the surface's `driver` for `[ui]` probes and `node "<kernel>" run seed --slug <slug> --profile <name> --fast` when a case needs a specific seed; baseline entities sit in `.shapeup/<slug>/seed-manifest.json` |
 | `payload.browser` | `cli` (default) \| `mcp` \| `none` |
 | `substrate.own` | With your result, your whole write surface: `.shapeup/<slug>/evaluation/**` |
 
@@ -81,7 +82,7 @@ its recorded exit code and output are your evidence, cited as such. Any other ex
 read what the check asserts. A check weaker than its row (it opens the dialog; the row says pre-filled) is not evidence for the row.
 
 **VERDICT.** PASS only on evidence that directly confirms. One FAIL fails its dimension, and every dimension must
-pass: a strong one never lifts a weak one. Recompute each cited slice-check artifact's sha256 from disk — a hash from a
+pass: a strong one never lifts a weak one. Recompute each cited slice-check artifact's sha256 from disk, with `node "<kernel>" verify hash <path…>` — a hash from a
 ledger, a report or a message is a handed hash. A verdict without a slice-check citation is invalid.
 
 | Excuse | Reality |

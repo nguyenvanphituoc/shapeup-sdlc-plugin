@@ -127,11 +127,17 @@ export async function run(ctx) {
     "case-round-check": GOOD,
     "case-runs": RUNS("sometimes"),
     "slice-quick-check": RUNS("round"),
+    "case-surface": GOOD.replace("| check | shows | picture |\n|---|---|---|---|---|---|---|---|", "| check | surface | shows | picture |\n|---|---|---|---|---|---|---|---|---|").replace("| P1 | n/a: no display |", "| hologram | P1 | n/a: no display |"),
+    "case-seed": GOOD.replace("| check | shows | picture |\n|---|---|---|---|---|---|---|---|", "| check | seed | shows | picture |\n|---|---|---|---|---|---|---|---|---|").replace("| P1 | n/a: no display |", "| missing-seed | P1 | n/a: no display |"),
+    "case-exclusive-runs": GOOD.replace("| check | shows | picture |\n|---|---|---|---|---|---|---|---|", "| check | surface | shows | picture |\n|---|---|---|---|---|---|---|---|---|").replace("| P1 | n/a: no display |", "| simulator | P1 | n/a: no display |"),
     "tier": swap("# Plan", "# Plan for TASK-001"),
   };
   section("plan — each rule goes red on a plan broken that way");
+  const PROF = { surfaces: [{ surface: "browser", isolation: "shared" }, { surface: "simulator", isolation: "exclusive" }], seeds: [{ profile: "default", command: "true" }] };
   for (const [rule, md] of Object.entries(BROKEN)) {
-    const inputs = rule === "flow-affordance" ? { breadboard: "U1 and U2" } : rule === "case-round-check" ? { roundChecks: ["node --test a.test.mjs"] } : {};
+    const inputs = rule === "flow-affordance" ? { breadboard: "U1 and U2" }
+      : rule === "case-round-check" ? { roundChecks: ["node --test a.test.mjs"] }
+      : ["case-surface", "case-seed", "case-exclusive-runs"].includes(rule) ? { profile: PROF } : {};
     check(rules(md, inputs).includes(rule), `${rule} is reported`);
   }
   check(rules(RUNS("").replace("| 5 | node --test a.test.mjs | | |", "| 5 | node --test a.test.mjs | | | round |")).includes("case-runs"), "one command marked slow in one case and not in another is refused");

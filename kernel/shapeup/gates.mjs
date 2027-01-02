@@ -14,6 +14,8 @@ import { verifyCandidates } from "./learning.mjs";
 import { GATE_IDS, VALID_BY_GATE } from "./workflow.mjs";
 import { parsePlan, hasSlices, sliceStates } from "./plan.mjs";
 import { readJson, runTrials, runGates, lastVerdict, unopenedPictures } from "./state.mjs";
+import { verifyHunt, checkEvidenceEntry, hasStructuredProfile } from "./hunt.mjs";
+import { receipt as receiptPath } from "./paths.mjs";
 
 export { GATE_IDS, VALID_BY_GATE };
 
@@ -64,9 +66,10 @@ export function chartersRun(text) {
  * Derived from files, never from the census (the loop writes that itself). A hunt is owed when the
  * evaluator passed a round (or the round was not evaluated) and the run was not launched with
  * `noQa` and no QA row of this run says `skip`. It is paid when `results/hunt.json` exists and, for
- * a `done` result over an app its order could reach, the hunt report ran at least one charter. A
- * `failed` hunt says it could not hunt, which is honest and accepted. A run that never reached a
- * passing round owes nothing: a build that has not passed is not worth edge-hunting.
+ * a `done` result, the hunt report ran at least one charter (and on profiles declaring `## Surfaces`
+ * or `## Seeds`, every finding has valid on-disk evidence and a passing seed log). A `failed` hunt
+ * says it could not hunt, which is honest and accepted. A run that never reached a passing round owes
+ * nothing: a build that has not passed is not worth edge-hunting.
  *
  * The case this exists for is the one nothing else sees: QA answered `run` and the hunter never
  * dispatched, so no result exists to be wrong. An explicit `skip` answer is the recorded way out.
@@ -95,13 +98,9 @@ export function qaProblem(cwd, slug) {
   const result = readJson(hunt);
   if (!result) return "the hunt result cannot be read";
   if (result.status !== "done") return null;
-  const payload = readJson(join(ordersDir(cwd, slug), "hunt.json"))?.payload || {};
-  if (!payload.launch_cmd && !payload.app_url) return null;
-  let report = null;
-  try { report = readFileSync(join(qaDir(cwd, slug), "hunt-report.md"), "utf8"); } catch { /* no report */ }
-  const n = chartersRun(report);
-  if (n === null) return "the hunt returned done with no hunt report carrying a `charters:` line";
-  return n > 0 ? null : "the hunt returned done over an app its order could reach, having run 0 charters";
+  const checked = verifyHunt(cwd, slug, { strictEvidence: false });
+  if (!checked.ok) return checked.problems.map((p) => p.detail).join("; ");
+  return null;
 }
 
 /** The launch-record role each worker runs under; `qa` is never held to the floor. */
@@ -257,9 +256,19 @@ export function fixFindingsRule(r, { cwd, slug }) {
   let reqs = [];
   try { reqs = parsePlan(readFileSync(join(sharedRoot(cwd, slug), "plan.md"), "utf8")).requirements.map((q) => String(q.req).trim()); } catch { /* no plan: no requirement to name */ }
   const names = (line) => String(line ?? "").match(/REQ-\w+(?:[.-]\w+)*/g) ?? [];
+  const startedAt = Date.parse(readJson(receiptPath(cwd, slug))?.started_at ?? "");
+  const sinceMs = Number.isFinite(startedAt) ? startedAt : null;
+  const requireEvidence = hasStructuredProfile(cwd, slug);
+  const validEvidence = (d) => {
+    const hasEv = Array.isArray(d?.evidence) && d.evidence.length > 0;
+    if (!hasEv) return !requireEvidence;
+    return d.evidence.every((ev) => checkEvidenceEntry(cwd, slug, ev, { sinceMs }).length === 0);
+  };
   const found = (readJson(join(resultsDir(cwd, slug), "hunt.json"))?.discoveries ?? [])
-    .filter((d) => String(d?.repro ?? "").trim() && names(d.line).some((n) => reqs.some((q) => n === q || n.startsWith(`${q}.`))));
-  return found.length ? undefined : no("the hunt filed no finding that has a repro and names a requirement of the plan");
+    .filter((d) => String(d?.repro ?? "").trim() && names(d.line).some((n) => reqs.some((q) => n === q || n.startsWith(`${q}.`))) && validEvidence(d));
+  return found.length ? undefined : no(requireEvidence
+    ? "the hunt filed no finding that has a repro, valid on-disk evidence and names a requirement of the plan"
+    : "the hunt filed no finding that has a repro and names a requirement of the plan");
 }
 
 const shipping = (r) => r?.gate === "L4" && r?.status === "ok" && r?.decision === "ship";

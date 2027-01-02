@@ -30,8 +30,12 @@ test against machines you don't own.
 
 1. **No hook or kernel subcommand makes a network request.** There is no `fetch`, no
    `node:http(s)`, no `node:net`, no shelling out to `curl`/`wget` anywhere in `hooks/` or
-   `kernel/`. Verify: `grep -rnE "fetch|node:http|node:net|curl|wget" hooks/ kernel/` — the one hit is the rule lint's own
-   pattern for refusing a URL or a shell command in a knowledge-base rule.
+   `kernel/`. Verify: `grep -rnE "fetch|node:http|node:net|curl|wget" hooks/ kernel/` — the hits are the rule lint's own
+   pattern for refusing a URL or a shell command in a knowledge-base rule, and a schema description that names `curl`
+   as an example of a surface's driver. This is about the plugin's own code. The kernel also runs the commands a project
+   declares (build and check commands, and a profile's setup, serve, surface and seed commands), in a shell, under the
+   kernel's one permission grant: what those commands do, including on the network, is what the committed
+   `project-profile.md` and `plan.md` say. Review them as you would any script in the repository.
 2. **No hook has dependencies.** Plain `.mjs`, Node standard library only, no `node_modules`,
    no install-time scripts. What you read is what runs.
 3. **Every hook is fail-open by design.** Unparseable input, missing state files, or an

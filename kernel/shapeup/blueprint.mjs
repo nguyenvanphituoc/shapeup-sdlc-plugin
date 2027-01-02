@@ -165,6 +165,25 @@ export function stepFor(f, bp = BLUEPRINT) {
 const signedOff = (f) => { const r = f.rows.filter((x) => x.gate === "L4").at(-1); return r?.status === "ok" && r.decision === "ship"; };
 const ending = (f) => (signedOff(f) && !f.escalate ? "shipped" : f.gates.some((r) => r.decision === "abort") ? "aborted" : "escalated");
 
+/** How often one judge or hunter order may be handed out again after it came back with no answer. */
+export const RETRY_LIMIT = 2;
+
+/** Where the replaced attempts of one order are kept, inside the run's archive. */
+export const retryDir = (cwd, slug, runId, stem, n) => join(localRoot(cwd, slug), "archive", runId, `${stem}-escalated-${n}`);
+
+/**
+ * The judge's or the hunter's order that came back asking instead of answering, or null. A result that carries a grade
+ * is not one, whatever its status says: handing that out again would be asking for a second opinion.
+ */
+export function heldDispatch(f, stem) {
+  const result = f.result(stem);
+  if (result?.status !== "escalated" || result.verdict?.overall) return null;
+  const runId = readJson(receipt(f.cwd, f.slug))?.run_id ?? "run";
+  let used = 0;
+  while (existsSync(retryDir(f.cwd, f.slug, runId, stem, used + 1))) used++;
+  return { stem, question: [result.deviations].flat()[0] ?? null, retries_left: Math.max(0, RETRY_LIMIT - used) };
+}
+
 /** What the run does next: the step, and whatever a caller needs to act on it without reading anything else first. */
 export function next(cwd, slug, opts = {}) {
   const f = facts(cwd, slug, opts);
@@ -190,6 +209,10 @@ export function next(cwd, slug, opts = {}) {
     out.ask = fill(f, step.asks ?? []).map((c) => `${c} --slug ${slug}`);
     out.rounds = { used: f.round, budget: f.args.budgets?.maxRounds ?? null };
   }
+  // A judge or a hunter that asked instead of answering counts as answered above; the loop has to be told.
+  const asked = step.gate === "L3" ? `evaluate-r${f.round}` : step.id === "census" ? "hunt" : null;
+  const held = asked && heldDispatch(f, asked);
+  if (held) out.held = held;
   if (step.id === "ended") Object.assign(out, { status: f.closed.status, cause: f.closed.cause ?? null });
   if (step.id === "close") out.status = ending(f);
   if (step.id === "build") {
