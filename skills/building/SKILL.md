@@ -56,6 +56,11 @@ even with green checks. Put the question to the gate agent. Where the answer is 
 plan, `K plan check`, and draft it again with `--slice S` and the answer in `payload.decisions`; where it stays as it is, write
 the answer to its `note` path.
 
+**`held`** names a judge or a hunter that asked instead of answering: `question` is what it asked. Where the cause was
+the session (a tool it was denied, a service that was down) and that has changed, `K order retry --slug <slug> --stem
+<stem>` hands it out again. Where the cause still holds, say the question, leave the run open and stop: a permission
+prompt is not a question for a gate. A question about the work goes to the gate.
+
 ## Rules
 
 1. **Look it up; if no file answers, ask the gate agent.** So too for a question an activity raises. Never a person, and never your own guess.

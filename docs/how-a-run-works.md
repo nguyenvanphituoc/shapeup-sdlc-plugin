@@ -155,6 +155,17 @@ assigned. Each requirement answers five kinds of case (`happy`, `boundary`, `inv
 with a command that proves it or a stated reason it does not apply. A verdict criterion is a case id, which is the
 edge a FAIL travels back along: case → requirement → slice.
 
+**Where a check runs, and on what data.** A project profile may declare a `Surfaces` table (what is started, how it
+is known to be ready, how it is stopped, what drives it, whether it is shared or exclusive) and a `Seeds` table (the
+commands that load each data profile). A slow case names its surface and seed. The round's checks then run in two
+phases: the static ones first, then, for each surface, start it, seed it and run its cases; every close stops what was
+started. Seeding is refused in a production environment. The hunter's evidence files are checked mechanically: they
+exist inside the run's own folder, a screenshot is an image, and each matches the digest the report gives.
+
+**A judge or hunter that asked instead of answering.** The run names it (`held`) with the question. Once the cause is
+gone — a tool the session was denied, a service that was down — the loop hands the same order out again, at most twice;
+the replaced order and result are kept in the run's archive. A result that graded anything is never handed out again.
+
 **Rules between the roles.** A PASS grades every case; a slice that did not go green in the round has its cases
 graded FAIL; every case graded FAIL reaches the next round, bug filed or not, addressed to the slice that owns its
 requirement. A hunt that reached the app and ran no charter is a failed hunt: sent back once, then reported
@@ -196,7 +207,7 @@ discoveries from its result. A new behaviour found during the run is a new case 
 - **Role separation** — Evaluator grades, task-executor fixes, QA discovers.
 - **Envelope port** — every dispatch is WorkOrder in / WorkResult out; a malformed order is hook-denied; the loop checks a result against the schema before it applies it. Workers: stateless, craft-only, pipeline-blind.
 - **A check has to be able to fail** — the builder shows each quick check red without the behaviour it names, and once per slice red with its hook-up taken out at the call site; Round Close goes to the gate agent over a case or a call site with no such proof, or a picture its builder did not open, and the evaluator repeats a few of them. The evaluator opens each case's picture itself, and no pass is recorded over one it did not list. That a proof is true is the builder's word until it is repeated.
-- **The witness is mechanical** — a verdict cites each slice check by an artifact whose hash the evaluator re-computes; a green one is evidence about the fixtures, not about whether the feature was built.
+- **The witness is mechanical** — a verdict cites each slice check by an artifact whose hash the evaluator re-computes through the kernel, so no shell hashing tool needs a grant; a green one is evidence about the fixtures, not about whether the feature was built.
 
 ## Setup & Execution
 

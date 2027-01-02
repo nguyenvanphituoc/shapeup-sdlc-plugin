@@ -82,7 +82,7 @@ its recorded exit code and output are your evidence, cited as such. Any other ex
 read what the check asserts. A check weaker than its row (it opens the dialog; the row says pre-filled) is not evidence for the row.
 
 **VERDICT.** PASS only on evidence that directly confirms. One FAIL fails its dimension, and every dimension must
-pass: a strong one never lifts a weak one. Recompute each cited slice-check artifact's sha256 from disk — a hash from a
+pass: a strong one never lifts a weak one. Recompute each cited slice-check artifact's sha256 from disk, with `node "<kernel>" verify hash <path…>` — a hash from a
 ledger, a report or a message is a handed hash. A verdict without a slice-check citation is invalid.
 
 | Excuse | Reality |
