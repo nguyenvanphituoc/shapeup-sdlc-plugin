@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.8.0] — 2027-01-02 · Verification surfaces and seeds
+
+- **Added.** `Surfaces` and `Seeds` tables in the project profile, with `surface` and `seed` on a plan's cases. `run seed` (refused in a production environment) and `run warm` drive them; `run checks` runs static checks first, then each surface's slow ones, and every close stops what was started.
+- **Added.** `verify hunt` checks a hunt's evidence files: inside the run's folder, real images, matching digests.
+- **Added.** `verify hash`, which the evaluator uses to re-compute the digest of the evidence it cites. A headless run on the default grant no longer stops at evaluation for want of a shell hashing tool.
+- **Fixed.** A judge or hunter that came back with a question had no way to be asked again: the run only had the gate, with no verdict to judge. `run next` now reports it as `held`, and `order retry` hands the same order out again, at most twice and never over a graded result.
+- **Tests.** `42-verify-environment.mjs` and `43-held-dispatch.mjs`.
+
 ## [8.7.0] — 2027-01-01 · Native Antigravity target (replaces Gemini CLI)
 
 - **Experimental / not measured.** Antigravity (`agy`) hook payloads are mapped from the public Antigravity hooks specification (`toolCall.name` / `toolCall.args` and top-level `decision: "allow" | "deny"`) and have not yet been recorded from a live session.

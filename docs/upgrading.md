@@ -12,6 +12,12 @@ working. The consequence is stated here rather than left to be discovered: **an 
 to predate the current layout is not converted for you.** Run `install-harness.sh` against it
 instead and treat it as a fresh install.
 
+## To 8.8 — surfaces, seeds, and a judge that can be asked again
+
+- Nothing to do. A project profile without `Surfaces` or `Seeds` tables runs as before.
+- To have slow checks start a browser, simulator or service with known data, add the two tables to `project-profile.md` and name `surface` and `seed` on the plan's slow cases.
+- Finish or close a run before upgrading.
+
 ## To 8.7 — Native Antigravity target (replaces Gemini CLI)
 
 - Existing Claude Code and Codex installs need no action.
