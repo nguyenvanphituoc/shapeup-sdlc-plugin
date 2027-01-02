@@ -48,9 +48,8 @@ The probe cycle per [ui] criterion:
   `curl` against a running endpoint, `migration up && migration down`). Capture stdout,
   stderr, exit code. Non-zero exit or failing assertion = evidence of FAIL. (Backs the `test`,
   `snapshot`, and `http` oracles.)
-- `ui` — the Playwright CLI cycle above.
-- `data` — query the DB / inspect storage after the action; capture the actual row/state
-  and compare to what the criterion expects.
+- `ui` — when `payload.surfaces` declares a `driver` for the case's `surface` (e.g. `maestro` on `simulator`, `npx playwright` on `browser`), drive that surface with the declared CLI driver instead of assuming Playwright. Otherwise use the Playwright CLI cycle above. Never run concurrent sessions on a surface marked `isolation: exclusive`.
+- `data` — read `.shapeup/<slug>/seed-manifest.json` (when present) for baseline records, query storage after the action, and capture the actual row/state compared to what the criterion expects. Reset dirty state with `node "<kernel>" run seed --slug <slug> --profile <name> --fast` when needed.
 - `static` — read the diff / changed files (for no-go and layering rows, secret scans,
   TDD companion-file checks, integration test setup inspection). Use sparingly; never
   substitute a code read for exercising behavior a case describes.

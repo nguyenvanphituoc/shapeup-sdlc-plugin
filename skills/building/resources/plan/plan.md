@@ -48,10 +48,12 @@ Risks row. `design_check` is the project's own command that refuses a raw value,
 checks, so no case repeats it. A logo, icon, illustration or wording the project lacks is a Risks row starting
 "placeholder:".
 
-**Mark a slow check.** A check that builds an app, drives a simulator, emulator or browser farm, or takes more than about a
+**Mark a slow check, surface and seed.** A check that builds an app, drives a simulator, emulator or browser farm, or takes more than about a
 minute gets `round` in the `runs` cell, in every case that names it: it then runs once per round, after the slices are built,
-and not at each attempt. Leave the cell empty otherwise. A slice needs at least one quick check, or nothing could turn it
-green while it is built: where the behaviour shows only on a device, add a quick case for the part that does not need one.
+and not at each attempt. Leave the cell empty otherwise. Optional columns `surface` and `seed` on `Cases` name which declared
+surface and seed profile from `project-profile.md` the case uses (blank uses the profile's defaults; `none` skips seeding). Any
+case targeting a surface marked `isolation: exclusive` (simulator, emulator, physical device) must set `runs: round` so parallel
+slice builds never collide on one device. A slice needs at least one quick check, or nothing could turn it green while it is built: where the behaviour shows only on a device, add a quick case for the part that does not need one.
 
 **Name a check that can fail.** It observes what `expect` says, on every surface the clause names. Before you point a case at a
 test that exists, open it and see that it sets up the case's `given`; otherwise name a new test. The builder has to show each

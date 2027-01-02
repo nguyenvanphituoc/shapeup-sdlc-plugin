@@ -90,12 +90,19 @@ evaluation: each needs its own database and ports for that.
 | `round_checks` | the commands that judge the whole tree — lint, typecheck, the full suite — as a list. They run once per round, not once per slice, so a case never repeats one: it names its own narrower command. A slow check of one feature is not one of these: the plan marks it. Write it whenever such commands exist |
 | `setup_probe` | write it whenever a check needs something installed that the repository does not carry (a browser the tests drive, a database, a simulator): a command that exits 0 when it is there, e.g. `npx playwright install --dry-run chromium` or the project's own doctor script. `K run setup` runs it once and a failure refuses the run |
 | `serve_cmd`, `ready_probe` | write both whenever the checks talk to a running app: the command that serves it, and one that exits 0 once it answers. `K run warm` then serves it once per round instead of every check starting its own |
+| `app_url` | address where the running app is served over HTTP (e.g. `http://localhost:3000`); leave unset when not served over HTTP |
+| `out_of_bounds` | list of areas no worker may touch (e.g. `[live payments, real email, production data]`) |
+
+For projects with multiple execution surfaces or explicit data seeding, add optional markdown tables in the body of `project-profile.md`:
+
+- `## Surfaces` (`surface`, `start`, `ready`, `stop`, `driver`, `isolation`, `evidence`): pairs each surface (`browser`, `simulator`, `emulator`, `device`, `container`, `process`) with its lifecycle commands (including explicit teardown such as `docker compose down`), CLI driver, and isolation (`parallel`, `shared`, or `exclusive` for simulators, emulators and physical devices).
+- `## Seeds` (`profile`, `command`, `fast_command`, `manifest`, `surfaces`): idempotent data seed commands run via `K run seed --slug <slug> --profile <name> [--fast]`, with an optional fast reset command and baseline manifest path.
 
 They are run once per round, before anything is judged: a slice's check can be green while its
 code never compiles, on any toolchain that compiles only what the entry point reaches, so `build_probe` asserts the
 built artifact. A red step ends the round with no verdict, and its failure is the next round's bug.
 
-Run `K run setup --slug <slug>` once the profile is written: it runs the profile's `setup_probe`, and a failure refuses the run here, not inside an executor.
+Run `K run setup --slug <slug>` once the profile is written: it validates the profile tables, runs `setup_probe` and verifies the default seed once, and a failure refuses the run here, not inside an executor.
 
 ## 6. Say what was pinned
 

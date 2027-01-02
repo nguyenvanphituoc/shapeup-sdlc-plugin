@@ -42,6 +42,7 @@ import { writeFeedback } from "./shapeup/feedback.mjs";
 import { draft } from "./shapeup/draft.mjs";
 import { noteCourse, stepOfOrder } from "./shapeup/course.mjs";
 import { recordEffect } from "./shapeup/probation.mjs";
+import { warm } from "./run.mjs";
 
 /** The endings a run may record. */
 export const CLOSE_STATUSES = ["shipped", "escalated", "aborted"];
@@ -143,8 +144,10 @@ export function shipSignOff(cwd, slug) {
   return found?.status === "ok" && found.decision === "ship" ? found : null;
 }
 
-/** Retire both pointers and record the ending. */
+/** Retire both pointers, tear down any warmed surface, and record the ending. */
 export const closeRun = (cwd, slug, status, cause, extra = {}) => {
+  // Always clean up background servers / containers started by `run warm` on every ending.
+  try { warm(cwd, slug, "stop"); } catch { /* best-effort teardown */ }
   // The cross-run index row is the kernel's, written from the run's own ledgers at the ending, on every ending —
   // the loop and the reflector never write the counts a lesson must clear.
   noteCourse(cwd, slug, "close", { escalate: status !== "shipped" });

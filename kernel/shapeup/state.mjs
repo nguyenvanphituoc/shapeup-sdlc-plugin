@@ -2,8 +2,8 @@
 // Reads only; every writer is elsewhere.
 import { readFileSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { projectProfile, localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, receipt, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
-import { parseContract } from "../core/contract.mjs";
+import { localRoot, sharedRoot, breadboard as stagedBreadboard, gates as gatesPath, receipt, trials as trialsPath, resultsDir, runArgsPath, readRunId } from "./paths.mjs";
+import { readProfile } from "./profile.mjs";
 import { parsePlan, hasSlices, sliceIds, sliceDeps, sliceStates, slowChecks, traceVerdict, casePictures } from "./plan.mjs";
 import { readTrials } from "../core/t0.mjs";
 import { treeId } from "../core/ratchet.mjs";
@@ -21,8 +21,7 @@ const ofRun = (cwd, slug) => { const id = readRunId(cwd, slug); return (r) => r 
 
 /** The commands run once per round over the whole tree: the profile's `round_checks`, and the plan's `design_check`. */
 export function roundChecks(cwd, slug) {
-  const md = readText(projectProfile(cwd, slug));
-  const v = md === null ? null : parseContract(md, { tables: {} }).round_checks;
+  const v = readProfile(cwd, slug).round_checks ?? null;
   const plan = planText(cwd, slug);
   const look = plan === null ? null : parsePlan(plan).design_check;
   const all = [...(Array.isArray(v) ? v : [v]), look].map((c) => String(c ?? "").trim()).filter(Boolean);
@@ -96,7 +95,7 @@ export function unopenedPictures(cwd, slug, verdict) {
 }
 
 /** What `plan check` reads besides the plan itself. */
-export const planInputs = (cwd, slug) => ({ breadboard: readBreadboard(cwd, slug), roundChecks: roundChecks(cwd, slug) });
+export const planInputs = (cwd, slug) => ({ breadboard: readBreadboard(cwd, slug), roundChecks: roundChecks(cwd, slug), profile: readProfile(cwd, slug) });
 
 /** This run's slice-check trial rows. */
 export const runTrials = (cwd, slug) => readTrials(trialsPath(cwd, slug)).filter(ofRun(cwd, slug));

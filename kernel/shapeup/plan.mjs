@@ -7,6 +7,7 @@
 // Pure over its inputs. Nothing here reads the disk or exits.
 import { parseContract, unreadableReason } from "../core/contract.mjs";
 import { LOCAL } from "../lib/paths.mjs";
+import { SURFACE_KINDS, profileSurfaces, profileSeeds } from "./profile.mjs";
 
 /** Every requirement answers each of these, with a runnable check or a stated reason it does not apply. */
 export const CASE_KINDS = ["happy", "boundary", "invalid", "state", "failure"];
@@ -133,11 +134,11 @@ function screenProblems(plan, flows, breadboard, bad) {
 /**
  * Everything wrong with a plan.
  * @param {string} md - The plan's markdown.
- * @param {{breadboard?: (string|null), roundChecks?: string[]}} [inputs] - The breadboard the pitch was shaped with, when
- *   there is one, and the commands the project already runs once per round.
+ * @param {{breadboard?: (string|null), roundChecks?: string[], profile?: (object|null)}} [inputs] - The breadboard the pitch was shaped with, when
+ *   there is one, the commands the project already runs once per round, and the parsed project profile.
  * @returns {Array<{rule:string, detail:string}>} [] when the plan is well formed.
  */
-export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
+export function planProblems(md, { breadboard = null, roundChecks = [], profile = null } = {}) {
   const plan = parsePlan(md);
   const out = [];
   const bad = (rule, detail) => out.push({ rule, detail });
@@ -184,6 +185,27 @@ export function planProblems(md, { breadboard = null, roundChecks = [] } = {}) {
   for (const c of cases) {
     const repeated = text(c.check).split(/&&|;/).map(squash).filter((part) => once.has(part));
     if (repeated.length) bad("case-round-check", `case ${text(c.case)} runs "${repeated[0]}", which the profile already runs once per round (round_checks): name the case's own narrower check`);
+  }
+  // Execution surface and seed checks against the project profile (optional columns: blank uses the profile's default).
+  const declaredSurfaces = profileSurfaces(profile);
+  const surfaceMap = new Map(declaredSurfaces.map((s) => [s.surface, s]));
+  const declaredSeeds = new Set(profileSeeds(profile).map((s) => s.profile));
+  for (const c of cases) {
+    const id = text(c.case), surf = text(c.surface), sd = text(c.seed);
+    if (surf && !blankish(surf) && !NA.test(surf)) {
+      if (surfaceMap.size) {
+        if (!surfaceMap.has(surf)) bad("case-surface", `case ${id} names surface "${surf}", which is not declared in project-profile.md (${[...surfaceMap.keys()].join(", ")})`);
+      } else if (!SURFACE_KINDS.includes(surf)) {
+        bad("case-surface", `case ${id} names surface "${surf}"; valid surfaces are ${SURFACE_KINDS.join(", ")}`);
+      }
+      const spec = surfaceMap.get(surf);
+      if (spec?.isolation === "exclusive" && !NA.test(text(c.check)) && !blankish(c.check) && !perRound(c)) {
+        bad("case-exclusive-runs", `case ${id} runs on exclusive surface "${surf}" without \`runs: round\`: exclusive devices cannot run concurrently during slice builds`);
+      }
+    }
+    if (sd && !blankish(sd) && !NA.test(sd) && !/^none$/i.test(sd) && declaredSeeds.size && !declaredSeeds.has(sd)) {
+      bad("case-seed", `case ${id} names seed "${sd}", which is not declared in project-profile.md (${[...declaredSeeds].join(", ")})`);
+    }
   }
   for (const req of reqIds) {
     const mine = cases.filter((c) => text(c.req) === req);
@@ -292,16 +314,21 @@ export function casePictures(plan) {
     .flatMap((c) => list(c.picture).map((picture) => ({ case: text(c.case), picture })));
 }
 
-/** The slow checks of a plan, each once, with the slices whose requirements they prove. */
+/** The slow checks of a plan, each once, with the slices whose requirements they prove (and optional surface/seed). */
 export function slowChecks(plan) {
   const out = new Map();
   for (const c of list_(plan?.cases).filter((x) => perRound(x) && !NA.test(text(x.check)) && !blankish(x.check))) {
     const slice = text(list_(plan.slices).find((s) => list(s.reqs).includes(text(c.req)))?.slice);
-    const at = out.get(text(c.check)) ?? new Set();
-    if (slice) at.add(slice);
-    out.set(text(c.check), at);
+    const cmd = text(c.check);
+    const entry = out.get(cmd) ?? { slices: new Set(), surface: null, seed: null };
+    if (slice) entry.slices.add(slice);
+    if (!entry.surface && text(c.surface) && !blankish(c.surface)) entry.surface = text(c.surface);
+    if (!entry.seed && text(c.seed) && !blankish(c.seed)) entry.seed = text(c.seed);
+    out.set(cmd, entry);
   }
-  return [...out].map(([cmd, slices]) => ({ cmd, slices: [...slices] }));
+  return [...out].map(([cmd, e]) => ({
+    cmd, slices: [...e.slices], ...(e.surface ? { surface: e.surface } : {}), ...(e.seed ? { seed: e.seed } : {}),
+  }));
 }
 
 /** The cases a judge must grade: every one whose check runs. */

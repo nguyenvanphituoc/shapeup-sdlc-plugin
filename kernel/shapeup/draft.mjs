@@ -6,8 +6,8 @@
 import { writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseContract } from "../core/contract.mjs";
-import { ordersDir, resultsDir, projectProfile, readRunId } from "./paths.mjs";
+import { ordersDir, resultsDir, readRunId } from "./paths.mjs";
+import { readProfile, profileSurfaces, profileSeeds } from "./profile.mjs";
 import { parsePlan, sliceContract, slowChecks, traceVerdict } from "./plan.mjs";
 import { readJson, readText, planText, runTrials, roundRecord, isGreen, planPictures } from "./state.mjs";
 import { stepsOf, facts, stepFor, next, repairOf, fill, inProject, evalReport } from "./blueprint.mjs";
@@ -63,8 +63,8 @@ function bugs(f, { slice, repair }) {
   return some(out);
 }
 
-/** The project's own commands, from its profile. */
-const profile = (f) => { const md = readText(projectProfile(f.cwd, f.slug)); return md === null ? {} : parseContract(md, { tables: {} }); };
+/** The project's own commands and verification environment, from its profile. */
+const profile = (f) => readProfile(f.cwd, f.slug);
 const command = (v) => text(v) || undefined;
 
 /** Every field an order may carry, and where its value is read. `undefined` means the files do not say. */
@@ -97,6 +97,11 @@ export const PAYLOAD = {
   pictures: (f) => some(planPictures(f.cwd, f.slug)),
   eval_report: (f) => evalReport(f) ?? undefined,
   app_url: (f) => command(profile(f).app_url) ?? null, // null is an answer: nothing is known to be served
+  serve_cmd: (f) => command(profile(f).serve_cmd ?? profileSurfaces(profile(f)).find((s) => s.start)?.start),
+  ready_probe: (f) => command(profile(f).ready_probe ?? profileSurfaces(profile(f)).find((s) => s.ready)?.ready),
+  surfaces: (f) => some(profileSurfaces(profile(f))),
+  seeds: (f) => some(profileSeeds(profile(f))),
+  out_of_bounds: (f) => { const v = profile(f).out_of_bounds; return Array.isArray(v) && v.length ? v : undefined; },
 };
 
 /**

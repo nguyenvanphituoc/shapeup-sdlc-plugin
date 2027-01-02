@@ -94,6 +94,12 @@ export const intake = (cwd, slug) => join(localRoot(cwd, slug), "intake.md");
 export const breadboard = (cwd, slug) => join(localRoot(cwd, slug), "breadboard.md");
 /** QA hunt output. */
 export const qaDir = (cwd, slug) => join(localRoot(cwd, slug), "qa");
+/** QA hunt evidence files (verified mechanically by `verify hunt`). */
+export const qaEvidenceDir = (cwd, slug) => join(qaDir(cwd, slug), "evidence");
+/** Append-only log of `run seed` executions for this run. */
+export const seedLog = (cwd, slug) => join(localRoot(cwd, slug), "seed-log.jsonl");
+/** Latest seed manifest copied by `run seed` for evaluator and hunter baseline diffing. */
+export const seedManifest = (cwd, slug) => join(localRoot(cwd, slug), "seed-manifest.json");
 /**
  * The stop step's census as DATA — `{verdict, cut_list, …}` — the one artifact the Ship Sign-off
  * resolver reads before it lets an answer say `ship`. The loop's printed blocks are prose; this file is

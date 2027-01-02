@@ -20,6 +20,9 @@ never wrote down, on a build that already does what the plan says.
 
 ## Input — the WorkOrder
 
+**Kernel commands.** `<kernel>` is the absolute path in your order's `kernel` field: run every kernel command as
+`node "<kernel>" …`. Never spell it `${CLAUDE_PLUGIN_ROOT}`.
+
 Invoked as `--order <path>`. Anything absent is unknown, never invented.
 
 | Field | What it is |
@@ -27,14 +30,17 @@ Invoked as `--order <path>`. Anything absent is unknown, never invented.
 | `payload.feature`, `payload.round`, `payload.spec_folder` | The slug, the round (for the report heading), and the folder of `plan.md`: what was promised. Read its requirements, cases, flows and risks first |
 | `payload.eval_report` | What was graded: the covered territory. Absent, the build was not evaluated: say so in the report and take only the plan as covered |
 | `payload.app_url` | Where the app is served. **Null when it is not served over HTTP** (a CLI, a library, a batch job, a mobile app). That is a normal order: drive the built entry point instead, as the plan's checks do. Do not refuse the hunt, and do not invent a URL |
-| `payload.launch_cmd` | How the app is brought up. Run it; exit 0 is the deliverable reached |
+| `payload.launch_cmd`, `payload.serve_cmd`, `payload.ready_probe` | How the app is brought up or checked ready. Run `launch_cmd` when given, or reuse the warmed service (`node "<kernel>" run warm --slug <feature>`) when `serve_cmd` is set |
+| `payload.surfaces[]` | Declared execution surfaces (`surface`, `driver`, `isolation`, `evidence`). Open only the matching surface guide under `references/surfaces/` (`browser.md`, `mobile.md`, `container.md`, `process.md`) |
+| `payload.seeds[]` | Declared seed profiles. Never run destructive database resets by hand: call `node "<kernel>" run seed --slug <feature> --profile <name> [--fast]`. Baseline entities appear in `.shapeup/<feature>/seed-manifest.json` |
+| `payload.out_of_bounds[]` | Explicit out-of-bounds areas declared by the project; always honor and list them in the report |
 | `payload.build_gate` | The note that says the build was already launched once, and how |
 | `payload.ledger` | What earlier workers noticed. READ-ONLY. Being written there does not make a behaviour covered: only a graded case does |
 | `payload.kb_rules_path` | Team guidelines: the tool paths of this project, and edge classes that kept biting. Steering, never spec |
 | `substrate.own` | With your result, your whole write surface: `.shapeup/<feature>/qa/**` |
 
-**In a dispatched hunt (`interaction.pause_gates: false`) nobody is there to ask.** Decide yourself and write it down: payments,
-real mail and production data are out of bounds, the charter list is cut to your own time box, and both choices are in the report.
+**In a dispatched hunt (`interaction.pause_gates: false`) nobody is there to ask.** Honor `payload.out_of_bounds` (and
+always exclude payments, real mail and production data), cut the charter list to your own time box, and write both choices in the report.
 
 ## Process
 
@@ -95,10 +101,15 @@ finds its findings by.
 
 ```
 Per charter:
-  H.1  Execute the mission within its time box. Vary, provoke, chain — follow the scent;
-       a charter is a license to deviate INSIDE its ground, not a script.
-  H.2  Suspected finding → reproduce it (≥1 clean repro) before recording. No repro →
-       log in session notes as "unconfirmed observation", NOT a finding.
+  H.1  If `payload.seeds` is present and a prior charter mutated state (dirty-only reset), call
+       `node "<kernel>" run seed --slug <feature> --profile <name> --fast` before starting a
+       mutating charter. Read-only charters share clean state without redundant resets.
+       Execute the mission within its time box using the declared `driver` and matching
+       `references/surfaces/*.md` guide. Vary, provoke, chain — follow the scent.
+  H.2  Suspected finding → reproduce it cleanly (≥1 clean repro from clean seeded state) AND
+       capture machine evidence directly into `.shapeup/<feature>/qa/evidence/<id>.<ext>` during
+       that repro (zero extra round-trips). No repro → log in session notes as "unconfirmed
+       observation", NOT a finding.
        - A claim that something is GONE / vanished / missing from the screen is not
          reproduced by one tree read (DOM/layout dump) showing no match. Rule out that it
          is merely COVERED first: dismiss whatever sits in front of it — keyboard, dialog,
@@ -106,9 +117,9 @@ Per charter:
          scrolling it into view). A node absent from one read and present the moment the
          overlay closes was never gone; that is not a finding, on any platform.
        - A claim that a value SURVIVES a restart/relaunch is not reproduced by observing it
-         once after relaunching. Diff it against what a fresh instance shows from its own
-         seed/reset state first. A value that matches the seed is the app re-seeding
-         correctly, not evidence that anything persisted.
+         once after relaunching. Diff it against `.shapeup/<feature>/seed-manifest.json` (or what
+         a fresh instance shows from its seed/reset state) first. A value that matches the seed
+         is the app re-seeding correctly, not evidence that anything persisted.
        - A ledger entry you confirmed is a finding even though the ledger already names it: the
          `line` says what the user meets, which the entry only guessed at, and names the entry.
   H.3  Confirmed → record it IMMEDIATELY (in the growing WorkResult, not batched to the end
@@ -118,10 +129,15 @@ Per charter:
          "lens": "concurrency",
          "line": "[QA-NNN] [REQ-4] Double-click \"Confirm\" creates 2 orders",
          "repro": "<numbered steps, shortest path>",
+         "evidence": [
+           { "path": ".shapeup/<feature>/qa/evidence/qa-001.json", "kind": "http-trace" }
+         ],
          "severity_hint": "data-integrity | boundary-breach | ux-degradation | cosmetic",
          "test_gap": "unit | integration | exploratory-only" }
 
        `line` is read verbatim by people who were not here; you never open the ledger to write it.
+       Evidence kinds: `screenshot` (valid PNG/JPEG/WebP), `http-trace`, `ui-tree`, `db-diff`,
+       `cli-output`, `device-log`. Concurrency and API bugs use `http-trace` or `db-diff`.
        test_gap: unit = a targeted unit test would have caught this; integration = a cross-layer test
        would; exploratory-only = only discoverable through live session dynamics.
   H.4  A finding that contradicts a criterion graded PASS → set `"contradicts": "<criterion id>"` on
@@ -129,68 +145,13 @@ Per charter:
   H.5  Time box expires mid-scent → stop, note "charter exhausted time with open scent" in the report.
 ```
 
-## Techniques, by lens
+## Techniques, by surface
 
-Use these as your toolbox when executing a charter. The goal is to provoke the app
-in ways a spec author wouldn't think to write down.
-
-**① Boundary overflow** — things the contract never bounded
-- Strings: paste 10 KB of text, emoji sequences (🏳️‍🌈 multi-codepoint), RTL Unicode (؀؁),
-  null bytes (`\x00` via DevTools console injection), leading/trailing whitespace
-- Numbers: try -1, 0, 2147483647 (MAX_INT), 2147483648 (MAX_INT+1), floats where
-  integers are expected, strings that look like numbers ("1e9", "Infinity")
-- Files: 0-byte file, file with wrong extension but correct MIME type, size exactly at
-  the stated limit and size+1 byte above it
-- API: send the field missing entirely vs. `null` vs. `""` — three different cases even
-  if the UI treats them the same
-
-**② Concurrency** — same action, twice, at once
-- Open two tabs or two browsers sharing the same session; navigate both to the same
-  mutation form; submit within milliseconds of each other
-- Rapid double-click on a mutation CTA: check DevTools → Network for duplicate POSTs
-- Optimistic UI: click Save, navigate away immediately before the response arrives;
-  return — was state lost, duplicated, or correctly reconciled?
-- Two different roles editing the same aggregate simultaneously — last-write-wins vs.
-  conflict detection
-
-**③ State interruption** — break the flow mid-stride
-- Browser Back after submitting step N of a multi-step wizard; then Forward again —
-  is unsaved state preserved, lost, or doubled?
-- Refresh immediately after clicking Submit (before the response) — race between
-  browser reload and server confirmation
-- Network drop mid-save: DevTools → Network → Offline → toggle back; does the app
-  retry, error gracefully, or show stale data?
-- Session expiry mid-form: delete the session cookie (DevTools → Application →
-  Cookies → Delete) then attempt to submit — graceful redirect or silent failure?
-- Tab sleep: leave the tab idle for 10–15 minutes, return, and try a mutation
-
-**④ Cross-requirement journey** — chain flows end-to-end
-- Create → Edit → Delete → Re-create the same entity with the same name/ID — does
-  the second Create fail with an ID collision, ghost the deleted record, or succeed?
-- Use the output of flow A as adversarial input to flow B: if flow A allows a 500-char name,
-  does flow B's display truncate, wrap, or break layout?
-- Partial completion of flow A → switch to flow B → return to flow A — is the partial state
-  saved, cleared, or corrupted?
-
-**⑤ No-go probing** — is the excluded path truly absent?
-- Direct URL: type a protected route into the address bar while unauthenticated or as a
-  lower-privilege role
-- API replay: in DevTools → Network, copy a privileged request as cURL, strip the auth
-  cookie, replay — does the server reject it?
-- DOM enable: find a disabled/hidden UI element, `element.disabled = false` or
-  `element.style.display = 'block'` in the console, submit — does the server validate
-  server-side?
-- Path traversal in URL params (`../`, `%2F..`) for file/export endpoints
-
-**⑥ Data residue** — what survives that shouldn't?
-- Delete an entity, then navigate to its detail URL via browser history — 404, redirect,
-  or stale cached data?
-- Log out, log back in (same browser, same session storage) — does the new session show
-  any leftover state from the prior session?
-- DevTools → Application → Cache Storage / Local Storage / IndexedDB after logout —
-  is sensitive data cleared?
-- Re-download a previously generated export URL after the source data was deleted —
-  does the export still serve the old data?
+Open ONLY the guide matching `payload.surfaces` (default `browser.md` for HTTP apps, `process.md` when `app_url` is `null`):
+- `references/surfaces/browser.md` — web applications driven via CLI browser tools
+- `references/surfaces/mobile.md` — iOS Simulator, Android Emulator, and physical devices (`exclusive`)
+- `references/surfaces/container.md` — Docker Compose and containerized services
+- `references/surfaces/process.md` — CLIs, libraries, and data pipelines
 
 ## Output
 
@@ -218,8 +179,10 @@ cut (not hunted): […]
 
    The `charters:` line is read by a machine: keep it at the start of its line. No verdict line exists in this file by design.
 2. Write `.shapeup/<feature>/results/<order-suffix>.json`, matching `work-result.schema.json`: `status: done`, `discoveries[]` (every confirmed
-   finding), `artifacts: ["qa/hunt-report.md"]`. If you return `status: "escalated"`, the first entry of `deviations[]` is one
+   finding with `evidence[]`), `artifacts: ["qa/hunt-report.md"]`. If you return `status: "escalated"`, the first entry of `deviations[]` is one
    answerable question with the context to answer it.
+3. Run `node "<kernel>" verify hunt --slug <feature> --stamp` before returning: it stamps `sha256` on every evidence file
+   and verifies charters, evidence files on disk, formats, and seed logs. Fix any problem it reports before finishing.
 
 Last words: `✅ hunt complete — [N] findings (all ~)`.
 

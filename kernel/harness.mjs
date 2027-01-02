@@ -54,7 +54,7 @@ import { isMain } from "./core/argv.mjs";
  */
 export const ROUTES = {
   verify: {
-    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs",
+    slice: "./verify/t0.mjs", t0: "./verify/t0.mjs", envelope: "./verify/envelope.mjs", skills: "./verify/skills.mjs", "fence-canary": "./verify/fence-canary.mjs", hunt: "./verify/hunt.mjs",
   },
   gate: "./gate.mjs",
   run: "./run.mjs",
