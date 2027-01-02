@@ -66,9 +66,10 @@ export function chartersRun(text) {
  * Derived from files, never from the census (the loop writes that itself). A hunt is owed when the
  * evaluator passed a round (or the round was not evaluated) and the run was not launched with
  * `noQa` and no QA row of this run says `skip`. It is paid when `results/hunt.json` exists and, for
- * a `done` result over an app its order could reach, the hunt report ran at least one charter. A
- * `failed` hunt says it could not hunt, which is honest and accepted. A run that never reached a
- * passing round owes nothing: a build that has not passed is not worth edge-hunting.
+ * a `done` result, the hunt report ran at least one charter (and on profiles declaring `## Surfaces`
+ * or `## Seeds`, every finding has valid on-disk evidence and a passing seed log). A `failed` hunt
+ * says it could not hunt, which is honest and accepted. A run that never reached a passing round owes
+ * nothing: a build that has not passed is not worth edge-hunting.
  *
  * The case this exists for is the one nothing else sees: QA answered `run` and the hunter never
  * dispatched, so no result exists to be wrong. An explicit `skip` answer is the recorded way out.

@@ -95,8 +95,8 @@ evaluation: each needs its own database and ports for that.
 
 For projects with multiple execution surfaces or explicit data seeding, add optional markdown tables in the body of `project-profile.md`:
 
-- `## Surfaces` (`surface`, `start`, `ready`, `stop`, `driver`, `isolation`, `evidence`): pairs each surface (`browser`, `simulator`, `emulator`, `device`, `container`, `process`) with its lifecycle commands (including explicit teardown such as `docker compose down`), CLI driver, and isolation (`parallel`, `shared`, or `exclusive` for simulators, emulators and physical devices).
-- `## Seeds` (`profile`, `command`, `fast_command`, `manifest`, `surfaces`): idempotent data seed commands run via `K run seed --slug <slug> --profile <name> [--fast]`, with an optional fast reset command and baseline manifest path.
+- `## Surfaces` (`surface`, `start`, `ready`, `stop`, `driver`, `isolation`, `evidence`): pairs each surface (`browser`, `simulator`, `emulator`, `device`, `container`, `process`) with its lifecycle commands (including explicit teardown such as `docker compose down`), CLI driver, and isolation (`parallel`, `shared`, or `exclusive` for simulators, emulators and physical devices). Escape literal pipes inside table cells as `\|`.
+- `## Seeds` (`profile`, `command`, `fast_command`, `manifest`, `surfaces`): idempotent data seed commands run via `K run seed --slug <slug> --profile <name> [--fast]`, with an optional fast reset command and baseline manifest path (kept inside the project root). Note: the environment check in `run seed` is a best-effort guard against common production flags, not a security boundary against arbitrary database URLs.
 
 They are run once per round, before anything is judged: a slice's check can be green while its
 code never compiles, on any toolchain that compiles only what the entry point reaches, so `build_probe` asserts the

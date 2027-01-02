@@ -314,20 +314,22 @@ export function casePictures(plan) {
     .flatMap((c) => list(c.picture).map((picture) => ({ case: text(c.case), picture })));
 }
 
-/** The slow checks of a plan, each once, with the slices whose requirements they prove (and optional surface/seed). */
+/** The slow checks of a plan, deduplicated by `(cmd, surface, seed)`, with the slices whose requirements they prove. */
 export function slowChecks(plan) {
   const out = new Map();
   for (const c of list_(plan?.cases).filter((x) => perRound(x) && !NA.test(text(x.check)) && !blankish(x.check))) {
     const slice = text(list_(plan.slices).find((s) => list(s.reqs).includes(text(c.req)))?.slice);
     const cmd = text(c.check);
-    const entry = out.get(cmd) ?? { slices: new Set(), surface: null, seed: null };
+    const rawSurf = text(c.surface), rawSeed = text(c.seed);
+    const surface = rawSurf && !blankish(rawSurf) && !NA.test(rawSurf) ? rawSurf : null;
+    const seed = rawSeed && !blankish(rawSeed) && !NA.test(rawSeed) ? rawSeed : null;
+    const key = `${cmd}\0${surface ?? ""}\0${seed ?? ""}`;
+    const entry = out.get(key) ?? { cmd, slices: new Set(), surface, seed };
     if (slice) entry.slices.add(slice);
-    if (!entry.surface && text(c.surface) && !blankish(c.surface)) entry.surface = text(c.surface);
-    if (!entry.seed && text(c.seed) && !blankish(c.seed)) entry.seed = text(c.seed);
-    out.set(cmd, entry);
+    out.set(key, entry);
   }
-  return [...out].map(([cmd, e]) => ({
-    cmd, slices: [...e.slices], ...(e.surface ? { surface: e.surface } : {}), ...(e.seed ? { seed: e.seed } : {}),
+  return [...out.values()].map((e) => ({
+    cmd: e.cmd, slices: [...e.slices], ...(e.surface ? { surface: e.surface } : {}), ...(e.seed ? { seed: e.seed } : {}),
   }));
 }
 

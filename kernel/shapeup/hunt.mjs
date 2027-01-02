@@ -7,7 +7,7 @@
 //      carry valid format headers (magic bytes for `screenshot`, non-trivial content for traces).
 //   3. When the profile declares `## Seeds` and findings were filed, `seed-log.jsonl` records at
 //      least one successful seed in this run.
-import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve, relative, sep } from "node:path";
 import { resultsDir, qaDir, qaEvidenceDir, receipt, seedLog, readRunId } from "./paths.mjs";
@@ -54,8 +54,18 @@ export function checkEvidenceEntry(cwd, slug, ev, { sinceMs = null } = {}) {
     problems.push(`evidence file not found on disk: ${rawPath}`);
     return problems;
   }
+  let realAllowed, realAbs;
+  try {
+    realAllowed = realpathSync(allowedDir);
+    realAbs = realpathSync(abs);
+  } catch (e) { problems.push(`evidence file unreadable (${rawPath}): ${e.message}`); return problems; }
+  const realRel = relative(realAllowed, realAbs);
+  if (realRel.startsWith("..") || realRel === "" || realRel.includes(`..${sep}`)) {
+    problems.push(`evidence "${rawPath}" resolves outside .shapeup/${slug}/qa/evidence/ (symlinks are not allowed)`);
+    return problems;
+  }
   let st, buf;
-  try { st = statSync(abs); buf = readFileSync(abs); }
+  try { st = statSync(realAbs); buf = readFileSync(realAbs); }
   catch (e) { problems.push(`evidence file unreadable (${rawPath}): ${e.message}`); return problems; }
   if (!st.isFile() || buf.length === 0) {
     problems.push(`evidence file is empty or not a regular file: ${rawPath}`);

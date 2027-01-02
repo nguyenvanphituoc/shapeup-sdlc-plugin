@@ -98,7 +98,12 @@ export const PAYLOAD = {
   eval_report: (f) => evalReport(f) ?? undefined,
   app_url: (f) => command(profile(f).app_url) ?? null, // null is an answer: nothing is known to be served
   serve_cmd: (f) => command(profile(f).serve_cmd ?? profileSurfaces(profile(f)).find((s) => s.start)?.start),
-  ready_probe: (f) => command(profile(f).ready_probe ?? profileSurfaces(profile(f)).find((s) => s.ready)?.ready),
+  ready_probe: (f) => {
+    const p = profile(f);
+    if (command(p.ready_probe)) return command(p.ready_probe);
+    const chosen = profileSurfaces(p).find((s) => s.start);
+    return command(chosen?.ready);
+  },
   surfaces: (f) => some(profileSurfaces(profile(f))),
   seeds: (f) => some(profileSeeds(profile(f))),
   out_of_bounds: (f) => { const v = profile(f).out_of_bounds; return Array.isArray(v) && v.length ? v : undefined; },

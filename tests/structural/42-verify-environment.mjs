@@ -2,7 +2,7 @@
 // production-guarded tiered `run seed`, clean surface teardown on `warm --stop` and `order close`,
 // two-phase single-command `run checks`, enriched evaluate/hunt orders, and mechanical `verify hunt`.
 import { join } from "node:path";
-import { writeFileSync, utimesSync, existsSync } from "node:fs";
+import { writeFileSync, utimesSync, existsSync, symlinkSync } from "node:fs";
 import { scratch, put, kernel, slurp, json } from "../lib/fixture.mjs";
 
 const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
@@ -114,15 +114,19 @@ export async function run(ctx) {
     const redChecks = K("run", "checks", "--slug", "w", "--round", "1");
     check(redChecks.status === 1 && !existsSync(join(cwd, ".tmp/warm-up")) && redChecks.out?.not_run?.length === 2, "red whole-tree check stops before warming surface or running slow checks");
 
-    // Phase 1 green -> warms surface, runs grouped seeds (fast on 2nd group), runs slow checks over warm surface
+    // Phase 1 green -> warms surface, runs grouped seeds (full for new profile `empty`), runs slow checks over warm surface
     put(cwd, "lint-ok", "1\n");
     const greenChecks = K("run", "checks", "--slug", "w", "--round", "1");
     check(greenChecks.status === 0 && existsSync(join(cwd, ".tmp/warm-up")), "green whole-tree check warms the surface and passes slow checks over it");
-    check(/fast:empty/.test(slurp(join(cwd, ".tmp/seed.log"))), "second seed group inside run checks automatically uses fast_command");
+    check(/full:empty/.test(slurp(join(cwd, ".tmp/seed.log"))) && !/fast:empty/.test(slurp(join(cwd, ".tmp/seed.log"))), "a second seed profile that never ran full runs its full command, not fast_command");
 
-    // Second warm call reuses the already-live surface
-    const reuse = K("run", "warm", "--slug", "w");
+    // Second warm call on the same surface reuses the already-live surface
+    const reuse = K("run", "warm", "--slug", "w", "--surface", "browser");
     check(reuse.status === 0 && reuse.out?.already === true, "run warm reuses an already-live surface without restarting");
+
+    // Partial `--surface` warm preserves existing tracked surfaces in warm.json
+    const partial = K("run", "warm", "--slug", "w", "--surface", "simulator");
+    check(partial.status === 0 && json(join(cwd, ".shapeup/w/warm.json")).surfaces?.length === 2, "run warm --surface merges into warm.json instead of overwriting earlier live surfaces");
 
     section("verify-env — orders carry surfaces, seeds, app_url, serve_cmd and out_of_bounds");
     const evalDraft = K("order", "draft", "--slug", "w", "--step", "evaluate");
@@ -156,6 +160,13 @@ export async function run(ctx) {
     put(cwd, ".shapeup/w/qa/escape.txt", "real looking trace output with enough chars\n");
     put(cwd, ".shapeup/w/results/hunt.json", { schema_version: 1, order_id: "w/hunt", worker: "qa-edge-hunter", status: "done", discoveries: [{ ...baseFinding, evidence: [{ path: ".shapeup/w/qa/escape.txt", kind: "http-trace" }] }] });
     check(K("verify", "hunt", "--slug", "w").status === 1 && /qa\/evidence/.test(JSON.stringify(K("verify", "hunt", "--slug", "w").out)), "verify hunt refuses evidence outside .shapeup/<slug>/qa/evidence/");
+
+    // Symlink inside qa/evidence/ pointing outside is refused
+    try {
+      symlinkSync(join(cwd, ".shapeup/w/qa/escape.txt"), join(cwd, ".shapeup/w/qa/evidence/link.txt"));
+      put(cwd, ".shapeup/w/results/hunt.json", { schema_version: 1, order_id: "w/hunt", worker: "qa-edge-hunter", status: "done", discoveries: [{ ...baseFinding, evidence: [{ path: ".shapeup/w/qa/evidence/link.txt", kind: "http-trace" }] }] });
+      check(K("verify", "hunt", "--slug", "w").status === 1 && /symlink|outside/.test(JSON.stringify(K("verify", "hunt", "--slug", "w").out)), "verify hunt refuses symlink evidence escaping qa/evidence/");
+    } catch { ok("symlink test skipped on unsupported filesystem"); }
 
     // Real PNG + http-trace + --stamp passes and stamps sha256
     writeFileSync(join(cwd, ".shapeup/w/qa/evidence/shot.png"), PNG_HEADER);
@@ -198,5 +209,35 @@ export async function run(ctx) {
     check(closed.status === 0 && existsSync(join(cwd, ".tmp/stopped")) && !existsSync(join(cwd, ".shapeup/w/warm.json")), "order close runs the surface's explicit stop command and removes warm.json");
   } finally {
     s.done();
+  }
+
+  section("verify-env — review regressions (legacy profile, shared start merge, manifest guard, slowChecks)");
+  const r = scratch("verify-env-reg", { git: true });
+  try {
+    const cwd = r.dir;
+    const K = (...a) => kernel(ROOT, [...a, "--cwd", cwd], { cwd });
+    put(cwd, ".gitignore", ".shapeup/\n.tmp/\n");
+    K("init", "run", "--slug", "w", "--intake-text", "Legacy profile");
+    put(cwd, "shapeup/w/project-profile.md", "---\nschema_version: 1\narchetype: library\nentry_point: a.mjs\n---\n");
+    put(cwd, ".shapeup/w/qa/hunt-report.md", "charters: 1/1\n");
+    put(cwd, ".shapeup/w/results/hunt.json", { schema_version: 1, order_id: "w/hunt", worker: "qa-edge-hunter", status: "done", discoveries: [{ marker: "~", line: "[QA-001] [REQ-1] legacy finding", repro: "1. run" }] });
+    check(K("verify", "hunt", "--slug", "w").status === 0, "verify hunt matches gates on legacy profiles (evidence not required without --strict)");
+    check(K("verify", "hunt", "--slug", "w", "--strict").status === 1, "verify hunt --strict enforces evidence even on legacy profiles");
+
+    // Seed manifest outside project root is refused
+    put(cwd, "shapeup/w/project-profile.md", "---\nschema_version: 1\narchetype: web-service\nentry_point: a.mjs\n---\n\n## Seeds\n| profile | command | manifest |\n|---|---|---|\n| bad | true | ../outside.json |\n");
+    check(K("run", "seed", "--slug", "w", "--profile", "bad").status === 1, "run seed refuses a manifest path resolving outside the project root");
+
+    // Missing declared manifest fails seed and removes any stale copy
+    put(cwd, ".shapeup/w/seed-manifest.json", JSON.stringify({ stale: true }));
+    put(cwd, "shapeup/w/project-profile.md", "---\nschema_version: 1\narchetype: web-service\nentry_point: a.mjs\n---\n\n## Seeds\n| profile | command | manifest |\n|---|---|---|\n| missing | true | .tmp/does-not-exist.json |\n");
+    check(K("run", "seed", "--slug", "w", "--profile", "missing").status === 1 && !existsSync(join(cwd, ".shapeup/w/seed-manifest.json")), "run seed fails when a declared manifest is missing and removes any stale manifest");
+
+    // slowChecks ignores n/a seed and deduplicates by (cmd, surface, seed)
+    const { parsePlan, slowChecks } = await import(join(ROOT, "kernel/shapeup/plan.mjs"));
+    const sc = slowChecks(parsePlan("## Cases\n| case | req | kind | check | runs | surface | seed |\n|---|---|---|---|---|---|---|\n| REQ-1.1 | REQ-1 | happy | cmd1 | round | browser | default |\n| REQ-1.2 | REQ-1 | state | cmd1 | round | browser | empty |\n| REQ-1.3 | REQ-1 | boundary | cmd2 | round | browser | n/a: pure |\n## Slices\n| slice | reqs | files |\n|---|---|---|\n| S1 | [REQ-1] | [a.mjs] |\n"));
+    check(sc.length === 3 && !sc.find((x) => x.cmd === "cmd2")?.seed, "slowChecks deduplicates by (cmd, surface, seed) and ignores n/a seed values");
+  } finally {
+    r.done();
   }
 }
